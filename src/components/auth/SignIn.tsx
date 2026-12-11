@@ -2,8 +2,11 @@ import { useAuthActions } from '@convex-dev/auth/react'
 import { makeRedirectUri } from 'expo-auth-session'
 import { openAuthSessionAsync } from 'expo-web-browser'
 import { useState } from 'react'
-import { Platform, Pressable, Text, View } from 'react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
+import { Platform, View } from 'react-native'
+import { Text, AnimatedText } from '@/components/ui/Text'
+import { FadeInDown } from 'react-native-reanimated'
+import { Button } from '@/components/ui/Button'
+import { Paper } from '@/components/ui/Paper'
 import { theme } from '@/theme'
 
 export function SignIn({ message }: { message?: string }) {
@@ -28,19 +31,12 @@ export function SignIn({ message }: { message?: string }) {
 
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.space.lg, backgroundColor: theme.color.bg }}>
-      <Animated.Text entering={FadeInDown.springify()} style={{ fontSize: theme.font.huge, fontWeight: '800', color: theme.color.text }}>
+      <Paper />
+      <AnimatedText entering={FadeInDown.springify()} style={{ fontSize: 72, fontWeight: '700' }}>
         Move
-      </Animated.Text>
-      {message ? <Text style={{ color: theme.color.danger }}>{message}</Text> : null}
-      <Pressable
-        onPress={go}
-        disabled={busy}
-        style={({ pressed }) => ({
-          backgroundColor: theme.color.accent, paddingHorizontal: theme.space.xl, paddingVertical: theme.space.lg,
-          borderRadius: theme.radius.pill, opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.96 : 1 }],
-        })}>
-        <Text style={{ color: theme.color.accentText, fontSize: theme.font.body, fontWeight: '700' }}>Sign in with Google</Text>
-      </Pressable>
+      </AnimatedText>
+      {message ? <Text style={{ color: theme.color.red, fontSize: 17, textAlign: 'center', paddingHorizontal: theme.space.lg }}>{message}</Text> : null}
+      <Button size="lg" label="Sign in with Google" onPress={go} disabled={busy} />
     </View>
   )
 }

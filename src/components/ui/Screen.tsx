@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
+import { Text } from '@/components/ui/Text'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { Paper } from '@/components/ui/Paper'
 import { useLayout } from '@/layout'
 import { theme } from '@/theme'
 
@@ -12,10 +14,11 @@ export function Screen({ title, right, children, edges = ['top'] }: {
   const { maxContent } = useLayout()
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: theme.color.bg }}>
+      <Paper />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: theme.space.lg, gap: theme.space.lg, width: '100%', maxWidth: maxContent, alignSelf: 'center' }}>
         {title !== undefined && (
           <Animated.View entering={FadeInDown.springify()} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md }}>
-            <Text style={{ fontSize: 30, fontWeight: '800', color: theme.color.text, flexShrink: 1 }}>{title}</Text>
+            <Text accessibilityRole="header" style={{ fontSize: 40, fontWeight: '700', flexShrink: 1 }}>{title}</Text>
             {right}
           </Animated.View>
         )}
@@ -25,7 +28,8 @@ export function Screen({ title, right, children, edges = ['top'] }: {
   )
 }
 
-export const cardStyle = { backgroundColor: theme.color.surface, borderRadius: theme.radius.lg, padding: theme.space.lg, gap: theme.space.sm } as const
+/** A box ruled on the page: no fill, no shadow, just the pencil edge. */
+export const cardStyle = { borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.lg, gap: theme.space.sm } as const
 
 /** Lays children out in one column folded, two unfolded. */
 export function Columns({ children }: { children: ReactNode[] }) {

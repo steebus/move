@@ -1,19 +1,21 @@
-import { Text, TextInput, type TextInputProps, View } from 'react-native'
+import { type TextInputProps, View } from 'react-native'
+import { Text, TextInput } from '@/components/ui/Text'
 import { theme } from '@/theme'
 
+/** A labelled box ruled on the page. */
 export function Field({ label, ...input }: { label: string } & TextInputProps) {
   return (
     <View style={{ gap: theme.space.xs }}>
-      <Text style={{ color: theme.color.muted, fontWeight: '600' }}>{label}</Text>
+      <Label>{label}</Label>
       <TextInput
         accessibilityLabel={label}
         {...input}
-        style={[{ backgroundColor: theme.color.surface, borderWidth: 1, borderColor: theme.color.line, borderRadius: theme.radius.md, padding: theme.space.md, fontSize: 16, color: theme.color.text }, input.style]}
+        style={[{ borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.md, fontSize: 17, minHeight: 48 }, input.style]}
       />
     </View>
   )
 }
 
 export const Label = ({ children }: { children: string }) => (
-  <Text style={{ color: theme.color.muted, fontWeight: '600' }}>{children}</Text>
+  <Text style={{ color: theme.color.muted, fontWeight: '600', fontSize: 15 }}>{children}</Text>
 )

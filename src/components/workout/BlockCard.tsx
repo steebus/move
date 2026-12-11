@@ -1,4 +1,5 @@
-import { Text, TextInput, View } from 'react-native'
+import { View } from 'react-native'
+import { Text, TextInput } from '@/components/ui/Text'
 import Animated, { FadeInDown, FadeOutUp, LinearTransition } from 'react-native-reanimated'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import type { Block, Targets, Track } from '../../../convex/schema'
@@ -47,7 +48,7 @@ export function BlockCard({ index, block, total, exercises, onChange, onMove, on
   return (
     <Animated.View layout={LinearTransition.springify().damping(16)} entering={FadeInDown.springify()} exiting={FadeOutUp} style={[cardStyle, { gap: theme.space.md }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontSize: 18, fontWeight: '800', color: theme.color.text }}>Block {index + 1}</Text>
+        <Text style={{ fontSize: 18, fontWeight: '700', color: theme.color.text }}>Block {index + 1}</Text>
         <View style={{ flexDirection: 'row', gap: 4 }}>
           <Button kind="ghost" label="↑" accessibilityLabel="Move block up" disabled={index === 0} onPress={() => onMove(-1)} />
           <Button kind="ghost" label="↓" accessibilityLabel="Move block down" disabled={index === total - 1} onPress={() => onMove(1)} />

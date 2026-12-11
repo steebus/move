@@ -1,0 +1,905 @@
+{
+  "tool": "comp-spec",
+  "version": 1,
+  "createdAt": "2026-12-11T04:17:57.982Z",
+  "comp": ".impeccable/mocks/coach-set.png",
+  "warnings": [
+    "region circuit-grid: \"container\": true set in the regions file (the region-size refusal is overridden: one undivided element)"
+  ],
+  "uncoveredInkCells": [],
+  "compSize": {
+    "width": 1024,
+    "height": 1536
+  },
+  "aspect": 0.6667,
+  "orientation": "portrait",
+  "palette": [
+    {
+      "hex": "#e5e6c9",
+      "coverage": 0.8585
+    },
+    {
+      "hex": "#252a29",
+      "coverage": 0.0888
+    },
+    {
+      "hex": "#474d44",
+      "coverage": 0.023
+    },
+    {
+      "hex": "#9fa290",
+      "coverage": 0.0165
+    },
+    {
+      "hex": "#6d7368",
+      "coverage": 0.0132
+    }
+  ],
+  "bands": [
+    {
+      "y": 0.099,
+      "strength": 0.4442
+    },
+    {
+      "y": 0.1302,
+      "strength": 0.5061
+    },
+    {
+      "y": 0.1719,
+      "strength": 0.3657
+    },
+    {
+      "y": 0.2188,
+      "strength": 0.3586
+    },
+    {
+      "y": 0.2604,
+      "strength": 0.3445
+    },
+    {
+      "y": 0.2969,
+      "strength": 0.3674
+    },
+    {
+      "y": 0.3385,
+      "strength": 0.5474
+    },
+    {
+      "y": 0.3854,
+      "strength": 0.5568
+    },
+    {
+      "y": 0.4271,
+      "strength": 0.6856
+    },
+    {
+      "y": 0.6094,
+      "strength": 0.6481
+    },
+    {
+      "y": 0.6458,
+      "strength": 0.3487
+    },
+    {
+      "y": 0.6771,
+      "strength": 0.6405
+    },
+    {
+      "y": 0.7448,
+      "strength": 0.6474
+    },
+    {
+      "y": 0.7917,
+      "strength": 0.5144
+    },
+    {
+      "y": 0.8125,
+      "strength": 1
+    },
+    {
+      "y": 0.8438,
+      "strength": 0.2204
+    },
+    {
+      "y": 0.8698,
+      "strength": 0.3154
+    },
+    {
+      "y": 0.8906,
+      "strength": 1
+    },
+    {
+      "y": 0.9375,
+      "strength": 0.4155
+    },
+    {
+      "y": 0.9792,
+      "strength": 0.5134
+    }
+  ],
+  "regions": [
+    {
+      "id": "paper",
+      "kind": "texture",
+      "note": "graph paper ground, clean cell",
+      "grid": "J4:J4",
+      "box": {
+        "x": 0.9,
+        "y": 0.4,
+        "w": 0.1,
+        "h": 0.1
+      },
+      "px": {
+        "x": 922,
+        "y": 614,
+        "w": 102,
+        "h": 154
+      },
+      "aspect": 0.6623,
+      "palette": [
+        {
+          "hex": "#e6e7ce",
+          "coverage": 1
+        }
+      ],
+      "detail": {
+        "energy": 3.8585
+      },
+      "medium": "raster",
+      "plate": "assets/plates/paper.png",
+      "text": null
+    },
+    {
+      "id": "header",
+      "kind": "chrome",
+      "note": "Round 3, elapsed, Sets, End",
+      "grid": "A0:J0",
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 0.1
+      },
+      "px": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 154
+      },
+      "aspect": 6.6494,
+      "palette": [
+        {
+          "hex": "#e5e6c8",
+          "coverage": 0.944
+        },
+        {
+          "hex": "#222928",
+          "coverage": 0.0248
+        },
+        {
+          "hex": "#aeb29c",
+          "coverage": 0.0185
+        },
+        {
+          "hex": "#444d46",
+          "coverage": 0.0076
+        },
+        {
+          "hex": "#717769",
+          "coverage": 0.0051
+        }
+      ],
+      "detail": {
+        "energy": 26.132
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "block-time",
+      "kind": "text",
+      "note": "18 min running time",
+      "grid": "I1:J1",
+      "coverBox": {
+        "x": 0.8,
+        "y": 0.1,
+        "w": 0.2,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.7998,
+        "y": 0.1042,
+        "w": 0.1641,
+        "h": 0.0964
+      },
+      "px": {
+        "x": 819,
+        "y": 160,
+        "w": 168,
+        "h": 148
+      },
+      "aspect": 1.1351,
+      "palette": [
+        {
+          "hex": "#e6e6cc",
+          "coverage": 0.8899
+        },
+        {
+          "hex": "#e9e562",
+          "coverage": 0.0463
+        },
+        {
+          "hex": "#222927",
+          "coverage": 0.0244
+        },
+        {
+          "hex": "#455046",
+          "coverage": 0.0215
+        },
+        {
+          "hex": "#7b8176",
+          "coverage": 0.0179
+        }
+      ],
+      "detail": {
+        "energy": 17.0436
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "circuit-grid",
+      "kind": "control",
+      "note": "ruled circuit table, struck cells, highlighted bracketed current cell",
+      "grid": "A1:I3",
+      "container": true,
+      "box": {
+        "x": 0,
+        "y": 0.1,
+        "w": 0.9,
+        "h": 0.3
+      },
+      "px": {
+        "x": 0,
+        "y": 154,
+        "w": 922,
+        "h": 461
+      },
+      "aspect": 2,
+      "palette": [
+        {
+          "hex": "#e6e6c8",
+          "coverage": 0.9037
+        },
+        {
+          "hex": "#565f52",
+          "coverage": 0.0329
+        },
+        {
+          "hex": "#353938",
+          "coverage": 0.0301
+        },
+        {
+          "hex": "#9b9f8e",
+          "coverage": 0.0202
+        },
+        {
+          "hex": "#141d1c",
+          "coverage": 0.0131
+        }
+      ],
+      "detail": {
+        "energy": 31.0659
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "exercise-title",
+      "kind": "text",
+      "note": "Dumbbell curl display",
+      "grid": "A4:H4",
+      "coverBox": {
+        "x": 0,
+        "y": 0.4,
+        "w": 0.8,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.0469,
+        "y": 0.3997,
+        "w": 0.5039,
+        "h": 0.0313
+      },
+      "px": {
+        "x": 48,
+        "y": 614,
+        "w": 516,
+        "h": 48
+      },
+      "aspect": 10.75,
+      "palette": [
+        {
+          "hex": "#e4e4c7",
+          "coverage": 0.5955
+        },
+        {
+          "hex": "#2a2e2e",
+          "coverage": 0.2605
+        },
+        {
+          "hex": "#656a60",
+          "coverage": 0.0674
+        },
+        {
+          "hex": "#384637",
+          "coverage": 0.0655
+        },
+        {
+          "hex": "#bdbea5",
+          "coverage": 0.0111
+        }
+      ],
+      "detail": {
+        "energy": 59.9126
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null,
+      "type": {
+        "comp": {
+          "lines": 1,
+          "glyphs": 10,
+          "capHeightPx": 41,
+          "inkIsDark": true,
+          "allCaps": false,
+          "advance": 0.7805,
+          "advTall": 0.7805,
+          "advX": null,
+          "gap": 0.3902,
+          "xRatio": 0.3415,
+          "stemW": 0.29,
+          "contrast": 1.1235,
+          "serif": 1.1691,
+          "densTall": 0.6837,
+          "densX": null,
+          "weight": 0.6837
+        },
+        "widthClass": "wide",
+        "weightClass": "black",
+        "chosen": {
+          "family": "Phudu",
+          "weight": 700,
+          "fontSizePx": 58,
+          "source": "index",
+          "fp": {
+            "lines": 1,
+            "glyphs": 14,
+            "capHeightPx": 41,
+            "inkIsDark": true,
+            "allCaps": true,
+            "advance": 0.561,
+            "advTall": 0.561,
+            "advX": null,
+            "gap": 0.0976,
+            "xRatio": null,
+            "stemW": 0.2264,
+            "contrast": 1.0955,
+            "serif": 1.0132,
+            "densTall": 0.6857,
+            "densX": null,
+            "weight": 0.6857
+          },
+          "stamp": "0e502c517afd"
+        }
+      }
+    },
+    {
+      "id": "target",
+      "kind": "text",
+      "note": "Target 8-12 reps",
+      "grid": "A4:D4",
+      "coverBox": {
+        "x": 0,
+        "y": 0.4,
+        "w": 0.4,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.0469,
+        "y": 0.3997,
+        "w": 0.3535,
+        "h": 0.0313
+      },
+      "px": {
+        "x": 48,
+        "y": 614,
+        "w": 362,
+        "h": 48
+      },
+      "aspect": 7.5417,
+      "palette": [
+        {
+          "hex": "#e3e3c7",
+          "coverage": 0.598
+        },
+        {
+          "hex": "#2b2f2f",
+          "coverage": 0.2523
+        },
+        {
+          "hex": "#666a60",
+          "coverage": 0.0782
+        },
+        {
+          "hex": "#394638",
+          "coverage": 0.0652
+        },
+        {
+          "hex": "#b1b5a4",
+          "coverage": 0.0063
+        }
+      ],
+      "detail": {
+        "energy": 51.6547
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null,
+      "type": {
+        "comp": {
+          "lines": 1,
+          "glyphs": 7,
+          "capHeightPx": 41,
+          "inkIsDark": true,
+          "allCaps": false,
+          "advance": 0.9756,
+          "advTall": 0.9756,
+          "advX": null,
+          "gap": 0.3902,
+          "xRatio": 0.3415,
+          "stemW": 0.2869,
+          "contrast": 1.0541,
+          "serif": 1.1556,
+          "densTall": 0.5778,
+          "densX": null,
+          "weight": 0.5778
+        },
+        "widthClass": "wide",
+        "weightClass": "bold"
+      }
+    },
+    {
+      "id": "reps-value",
+      "kind": "text",
+      "note": "huge numeral 10",
+      "grid": "B5:D5",
+      "coverBox": {
+        "x": 0.1,
+        "y": 0.5,
+        "w": 0.3,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.2285,
+        "y": 0.5078,
+        "w": 0.1055,
+        "h": 0.0924
+      },
+      "px": {
+        "x": 234,
+        "y": 780,
+        "w": 108,
+        "h": 142
+      },
+      "aspect": 0.7606,
+      "palette": [
+        {
+          "hex": "#e4e4c7",
+          "coverage": 0.6745
+        },
+        {
+          "hex": "#343635",
+          "coverage": 0.1533
+        },
+        {
+          "hex": "#4a5548",
+          "coverage": 0.0796
+        },
+        {
+          "hex": "#75786c",
+          "coverage": 0.0466
+        },
+        {
+          "hex": "#151c1c",
+          "coverage": 0.046
+        }
+      ],
+      "detail": {
+        "energy": 19.7297
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null,
+      "type": {
+        "comp": null,
+        "measuredAt": "2026-12-11T04:18:03.405Z",
+        "note": "no separable lettering in the crop; size by the region box"
+      }
+    },
+    {
+      "id": "weight-value",
+      "kind": "text",
+      "note": "huge numeral 12.5 kg",
+      "grid": "F5:I5",
+      "coverBox": {
+        "x": 0.5,
+        "y": 0.5,
+        "w": 0.4,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.541,
+        "y": 0.5,
+        "w": 0.2754,
+        "h": 0.1003
+      },
+      "px": {
+        "x": 554,
+        "y": 768,
+        "w": 282,
+        "h": 154
+      },
+      "aspect": 1.8312,
+      "palette": [
+        {
+          "hex": "#e4e5c7",
+          "coverage": 0.7711
+        },
+        {
+          "hex": "#2b2e2e",
+          "coverage": 0.1342
+        },
+        {
+          "hex": "#384738",
+          "coverage": 0.0443
+        },
+        {
+          "hex": "#6e7667",
+          "coverage": 0.0291
+        },
+        {
+          "hex": "#5b5c57",
+          "coverage": 0.0213
+        }
+      ],
+      "detail": {
+        "energy": 36.1923
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "steppers",
+      "kind": "control",
+      "note": "ruled minus/plus boxes",
+      "grid": "A6:J6",
+      "coverBox": {
+        "x": 0,
+        "y": 0.6,
+        "w": 1,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.5273,
+        "y": 0.6003,
+        "w": 0.3926,
+        "h": 0.1003
+      },
+      "px": {
+        "x": 540,
+        "y": 922,
+        "w": 402,
+        "h": 154
+      },
+      "aspect": 2.6104,
+      "palette": [
+        {
+          "hex": "#e5e6c8",
+          "coverage": 0.9271
+        },
+        {
+          "hex": "#a2a694",
+          "coverage": 0.0322
+        },
+        {
+          "hex": "#202524",
+          "coverage": 0.0232
+        },
+        {
+          "hex": "#75796e",
+          "coverage": 0.0089
+        },
+        {
+          "hex": "#444c42",
+          "coverage": 0.0086
+        }
+      ],
+      "detail": {
+        "energy": 29.5818
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "failure-toggle",
+      "kind": "control",
+      "note": "Taken to failure toggle",
+      "grid": "A7:E7",
+      "coverBox": {
+        "x": 0,
+        "y": 0.7,
+        "w": 0.5,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.0293,
+        "y": 0.7389,
+        "w": 0.4707,
+        "h": 0.0612
+      },
+      "px": {
+        "x": 30,
+        "y": 1135,
+        "w": 482,
+        "h": 94
+      },
+      "aspect": 5.1277,
+      "palette": [
+        {
+          "hex": "#e5e6c8",
+          "coverage": 0.8633
+        },
+        {
+          "hex": "#535853",
+          "coverage": 0.0505
+        },
+        {
+          "hex": "#242a29",
+          "coverage": 0.0462
+        },
+        {
+          "hex": "#747b6c",
+          "coverage": 0.0268
+        },
+        {
+          "hex": "#a4a896",
+          "coverage": 0.0133
+        }
+      ],
+      "detail": {
+        "energy": 51.1961
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "pb-circle",
+      "kind": "control",
+      "note": "red ballpoint PB ellipse",
+      "grid": "G7:I7",
+      "coverBox": {
+        "x": 0.6,
+        "y": 0.7,
+        "w": 0.3,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.5996,
+        "y": 0.6999,
+        "w": 0.2998,
+        "h": 0.0859
+      },
+      "px": {
+        "x": 614,
+        "y": 1075,
+        "w": 307,
+        "h": 132
+      },
+      "aspect": 2.3258,
+      "palette": [
+        {
+          "hex": "#e6e7ca",
+          "coverage": 0.9086
+        },
+        {
+          "hex": "#565854",
+          "coverage": 0.0326
+        },
+        {
+          "hex": "#232a2a",
+          "coverage": 0.0326
+        },
+        {
+          "hex": "#bfbbaa",
+          "coverage": 0.0147
+        },
+        {
+          "hex": "#c03e49",
+          "coverage": 0.0113
+        }
+      ],
+      "detail": {
+        "energy": 35.7873
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "up-next",
+      "kind": "control",
+      "note": "ruled up-next strip",
+      "grid": "A7:J7",
+      "coverBox": {
+        "x": 0,
+        "y": 0.7,
+        "w": 1,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.0293,
+        "y": 0.6999,
+        "w": 0.9316,
+        "h": 0.1003
+      },
+      "px": {
+        "x": 30,
+        "y": 1075,
+        "w": 954,
+        "h": 154
+      },
+      "aspect": 6.1948,
+      "palette": [
+        {
+          "hex": "#e6e6ca",
+          "coverage": 0.9033
+        },
+        {
+          "hex": "#232a29",
+          "coverage": 0.0365
+        },
+        {
+          "hex": "#6a7364",
+          "coverage": 0.0259
+        },
+        {
+          "hex": "#555654",
+          "coverage": 0.0237
+        },
+        {
+          "hex": "#a4a898",
+          "coverage": 0.0107
+        }
+      ],
+      "detail": {
+        "energy": 38.0964
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "done-set",
+      "kind": "control",
+      "note": "black marker block with paper-colour lettering",
+      "grid": "A8:J8",
+      "coverBox": {
+        "x": 0,
+        "y": 0.8,
+        "w": 1,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.0352,
+        "y": 0.8079,
+        "w": 0.9316,
+        "h": 0.0898
+      },
+      "px": {
+        "x": 36,
+        "y": 1241,
+        "w": 954,
+        "h": 138
+      },
+      "aspect": 6.913,
+      "palette": [
+        {
+          "hex": "#252a28",
+          "coverage": 0.6608
+        },
+        {
+          "hex": "#e2e2c7",
+          "coverage": 0.1765
+        },
+        {
+          "hex": "#484d44",
+          "coverage": 0.1186
+        },
+        {
+          "hex": "#181827",
+          "coverage": 0.0243
+        },
+        {
+          "hex": "#71786b",
+          "coverage": 0.0198
+        }
+      ],
+      "detail": {
+        "energy": 51.9211
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    },
+    {
+      "id": "secondary-actions",
+      "kind": "control",
+      "note": "Skip exercise, Add exercise",
+      "grid": "A9:J9",
+      "coverBox": {
+        "x": 0,
+        "y": 0.9,
+        "w": 1,
+        "h": 0.1
+      },
+      "box": {
+        "x": 0.3516,
+        "y": 0.9661,
+        "w": 0.2871,
+        "h": 0.0195
+      },
+      "px": {
+        "x": 360,
+        "y": 1484,
+        "w": 294,
+        "h": 30
+      },
+      "aspect": 9.8,
+      "palette": [
+        {
+          "hex": "#e3e4c7",
+          "coverage": 0.6184
+        },
+        {
+          "hex": "#464943",
+          "coverage": 0.1745
+        },
+        {
+          "hex": "#6f7466",
+          "coverage": 0.1082
+        },
+        {
+          "hex": "#959c8d",
+          "coverage": 0.0582
+        },
+        {
+          "hex": "#262d2b",
+          "coverage": 0.0408
+        }
+      ],
+      "detail": {
+        "energy": 48.9119
+      },
+      "medium": "semantic",
+      "plate": null,
+      "text": null
+    }
+  ]
+}

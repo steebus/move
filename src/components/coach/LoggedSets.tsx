@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from 'convex/react'
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { Text } from '@/components/ui/Text'
 import { api } from '../../../convex/_generated/api'
 import type { Doc, Id } from '../../../convex/_generated/dataModel'
 import { NumberStepper } from '@/components/coach/NumberStepper'
@@ -28,7 +29,7 @@ export function LoggedSets({ sessionId }: { sessionId: Id<'sessions'> }) {
     <View style={{ gap: theme.space.sm }}>
       {data.sets.map(s => (
         <View key={s._id}>
-          <Pressable onPress={() => setEditing(editing?._id === s._id ? null : s)} style={{ paddingVertical: theme.space.sm }}>
+          <Pressable accessibilityRole="button" accessibilityHint="Edit this set" onPress={() => setEditing(editing?._id === s._id ? null : s)} style={{ paddingVertical: theme.space.sm, minHeight: 48, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line }}>
             <Text style={{ fontWeight: '700', color: theme.color.text }}>{data.names[s.exerciseId]} · round {s.round}</Text>
             <Text style={{ color: theme.color.muted }}>{formatSet(s)}</Text>
           </Pressable>

@@ -51,3 +51,15 @@ example
 *.aab
 *.jks
 *.keystore
+
+# impeccable working files (mock rounds, question pages, screenshots); only config, spec and the approved comp are kept
+.impeccable/*
+!.impeccable/config.json
+!.impeccable/build/
+.impeccable/build/*
+!.impeccable/build/spec.json
+!.impeccable/build/regions.json
+!.impeccable/build/state.json
+!.impeccable/mocks/
+.impeccable/mocks/*
+!.impeccable/mocks/coach-set.png

@@ -1,0 +1,16 @@
+{ "regions": [
+  { "id": "paper", "kind": "texture", "grid": "J4:J4", "note": "graph paper ground, clean cell" },
+  { "id": "header", "kind": "chrome", "grid": "A0:J0", "note": "Round 3, elapsed, Sets, End" },
+  { "id": "block-time", "kind": "text", "grid": "I1:J1", "note": "18 min running time" },
+  { "id": "circuit-grid", "kind": "control", "grid": "A1:I3", "note": "ruled circuit table, struck cells, highlighted bracketed current cell", "container": true },
+  { "id": "exercise-title", "kind": "text", "grid": "A4:H4", "note": "Dumbbell curl display" },
+  { "id": "target", "kind": "text", "grid": "A4:D4", "note": "Target 8-12 reps" },
+  { "id": "reps-value", "kind": "text", "grid": "B5:D5", "note": "huge numeral 10" },
+  { "id": "weight-value", "kind": "text", "grid": "F5:I5", "note": "huge numeral 12.5 kg" },
+  { "id": "steppers", "kind": "control", "grid": "A6:J6", "note": "ruled minus/plus boxes" },
+  { "id": "failure-toggle", "kind": "control", "grid": "A7:E7", "note": "Taken to failure toggle" },
+  { "id": "pb-circle", "kind": "control", "grid": "G7:I7", "note": "red ballpoint PB ellipse" },
+  { "id": "up-next", "kind": "control", "grid": "A7:J7", "note": "ruled up-next strip" },
+  { "id": "done-set", "kind": "control", "grid": "A8:J8", "note": "black marker block with paper-colour lettering" },
+  { "id": "secondary-actions", "kind": "control", "grid": "A9:J9", "note": "Skip exercise, Add exercise" }
+] }

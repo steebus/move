@@ -1,14 +1,15 @@
 import { useQuery } from 'convex/react'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
+import { Text } from '@/components/ui/Text'
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { BodyMap } from '@/components/body/BodyMap'
-import { formatSet } from '@/components/coach/LoggedSets'
 import { Button } from '@/components/ui/Button'
 import { cardStyle, Screen } from '@/components/ui/Screen'
 import { useLayout } from '@/layout'
+import { shortSet } from '@/lib/circuit'
 import { bests } from '@/lib/rules'
 import { theme } from '@/theme'
 
@@ -28,30 +29,48 @@ export default function ExercisePage() {
 
   const details = (
     <View style={{ gap: theme.space.lg }}>
-      <Animated.View entering={ZoomIn.springify().damping(16)} style={cardStyle}>
-        <Text style={{ color: theme.color.muted }}>{exercise.equipment} · {exercise.type} · {exercise.pattern}</Text>
-        {exercise.notes ? <Text style={{ color: theme.color.text }}>{exercise.notes}</Text> : null}
-        <BodyMap mode="show" primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} scale={0.7} />
+      <Animated.View entering={ZoomIn.springify().damping(16)} style={{ gap: theme.space.sm }}>
+        <Text style={{ fontSize: 18 }}>{exercise.equipment} · {exercise.type} · {exercise.pattern}</Text>
+        {exercise.notes ? <Text style={{ fontSize: 17, color: theme.color.muted }}>{exercise.notes}</Text> : null}
+        <BodyMap mode="show" primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} scale={0.8} />
       </Animated.View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md }}>
-        {BEST_LABELS.filter(([k]) => b[k] !== undefined).map(([k, label, unit], i) => (
-          <Animated.View key={k} entering={FadeInDown.delay(i * 60).springify()} style={[cardStyle, { minWidth: 130, flexGrow: 1 }]}>
-            <Text style={{ color: theme.color.muted, fontWeight: '600' }}>{label}</Text>
-            <Text style={{ fontSize: 26, fontWeight: '800', color: theme.color.text }}>{Math.round(b[k]! * 10) / 10}{unit && ` ${unit}`}</Text>
-          </Animated.View>
-        ))}
+        {BEST_LABELS.filter(([k]) => b[k] !== undefined).map(([k, label, unit], i) => {
+          const value = `${Math.round(b[k]! * 10) / 10}${unit && ` ${unit}`}`
+          return (
+            <Animated.View key={k} entering={FadeInDown.delay(i * 60).springify()} style={[cardStyle, { minWidth: 140, flexGrow: 1, gap: 2 }]}>
+              <Text style={{ fontSize: 15, fontWeight: '600' }}>{label}</Text>
+              {k === 'e1rm' ? (
+                // The estimate is circled in red ballpoint, the way you'd mark a best in a paper log.
+                <View style={{ alignSelf: 'flex-start', borderWidth: 2, borderColor: theme.color.red, borderRadius: 999, paddingHorizontal: 12, transform: [{ rotate: '-3deg' }] }}>
+                  <Text style={{ fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value}</Text>
+                </View>
+              ) : (
+                <Text style={{ fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value}</Text>
+              )}
+            </Animated.View>
+          )
+        })}
       </View>
     </View>
   )
 
   const log = (
-    <View style={{ gap: theme.space.md }}>
-      <Text style={{ fontSize: 20, fontWeight: '800', color: theme.color.text }}>History</Text>
-      {history?.length === 0 && <Text style={{ color: theme.color.muted }}>Not logged yet.</Text>}
+    <View style={{ gap: theme.space.lg }}>
+      <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700' }}>History</Text>
+      {history === undefined && <Text style={{ color: theme.color.muted, fontSize: 17 }}>Reading your log…</Text>}
+      {history?.length === 0 && <Text style={{ color: theme.color.muted, fontSize: 17 }}>Not logged yet.</Text>}
       {[...sessions.values()].map(sets => (
-        <View key={sets[0].sessionId} style={cardStyle}>
-          <Text style={{ fontWeight: '700', color: theme.color.text }}>{new Date(sets[0].startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</Text>
-          {[...sets].reverse().map(s => <Text key={s._id} style={{ color: theme.color.muted }}>{formatSet(s)}</Text>)}
+        <View key={sets[0].sessionId}>
+          <Text style={{ fontSize: 19, fontWeight: '700', borderBottomWidth: theme.rule, borderColor: theme.color.line, paddingBottom: 4 }}>
+            {new Date(sets[0].startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+          </Text>
+          {[...sets].reverse().map((s, i) => (
+            <View key={s._id} style={{ flexDirection: 'row', gap: theme.space.md, paddingVertical: 6, borderBottomWidth: theme.rule / 2, borderColor: theme.color.grid }}>
+              <Text style={{ width: 28, fontSize: 17, color: theme.color.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
+              <Text style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{shortSet(s)}</Text>
+            </View>
+          ))}
         </View>
       ))}
     </View>
@@ -60,8 +79,9 @@ export default function ExercisePage() {
   return (
     <Screen title={exercise.name} edges={['bottom']} right={<Button kind="secondary" label="Edit" onPress={() => router.push({ pathname: "/exercise/edit", params: { id: exercise._id } })} />}>
       {wide ? (
-        <View style={{ flexDirection: 'row', gap: theme.space.lg, alignItems: 'flex-start' }}>
+        <View style={{ flexDirection: 'row', gap: theme.space.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>{details}</View>
+          <View style={{ width: theme.rule, alignSelf: 'stretch', backgroundColor: theme.color.line }} />
           <View style={{ flex: 1 }}>{log}</View>
         </View>
       ) : (

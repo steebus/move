@@ -1,11 +1,19 @@
 import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import { ConvexReactClient } from 'convex/react'
+import {
+  AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_600SemiBold,
+  AtkinsonHyperlegibleNext_700Bold, AtkinsonHyperlegibleNext_800ExtraBold, useFonts,
+} from '@expo-google-fonts/atkinson-hyperlegible-next'
 import { Stack } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
 import * as SecureStore from 'expo-secure-store'
+import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AuthGate } from '@/components/auth/AuthGate'
 import { theme } from '@/theme'
+
+void SplashScreen.preventAutoHideAsync()
 
 const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!, { unsavedChangesWarning: false })
 
@@ -16,14 +24,21 @@ const secureStorage = {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_600SemiBold,
+    AtkinsonHyperlegibleNext_700Bold, AtkinsonHyperlegibleNext_800ExtraBold,
+  })
+  const ready = fontsLoaded || !!fontError // a font that fails to load falls back to the system face, never blocks the app
+  useEffect(() => { if (ready) void SplashScreen.hideAsync() }, [ready])
+  if (!ready) return null
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ConvexAuthProvider client={convex} storage={Platform.OS === 'web' ? undefined : secureStorage}>
         <AuthGate>
           <Stack
             screenOptions={{
-              headerTitle: '', headerShadowVisible: false, headerTintColor: theme.color.accent,
-              headerStyle: { backgroundColor: theme.color.bg }, animation: 'slide_from_right',
+              headerTitle: '', headerShadowVisible: false, headerTintColor: theme.color.text, headerTitleStyle: { fontFamily: theme.family.bold },
+              headerStyle: { backgroundColor: theme.color.bg }, animation: 'slide_from_right', contentStyle: { backgroundColor: theme.color.bg },
             }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="session/coach" options={{ headerShown: false, gestureEnabled: false }} />

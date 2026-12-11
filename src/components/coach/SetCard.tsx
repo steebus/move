@@ -1,10 +1,12 @@
 import { useQuery } from 'convex/react'
 import { useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { Text } from '@/components/ui/Text'
 import { api } from '../../../convex/_generated/api'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import type { Targets } from '../../../convex/schema'
 import { prefill } from '@/lib/rules'
+import { Tick } from '@/components/ui/Hatch'
 import { theme } from '@/theme'
 import { NumberStepper } from './NumberStepper'
 import type { SetValues } from './useCoach'
@@ -25,21 +27,38 @@ export function useSetValues(exercise: Doc<'exercises'> | undefined, targets: Ta
   return [values, setValues] as const
 }
 
+/** Width of a number in em, roughly: digits ~0.6, the decimal point much narrower. */
+const ems = (v: number | undefined) => [...String(v ?? '00').padStart(2, '0')].reduce((n, c) => n + (c === '.' || c === ',' ? 0.35 : 0.62), 0)
+
 export function SetInputs({ exercise, values, onChange }: { exercise: Doc<'exercises'>; values: SetValues; onChange: (v: SetValues) => void }) {
   const t = exercise.tracks
+  const [w, setW] = useState(0)
+  const shown = [
+    t.includes('reps') && { key: 'reps', label: 'Reps', unit: '', step: 1 },
+    t.includes('weight') && { key: 'weight', label: 'Weight', unit: 'kg', step: 2.5 },
+    t.includes('time') && { key: 'seconds', label: 'Time', unit: 's', step: 5 },
+    t.includes('distance') && { key: 'distance', label: 'Distance', unit: 'm', step: 5 },
+  ].filter(Boolean) as { key: 'reps' | 'weight' | 'seconds' | 'distance'; label: string; unit: string; step: number }[]
+  // One size for every numeral in the row (the comp draws 10 and 12.5 at the same height): the largest that fits the widest.
+  const perRow = Math.min(shown.length, 2) || 1
+  const cell = (w - theme.space.lg * (perRow - 1)) / perRow
+  const size = w ? Math.max(40, Math.min(96, ...shown.map(s => (cell - (s.unit ? s.unit.length * 13 + 8 : 0)) / ems(values[s.key])))) : 58
   return (
-    <View style={{ gap: theme.space.lg, alignItems: 'center' }}>
-      {t.includes('reps') && <NumberStepper big label="Reps" value={values.reps} step={1} onChange={reps => onChange({ ...values, reps })} />}
-      {t.includes('weight') && <NumberStepper big label="Weight" unit="kg" value={values.weight} step={2.5} onChange={weight => onChange({ ...values, weight })} />}
-      {t.includes('time') && <NumberStepper label="Time" unit="seconds" value={values.seconds} step={5} onChange={seconds => onChange({ ...values, seconds })} />}
-      {t.includes('distance') && <NumberStepper label="Distance" unit="m" value={values.distance} step={5} onChange={distance => onChange({ ...values, distance })} />}
+    <View style={{ gap: theme.space.lg }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.lg }} onLayout={e => setW(e.nativeEvent.layout.width)}>
+        {shown.map(s => (
+          <NumberStepper key={s.key} big size={size} label={s.label} unit={s.unit || undefined} value={values[s.key]} step={s.step} onChange={v => onChange({ ...values, [s.key]: v })} />
+        ))}
+      </View>
       <Pressable
-        accessibilityRole="switch"
+        accessibilityRole="checkbox"
         accessibilityState={{ checked: values.toFailure }}
         onPress={() => onChange({ ...values, toFailure: !values.toFailure })}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, padding: theme.space.sm }}>
-        <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: theme.color.accent, backgroundColor: values.toFailure ? theme.color.accent : 'transparent' }} />
-        <Text style={{ fontSize: 16, color: theme.color.text }}>Taken to failure</Text>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.md, minHeight: 48, alignSelf: 'flex-start' }}>
+        <View style={{ width: 28, height: 28, borderWidth: theme.rule + 0.5, borderColor: theme.color.line, alignItems: 'center', justifyContent: 'center' }}>
+          {values.toFailure && <Tick size={22} />}
+        </View>
+        <Text style={{ fontSize: 18, fontWeight: '500', color: values.toFailure ? theme.color.red : theme.color.text }}>Taken to failure</Text>
       </Pressable>
     </View>
   )

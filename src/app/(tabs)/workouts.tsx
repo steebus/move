@@ -1,6 +1,7 @@
 import { useQuery } from 'convex/react'
 import { router } from 'expo-router'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { Text } from '@/components/ui/Text'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import type { Block } from '../../../convex/schema'
@@ -21,9 +22,9 @@ export default function WorkoutsScreen() {
       <Columns>
         {(workouts ?? []).map((w, i) => (
           <Animated.View key={w._id} entering={FadeInDown.delay(i * 40).springify()}>
-            <Pressable onPress={() => router.push({ pathname: '/workout/edit', params: { id: w._id } })} style={[cardStyle, { gap: theme.space.md }]}>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/workout/edit', params: { id: w._id } })} style={({ pressed }) => [cardStyle, { gap: theme.space.md, backgroundColor: pressed ? theme.color.highlight : 'transparent' }]}>
               <View>
-                <Text style={{ fontSize: 20, fontWeight: '800', color: theme.color.text }}>{w.name}</Text>
+                <Text style={{ fontSize: 20, fontWeight: '700', color: theme.color.text }}>{w.name}</Text>
                 {w.goal && <Text style={{ color: theme.color.accent, fontWeight: '700' }}>{w.goal}</Text>}
               </View>
               {w.blocks.map((b, j) => <Text key={j} style={{ color: theme.color.muted }}>{describe(b)}</Text>)}
