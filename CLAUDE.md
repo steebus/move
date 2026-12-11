@@ -11,3 +11,21 @@ Personal training app (one user). Read `docs/superpowers/specs/2026-12-11-move-d
 - Motion is a requirement, not polish: use `src/motion.ts`, respect reduce-motion, never delay a tap.
 - Android-only APIs go through `src/platform.ts`, which no-ops on the web.
 - Don't give two files in `src/` names that differ only by case: Windows resolves the wrong one.
+
+<!-- BEGIN:convex-agent-rules -->
+
+## This is NOT the Convex you know
+
+<!-- prettier-ignore -->
+This version of Convex may differ from your training data: APIs, conventions and
+recommended components may all have changed. Before writing any Convex code,
+read `node_modules/convex/docs/what-to-use-when.md` first, then the relevant
+guide in `node_modules/convex/docs/`. They match the installed version.
+
+`node_modules/convex/docs/index.md` lists every page.
+
+`npx convex dev` adds this block back if it's removed, so commit it with your
+work.
+
+<!-- To turn this off, run npx convex ai-files disable. -->
+<!-- END:convex-agent-rules -->
