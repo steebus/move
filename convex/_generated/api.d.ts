@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as exercises from "../exercises.js";
+import type * as goals from "../goals.js";
 import type * as http from "../http.js";
 import type * as injuries from "../injuries.js";
 import type * as lib_owner from "../lib/owner.js";
@@ -30,6 +31,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   exercises: typeof exercises;
+  goals: typeof goals;
   http: typeof http;
   injuries: typeof injuries;
   "lib/owner": typeof lib_owner;

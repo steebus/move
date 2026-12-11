@@ -40,3 +40,19 @@ export async function notifyRestAt(at: number) {
 export function cancelRestNotification() {
   if (native) void Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => {})
 }
+
+const REMIND = 'move.remind.'
+/**
+ * Replaces every planned-workout and goal reminder with `list`. Run on each app open, so plans made on the web
+ * or edited elsewhere still reach the phone. ponytail: only fires if the app was opened since the plan was made.
+ */
+export async function syncReminders(list: { id: string; at: number; title: string; body: string }[]) {
+  if (!native || !(await prepareNotifications())) return
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync().catch(() => [])
+  await Promise.all(scheduled.filter(n => n.identifier.startsWith(REMIND)).map(n => Notifications.cancelScheduledNotificationAsync(n.identifier)))
+  await Promise.all(list.map(r => Notifications.scheduleNotificationAsync({
+    identifier: REMIND + r.id,
+    content: { title: r.title, body: r.body, sound: true },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(r.at) },
+  }).catch(() => {})))
+}

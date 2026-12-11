@@ -1,6 +1,6 @@
 import { useQuery } from 'convex/react'
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Text } from '@/components/ui/Text'
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated'
@@ -16,6 +16,10 @@ import { cardStyle, Screen } from '@/components/ui/Screen'
 import { useLayout } from '@/layout'
 import { type Active, load } from '@/lib/activeSession'
 import { dayKey } from '@/lib/calendar'
+import { reminders } from '@/lib/reminders'
+import { weekStart } from '@/lib/week'
+import { syncReminders } from '@/platform'
+import { GoalLine } from '@/components/goal/GoalLine'
 import { heatLevel, type Level, muscleSets, type Window, windowRange } from '@/lib/heat'
 import { theme } from '@/theme'
 
@@ -39,8 +43,15 @@ export default function Home() {
   const today = dayKey(new Date())
   const weekAhead = dayKey(new Date(Date.now() + 7 * 86_400_000))
   const upcoming = useQuery(api.plans.inRange, { from: today, to: weekAhead })
-  const recent = useQuery(api.sessions.inRange, { from: Date.now() - 7 * 86_400_000, to: Date.now() })
+  const recent = useQuery(api.sessions.inRange, { from: weekStart(), to: weekStart() + 7 * 86_400_000 - 1 })
   const doneToday = new Set((recent ?? []).filter(r => dayKey(new Date(r.startedAt)) === today).map(r => r.workoutId))
+  const goals = useQuery(api.goals.progress, { weekStart: weekStart() })
+  // Re-plan the phone's reminders whenever plans or goals change. No-op on the web.
+  useEffect(() => {
+    if (!upcoming || !goals) return
+    void syncReminders(reminders(upcoming.map(p => ({ ...p, done: p.date === today && doneToday.has(p.workoutId) })), goals, Date.now()))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upcoming, goals])
   const next = (upcoming ?? []).filter(p => !(p.date === today && doneToday.has(p.workoutId))).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))[0]
   const loaded = sets !== undefined && (ids.length === 0 || exercises !== undefined)
   const levels = useMemo(() => {
@@ -134,6 +145,11 @@ export default function Home() {
             <Text style={{ fontSize: 15, color: theme.color.muted }}>{new Date(r.startedAt).toLocaleDateString(undefined, { weekday: 'short' })}</Text>
           </Row>
         ))}
+      </View>
+      <View>
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', marginBottom: theme.space.xs }}>Goals</Text>
+        {goals?.map(g => <GoalLine key={g._id} goal={g} />)}
+        <Button kind={goals?.length === 0 ? 'next' : 'ghost'} label={goals?.length ? 'Edit goals' : 'Set a goal'} onPress={() => router.push('/goals')} style={{ alignSelf: 'flex-start' }} />
       </View>
       <Row onPress={() => router.push('/injuries')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: theme.rule, borderColor: hurt.length ? theme.color.red : theme.color.line, padding: theme.space.md }}>
         <Text style={{ fontSize: 18, fontWeight: '600', color: hurt.length ? theme.color.red : theme.color.text }}>

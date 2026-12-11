@@ -66,6 +66,12 @@ export const injuryFields = {
   note: v.string(),
 }
 
+// Habit: N finished workouts a week. Lift: a set at or above this weight on one exercise.
+export const goalSpec = v.union(
+  v.object({ kind: v.literal('habit'), perWeek: v.number() }),
+  v.object({ kind: v.literal('lift'), exerciseId: v.id('exercises'), weight: v.number() }),
+)
+
 export const setValues = {
   reps: v.optional(v.number()),
   weight: v.optional(v.number()),
@@ -107,6 +113,8 @@ export default defineSchema({
 
   // A workout put on a day. Done / missed is worked out from sessions on that day, not stored.
   plans: defineTable({ date: v.string(), time: v.optional(v.string()), workoutId: v.id('workouts') }).index('by_date', ['date']),
+
+  goals: defineTable({ goal: goalSpec }),
 
   injuries: defineTable(injuryFields).index('by_startedOn', ['startedOn']),
 })
