@@ -2,12 +2,13 @@ import { usePaginatedQuery } from 'convex/react'
 import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import { Text } from '@/components/ui/Text'
-import Animated, { FadeInDown } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import { Button } from '@/components/ui/Button'
 import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
 import { FEELING, minutes } from '@/lib/format'
 import { clock, pace } from '@/lib/run'
+import { enter } from '@/motion'
 import { theme } from '@/theme'
 
 
@@ -23,7 +24,7 @@ export default function HistoryScreen() {
       {status !== 'LoadingFirstPage' && results.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts logged yet.</Text>}
       <Columns>
         {results.map((s, i) => (
-          <Animated.View key={s._id} entering={FadeInDown.delay(Math.min(i, 10) * 30).springify()}>
+          <Animated.View key={s._id} entering={enter.item(i)}>
             <Pressable accessibilityRole="button" onPress={() => (s.type === 'run' ? router.push('/runs') : s.type === 'climb' ? router.push('/climbs') : router.push({ pathname: '/session/[id]', params: { id: s._id } }))} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.highlight : 'transparent' }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontWeight: '700', fontSize: 17, color: theme.color.text }}>{s.workoutName}</Text>

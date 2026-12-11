@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
-import Animated, { FadeInDown, FadeOutUp, LinearTransition } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import type { Block, Targets, Track } from '../../../convex/schema'
 import { describeTarget } from '@/components/coach/SetCard'
@@ -10,6 +10,7 @@ import { Caption, NumberInput } from '@/components/ui/NumberInput'
 import { Segmented } from '@/components/ui/Segmented'
 import { Text } from '@/components/ui/Text'
 import { move } from '@/lib/blocks'
+import { enter, exit, layout } from '@/motion'
 import { theme } from '@/theme'
 import { TargetEditor } from './TargetEditor'
 
@@ -50,7 +51,7 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
   const names = block.exercises.map(e => exercises.get(e.exerciseId)?.name ?? '…').join(', ')
 
   return (
-    <Animated.View layout={LinearTransition.springify().damping(16)} entering={FadeInDown.springify()} exiting={FadeOutUp}
+    <Animated.View layout={layout} entering={enter.item()} exiting={exit.fade}
       style={{ borderWidth: selected ? 3 : theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, overflow: 'hidden' }}>
       {/* Header: select, name and summary, fold */}
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: selected ? theme.color.highlight : theme.color.shade, borderBottomWidth: open ? theme.rule : 0, borderColor: theme.color.line }}>
@@ -103,7 +104,7 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
               const exOpen = openEx.has(ei)
               const tracks = ORDER.filter(t => ex?.tracks.includes(t))
               return (
-                <Animated.View key={`${be.exerciseId}-${ei}`} layout={LinearTransition.springify()} entering={FadeInDown.springify()} exiting={FadeOutUp}
+                <Animated.View key={`${be.exerciseId}-${ei}`} layout={layout} entering={enter.item()} exiting={exit.fade}
                   style={{ borderLeftWidth: 5, borderColor: theme.color.line, backgroundColor: exOpen ? theme.color.field : 'transparent' }}>
                   <Pressable accessibilityRole="button" accessibilityState={{ expanded: exOpen }} accessibilityLabel={`${ex?.name ?? 'Exercise'}, ${targetSummary(be.targets, tracks)}`} onPress={() => toggleEx(ei)}
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, paddingHorizontal: theme.space.sm, backgroundColor: pressed ? theme.color.highlight : 'transparent' })}>

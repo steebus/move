@@ -40,26 +40,29 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
     void save(next)
   }, [])
 
-  /** Uploads the outbox. Concurrent callers share one run, so `finish` can wait for an upload already going. */
+  /**
+   * Uploads the outbox. Concurrent callers share one run, so `finish` can wait for an upload already going.
+   * The run is stored before it can finish: with nothing to send, an async body runs to the end at once, and
+   * clearing the slot inside it would leave a finished run stored that every later call got back unsent.
+   */
   const flush = useCallback(() => {
-    flushing.current ??= (async () => {
-      try {
-        while (ref.current?.pending.length && !done.current) {
-          const p = ref.current.pending[0]
-          try {
-            await convex.mutation(api.sessions.logSet, p)
-          } catch (e) {
-            // ConvexError = the server refused it (session gone, say): retrying can't help, so drop it.
-            // Anything else is the network: keep it for the next try.
-            if (!(e instanceof ConvexError)) return
-          }
-          if (ref.current) commit(ack(ref.current, p.clientId))
+    if (flushing.current) return flushing.current
+    const run = (async () => {
+      while (ref.current?.pending.length && !done.current) {
+        const p = ref.current.pending[0]
+        try {
+          await convex.mutation(api.sessions.logSet, p)
+        } catch (e) {
+          // ConvexError = the server refused it (session gone, say): retrying can't help, so drop it.
+          // Anything else is the network: keep it for the next try.
+          if (!(e instanceof ConvexError)) return
         }
-      } finally {
-        flushing.current = null
+        if (ref.current) commit(ack(ref.current, p.clientId))
       }
     })()
-    return flushing.current
+    flushing.current = run
+    void run.finally(() => { if (flushing.current === run) flushing.current = null })
+    return run
   }, [convex, commit])
 
   const start = useCallback(async (cancelled: () => boolean) => {
@@ -120,18 +123,21 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
     return () => { sub.remove(); clearInterval(timer) }
   }, [flush])
 
-  /** Moves to a step, starting its timer (rest or timed work) and the rest-over notification. */
-  function enterStep(a: Active, step: Step): Active {
+  /**
+   * Moves to a step, starting its timer (rest or timed work) and the rest-over notification. `from` is when the
+   * step began: now, or the end of the last timer when catching up after time in the background.
+   */
+  function enterStep(a: Active, step: Step, from = Date.now()): Active {
     cancelRestNotification()
-    const now = Date.now()
+    const base = { ...a, step, pausedLeft: undefined }
     if (step.kind === 'rest') {
-      const endsAt = now + step.seconds * 1000
+      const endsAt = from + step.seconds * 1000
       // Tabata-style rests are seconds long and beep on screen: no notification for those.
-      if (step.next.kind !== 'work') void notifyRestAt(endsAt)
-      return { ...a, step, restEndsAt: endsAt }
+      if (step.next.kind !== 'work' && endsAt > Date.now()) void notifyRestAt(endsAt)
+      return { ...base, restEndsAt: endsAt }
     }
-    if (step.kind === 'work') return { ...a, step, restEndsAt: now + step.seconds * 1000 }
-    return { ...a, step, restEndsAt: null }
+    if (step.kind === 'work') return { ...base, restEndsAt: from + step.seconds * 1000 }
+    return { ...base, restEndsAt: null }
   }
 
   function advance(a: Active, at: Position, choice?: Choice) {
@@ -140,14 +146,18 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
     commit(enterStep(a, next))
   }
 
-  function logAndAdvance(a: Active, at: Position, values: SetValues, completedAt = Date.now()) {
+  /** Logs a set and returns the state after it, without saving: for stepping through several at once. */
+  function logged(a: Active, at: Position, values: SetValues, completedAt: number): Active {
     const exerciseId = a.blocks[at.blockIndex].exercises[at.exerciseIndex].exerciseId
     const set: PendingSet = {
       clientId: clientId(), sessionId: a.sessionId as Id<'sessions'>, exerciseId,
       blockIndex: at.blockIndex, round: at.round, ...values, completedAt,
     }
-    const queued = remember(enqueue(a, set), exerciseId, values)
-    advance(queued, at)
+    return remember(enqueue(a, set), exerciseId, values)
+  }
+
+  function logAndAdvance(a: Active, at: Position, values: SetValues, completedAt = Date.now()) {
+    advance(logged(a, at, values, completedAt), at)
     void flush()
   }
 
@@ -177,24 +187,57 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
 
   const addRest = (seconds: number) => {
     const a = ref.current
-    if (a?.step.kind !== 'rest' || a.restEndsAt === null) return
+    if (a?.step.kind !== 'rest') return
+    if (a.pausedLeft !== undefined) return commit({ ...a, pausedLeft: a.pausedLeft + seconds * 1000 })
+    if (a.restEndsAt === null) return
     const endsAt = a.restEndsAt + seconds * 1000
     if (a.step.next.kind !== 'work') void notifyRestAt(endsAt)
     commit({ ...a, restEndsAt: endsAt })
   }
 
-  /** Called by the screen's ticker when a rest or work timer runs out. */
+  /**
+   * Called by the screen's ticker when a rest or work timer runs out. Back from the background, several may have
+   * run out: it steps through every one that has, each timer starting where the last one ended, logging the work
+   * intervals on the way, so a Tabata carries on in time instead of restarting the interval it was left on.
+   */
   const timerEnded = () => {
-    const a = ref.current
+    let a = ref.current
     if (done.current || !a || a.restEndsAt === null || Date.now() < a.restEndsAt) return
-    if (a.step.kind === 'rest') {
-      onCue(a.step.next.kind === 'work' ? 'go' : 'rest')
-      haptic('heavy')
-      commit(enterStep(a, a.step.next))
-    } else if (a.step.kind === 'work') {
-      onCue('go')
-      logAndAdvance(a, a.step.at, { seconds: a.step.seconds, toFailure: false }, a.restEndsAt)
+    let cue: Cue | null = null
+    let sets = false
+    while (a.restEndsAt !== null && Date.now() >= a.restEndsAt && (a.step.kind === 'rest' || a.step.kind === 'work')) {
+      const end: number = a.restEndsAt
+      if (a.step.kind === 'rest') {
+        cue = a.step.next.kind === 'work' ? 'go' : 'rest'
+        a = enterStep(a, a.step.next, end)
+      } else {
+        cue = 'go'
+        sets = true
+        const at = a.step.at
+        a = enterStep(logged(a, at, { seconds: a.step.seconds, toFailure: false }, end), nextStep(a.blocks, at), end)
+      }
     }
+    if (cue) onCue(cue)
+    haptic('heavy')
+    commit(a)
+    if (sets) void flush()
+  }
+
+  /** Stops the running rest or work timer where it is. */
+  const pause = () => {
+    const a = ref.current
+    if (!a || a.restEndsAt === null) return
+    cancelRestNotification()
+    commit({ ...a, restEndsAt: null, pausedLeft: Math.max(0, a.restEndsAt - Date.now()) })
+  }
+
+  /** Carries on with the time that was left. */
+  const resume = () => {
+    const a = ref.current
+    if (!a || a.pausedLeft === undefined) return
+    const endsAt = Date.now() + a.pausedLeft
+    if (a.step.kind === 'rest' && a.step.next.kind !== 'work') void notifyRestAt(endsAt)
+    commit({ ...a, restEndsAt: endsAt, pausedLeft: undefined })
   }
 
   /** Adds an exercise to the current standard block, or as a new open block when there isn't one. */
@@ -239,5 +282,5 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
     return a.sessionId
   }
 
-  return { active, missing, other, resumeOther, replaceOther, doneSet, skip, choose, skipRest, addRest, timerEnded, addExercise, finish }
+  return { active, missing, other, resumeOther, replaceOther, doneSet, skip, choose, skipRest, addRest, timerEnded, pause, resume, addExercise, finish }
 }

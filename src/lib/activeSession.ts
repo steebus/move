@@ -16,6 +16,7 @@ export type Active = {
   step: Step
   startedAt: number
   restEndsAt: number | null
+  pausedLeft?: number // ms left on the rest or work timer when it was paused; restEndsAt is null meanwhile
   pending: PendingSet[] // sets not yet confirmed by Convex
   last?: Record<string, Omit<SetValues, 'toFailure'>> // this session's latest values per exercise, to pre-fill the next set
 }

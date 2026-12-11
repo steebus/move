@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import type { Block } from '../../convex/schema'
-import { firstStep, isLastRound, nextStep, type Position } from './coach'
+import { firstStep, isLastRound, nextStep, type Position, timerAlerts } from './coach'
 
 const ex = (n: number) => Array.from({ length: n }, (_, i) => ({ exerciseId: `e${i}` as never, targets: {} }))
 const std = (n: number, rounds: number | null, between = 30, after = 90): Block =>
@@ -55,4 +55,20 @@ describe('isLastRound', () => {
   test('true on the final fixed round', () => expect(isLastRound([std(1, 3)], at(0, 0, 3))).toBe(true))
   test('false before it', () => expect(isLastRound([std(1, 3)], at(0, 0, 2))).toBe(false))
   test('false in an open block', () => expect(isLastRound([std(1, null)], at(0, 0, 9))).toBe(false))
+})
+
+describe('timerAlerts', () => {
+  const name = (at: { exerciseIndex: number }) => ['Plank', 'Climbers'][at.exerciseIndex] ?? 'Curl'
+  it('walks a Tabata to its end, one alert per change', () => {
+    const blocks: Block[] = [{ kind: 'timed', rounds: 3, workSec: 20, restSec: 10, exercises: ex(2) }]
+    const alerts = timerAlerts(blocks, { kind: 'work', at: { blockIndex: 0, exerciseIndex: 0, round: 1 }, seconds: 20 }, 20_000, name)
+    expect(alerts.map(a => [a.at, a.title])).toEqual([
+      [20_000, 'Rest 10 s'], [30_000, 'Go: Climbers'], [50_000, 'Rest 10 s'], [60_000, 'Go: Plank'], [80_000, 'Blocks done'],
+    ])
+  })
+  it('stops at a set that needs a tap', () => {
+    const blocks: Block[] = [{ kind: 'standard', rounds: 3, restBetweenSec: 0, restAfterRoundSec: 90, exercises: ex(1) }]
+    const step = nextStep(blocks, { blockIndex: 0, exerciseIndex: 0, round: 1 })
+    expect(timerAlerts(blocks, step, 5_000, () => 'Curl')).toEqual([{ at: 5_000, title: 'Rest over: Curl', body: undefined }])
+  })
 })

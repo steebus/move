@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Text, TextInput } from '@/components/ui/Text'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
@@ -14,12 +14,17 @@ export function FinishSheet({ open, onClose, onFinish }: { open: boolean; onClos
   const [busy, setBusy] = useState(false)
   return (
     <Sheet open={open} onClose={onClose} title="How did that feel?">
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: theme.space.lg }}>
-        {FEELINGS.map((f, i) => (
-          <Button key={f} kind={feeling === i + 1 ? 'primary' : 'secondary'} size="lg" onPress={() => setFeeling(i + 1)} accessibilityLabel={`Feeling ${i + 1} of 5`} style={{ width: 60 }}>
-            <Text style={{ fontSize: 26 }}>{f}</Text>
-          </Button>
-        ))}
+      {/* Five equal boxes that share the row, the face centred in each: a fixed width plus button padding clipped them. */}
+      <View accessibilityRole="radiogroup" accessibilityLabel="How did that feel" style={{ flexDirection: 'row', gap: theme.space.sm, marginBottom: theme.space.lg }}>
+        {FEELINGS.map((f, i) => {
+          const on = feeling === i + 1
+          return (
+            <Pressable key={f} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Feeling ${i + 1} of 5`} onPress={() => setFeeling(i + 1)}
+              style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, backgroundColor: on ? theme.color.text : pressed ? theme.color.highlight : 'transparent' })}>
+              <Text style={{ fontSize: 30, lineHeight: 38, textAlign: 'center' }}>{f}</Text>
+            </Pressable>
+          )
+        })}
       </View>
       <TextInput
         value={note} onChangeText={setNote} placeholder="Note (optional)" multiline

@@ -1,6 +1,6 @@
 import { useQuery } from 'convex/react'
 import { useMemo, useState } from 'react'
-import Animated, { FadeIn } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { FilterBar } from '@/components/exercise/FilterBar'
@@ -9,6 +9,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { Text } from '@/components/ui/Text'
 import { type ExerciseFilter, filterExercises } from '@/lib/filter'
 import { MUSCLE_LABELS, type Muscle } from '@/lib/muscles'
+import { enter } from '@/motion'
 import { theme } from '@/theme'
 
 export function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (id: Id<'exercises'>) => void }) {
@@ -24,7 +25,7 @@ export function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClo
       {shown.map((e, i) => {
         const sore = [...e.primaryMuscles, ...e.secondaryMuscles].filter(m => hurt.has(m))
         return (
-          <Animated.View key={e._id} entering={FadeIn.delay(Math.min(i, 12) * 20)}>
+          <Animated.View key={e._id} entering={enter.item(i)}>
             <Row onPress={() => { onPick(e._id); setFilter({}); onClose() }} style={{ paddingVertical: theme.space.sm, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.xs }}>
               <Text style={{ fontSize: 18, fontWeight: '600' }}>{e.name}</Text>
               <Text style={{ color: theme.color.muted, fontSize: 15 }}>{e.primaryMuscles.map(m => MUSCLE_LABELS[m as Muscle] ?? m).join(', ')} · {e.equipment}</Text>

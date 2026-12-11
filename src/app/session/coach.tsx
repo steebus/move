@@ -3,9 +3,9 @@ import { useAudioPlayer } from 'expo-audio'
 import { useKeepAwake } from 'expo-keep-awake'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, ScrollView, View } from 'react-native'
+import { Alert, AppState, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import { Text, AnimatedText } from '@/components/ui/Text'
-import Animated, { FadeIn, FadeInUp, FadeOut, SlideInRight, SlideOutLeft, ZoomIn } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../../convex/_generated/api'
 import type { Doc, Id } from '../../../convex/_generated/dataModel'
@@ -25,8 +25,10 @@ import { Paper } from '@/components/ui/Paper'
 import { Sheet } from '@/components/ui/Sheet'
 import { restRemaining } from '@/lib/activeSession'
 import { circuitGrid, shortSet } from '@/lib/circuit'
-import { isLastRound, nextStep, type Position, type Step } from '@/lib/coach'
+import { isLastRound, nextStep, type Position, type Step, timerAlerts } from '@/lib/coach'
+import { cancelIntervalAlerts, cancelRestNotification, clearOngoing, notifyRestAt, scheduleIntervalAlerts, showOngoing } from '@/platform'
 import { useLayout } from '@/layout'
+import { enter, exit } from '@/motion'
 import { theme } from '@/theme'
 
 const card = { borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.lg, gap: theme.space.sm } as const
@@ -79,7 +81,38 @@ export default function CoachScreen() {
     const t = setInterval(() => setNow(Date.now()), 200)
     return () => clearInterval(t)
   }, [])
-  const remaining = active ? restRemaining(active, now) : 0
+  const remaining = active ? (active.pausedLeft !== undefined ? Math.ceil(active.pausedLeft / 1000) : restRemaining(active, now)) : 0
+
+  // Minimised: the phone keeps time. Every timer change still to come is scheduled as a notification (with its
+  // sound), and one notification stays up saying what's on. Back in the app, those go and the coach catches up.
+  const live = useRef({ active, byId })
+  useEffect(() => { live.current = { active, byId } })
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      const { active: a, byId: names } = live.current
+      if (!a) return
+      const nameAt = (p: Position) => names.get(a.blocks[p.blockIndex]?.exercises[p.exerciseIndex]?.exerciseId ?? '')?.name ?? 'next exercise'
+      if (state === 'background') {
+        const p = stepAt(a.step)
+        const what = a.step.kind === 'rest' ? 'Resting' : p ? `${nameAt(p)} · round ${p.round}` : 'Workout'
+        if (a.restEndsAt !== null) {
+          const alerts = timerAlerts(a.blocks, a.step, a.restEndsAt, nameAt)
+          cancelRestNotification()
+          void scheduleIntervalAlerts(alerts.map(x => ({ at: x.at, title: x.body ? `${x.title} · ${x.body}` : x.title })))
+          const end = new Date(a.restEndsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+          void showOngoing(what, `${a.step.kind === 'work' ? 'Interval' : 'Rest'} ends ${end}`)
+        } else {
+          void showOngoing(what, a.pausedLeft !== undefined ? 'Paused' : 'Workout in progress')
+        }
+      } else if (state === 'active') {
+        void cancelIntervalAlerts()
+        clearOngoing()
+        if (a.step.kind === 'rest' && a.step.next.kind !== 'work' && a.restEndsAt !== null && a.restEndsAt > Date.now()) void notifyRestAt(a.restEndsAt)
+        setNow(Date.now())
+      }
+    })
+    return () => { sub.remove(); void cancelIntervalAlerts(); clearOngoing() }
+  }, [])
   useEffect(() => {
     if (!active || active.restEndsAt === null) return
     if (remaining === 0) {
@@ -130,11 +163,18 @@ export default function CoachScreen() {
     : be ? [describeTarget(be.targets.reps), describeTarget(be.targets.weight)].filter(Boolean).join(' × ') : ''
   const gridView = grid ? <CircuitGrid grid={grid} names={names} big={wide} currentLabel={planned || undefined} /> : null
 
+  const paused = active.pausedLeft !== undefined
+  const timerEnd = paused ? now + active.pausedLeft! : (active.restEndsAt ?? now)
+  const pauseButton = (
+    <Button kind={paused ? 'primary' : 'secondary'} size="lg" label={paused ? 'Resume' : 'Pause'} onPress={paused ? coach.resume : coach.pause} style={{ flex: 1 }} />
+  )
+
+  // A new step crossfades in: the timer swapping between work and rest mustn't jump about.
   const main = (
     <Animated.View
       key={`${step.kind}:${JSON.stringify(at)}`}
-      entering={SlideInRight.springify().damping(18)}
-      exiting={SlideOutLeft.duration(160)}
+      entering={enter.swap}
+      
       style={{ gap: theme.space.lg }}>
       {step.kind === 'set' && ex && be && (
         <SetStep
@@ -150,25 +190,28 @@ export default function CoachScreen() {
           }}
         />
       )}
-      {step.kind === 'rest' && active.restEndsAt !== null && (
+      {step.kind === 'rest' && (active.restEndsAt !== null || paused) && (
         <View style={{ alignItems: 'center', gap: theme.space.lg }}>
-          <RestRing endsAt={active.restEndsAt} total={step.seconds} remaining={remaining} label="Rest" />
+          <RestRing endsAt={timerEnd} total={step.seconds} remaining={remaining} label={paused ? 'Paused' : 'Rest'} paused={paused} />
           <View style={{ flexDirection: 'row', gap: theme.space.md, alignSelf: 'stretch' }}>
             <Button kind="secondary" size="lg" label="+15 s" onPress={() => coach.addRest(15)} style={{ flex: 1 }} />
-            <Button kind="secondary" size="lg" label="Skip rest" onPress={coach.skipRest} style={{ flex: 1 }} />
+            {pauseButton}
+            <Button kind="secondary" size="lg" label="Skip" accessibilityLabel="Skip rest" onPress={coach.skipRest} style={{ flex: 1 }} />
           </View>
         </View>
       )}
-      {step.kind === 'work' && active.restEndsAt !== null && (
+      {step.kind === 'work' && (active.restEndsAt !== null || paused) && (
         <View style={{ alignItems: 'center', gap: theme.space.lg }}>
           <Text style={{ fontSize: 44, fontWeight: '700', textAlign: 'center' }}>{ex?.name ?? '…'}</Text>
           <RestRing
-            endsAt={active.restEndsAt}
+            endsAt={timerEnd}
             total={step.seconds}
             remaining={remaining}
-            label={`Interval ${step.at.round}`}
+            label={paused ? 'Paused' : `Interval ${step.at.round}`}
             color={theme.color.red}
+            paused={paused}
           />
+          <View style={{ flexDirection: 'row', gap: theme.space.md, alignSelf: 'stretch' }}>{pauseButton}</View>
         </View>
       )}
       {step.kind === 'roundEnd' && (
@@ -219,7 +262,8 @@ export default function CoachScreen() {
           <Button kind="ghost" label="End" onPress={() => setFinishing(true)} />
         </View>
       </View>
-      <ScrollView contentContainerStyle={{ padding: theme.space.lg, gap: theme.space.xl, flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start' }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: theme.space.lg, gap: theme.space.xl, flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start' }}>
         {wide ? (
           <>
             {/* Unfolded: the log on the left page, the set on the right, one ruled line between them. */}
@@ -241,6 +285,7 @@ export default function CoachScreen() {
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
       {(step.kind === 'set' || step.kind === 'work' || step.kind === 'rest') && (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: theme.space.md, padding: theme.space.md }}>
           <Button kind="ghost" label="Skip exercise" onPress={coach.skip} />
@@ -251,8 +296,8 @@ export default function CoachScreen() {
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View
             key={pop}
-            entering={ZoomIn.springify().damping(9)}
-            exiting={FadeOut.duration(200)}
+            entering={enter.fade}
+            exiting={exit.fade}
             style={{ width: 128, height: 128, backgroundColor: theme.color.highlight, borderWidth: 3, borderColor: theme.color.line, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
             <Tick size={80} />
           </Animated.View>
@@ -297,7 +342,7 @@ function SetStep({ exercise, targets, at, startedAt, thisSession, hint, onDone }
         <Text accessibilityRole="header" style={{ fontSize: 52, fontWeight: '700', lineHeight: 58 }}>{exercise.name}</Text>
         {target ? <Text style={{ fontSize: 20, fontWeight: '500' }}>Target {target}</Text> : null}
         {hint ? (
-          <AnimatedText entering={FadeIn} style={{ color: theme.color.red, fontWeight: '700', fontSize: 18, marginTop: theme.space.xs }}>
+          <AnimatedText entering={enter.fade} style={{ color: theme.color.red, fontWeight: '700', fontSize: 18, marginTop: theme.space.xs }}>
             {hint}
           </AnimatedText>
         ) : null}
@@ -325,7 +370,7 @@ function UpNext({ blocks, step, names }: { blocks: Doc<'sessions'>['blocks']; st
     : null
   if (!text) return null
   return (
-    <Animated.View key={text} entering={FadeInUp.springify()} style={[card, { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingVertical: theme.space.md }]}>
+    <Animated.View key={text} entering={enter.item()} style={[card, { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingVertical: theme.space.md }]}>
       <Feather name="clock" size={24} color={theme.color.text} />
       <Text style={{ fontSize: 19, fontWeight: '500', flexShrink: 1 }}>Up next: {text}</Text>
     </Animated.View>

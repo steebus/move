@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { generate } from './generate'
+import { generate, generateClimbing } from './generate'
 
 const ex = (id: string, primary: string[], type: 'compound' | 'isolation', pattern: string, tracks = ['reps', 'weight'], secondary: string[] = []) =>
   ({ _id: id, name: id, primaryMuscles: primary, secondaryMuscles: secondary, type, pattern, tracks, equipment: 'Barbell' })
@@ -46,5 +46,31 @@ describe('generate', () => {
   test('no load target without a last time, and no reps target for timed work', () => {
     expect(generate({ ...base, areas: ['abs'] }).blocks[0].exercises[0].targets).toEqual({})
     expect(generate({ ...base, areas: ['quadriceps'] }).blocks[0].exercises[0].targets).toEqual({ reps: { kind: 'range', min: 6, max: 12 } })
+  })
+})
+
+describe('generateClimbing', () => {
+  const climb = (name: string, primary = ['forearm'], tracks = ['reps']) =>
+    ({ _id: name, name, primaryMuscles: primary, secondaryMuscles: ['biceps'], type: 'compound', pattern: 'pull', tracks, equipment: 'Climbing wall' })
+  const gym = [climb('Easy boulders'), climb('Hard boulders'), climb('Max hangs', ['forearm'], ['time', 'weight']), climb('Pull-ups', ['upper-back'], ['reps', 'weight']), climb('Push-ups', ['chest'])]
+  const input = { exercises: gym, goal: 'strength' as const, injured: [], last: {}, now: 0, count: 6 }
+
+  test('follows the plan in order, skipping what the library lacks', () => {
+    const r = generateClimbing(input)
+    expect(r.blocks.map(b => b.exercises[0].exerciseId)).toEqual(['Easy boulders', 'Hard boulders', 'Max hangs', 'Pull-ups', 'Push-ups'])
+    expect(r.skipped).toContain('Campus ladders')
+    expect(r.blocks[1]).toMatchObject({ kind: 'standard', rounds: 5, restAfterRoundSec: 180 })
+    expect(r.blocks[2].exercises[0].targets.time).toEqual({ kind: 'value', value: 10 })
+  })
+
+  test('stops at the count and leaves out injured areas', () => {
+    expect(generateClimbing({ ...input, count: 2 }).blocks).toHaveLength(2)
+    const r = generateClimbing({ ...input, injured: ['biceps'] })
+    expect(r.blocks).toHaveLength(0)
+  })
+
+  test('endurance runs a Tabata on the circuit wall', () => {
+    const r = generateClimbing({ ...input, goal: 'endurance', exercises: [...gym, climb('Circuit wall', ['forearm'], ['time'])] })
+    expect(r.blocks.some(b => b.kind === 'timed' && b.exercises[0].exerciseId === ('Circuit wall' as never))).toBe(true)
   })
 })

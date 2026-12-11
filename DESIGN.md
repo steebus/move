@@ -112,7 +112,7 @@ Every screen is today's page of a training log kept on an engineering pad. The g
 
 State is shown the way a person marks a logbook, not with chips or badges: a finished set is struck through with a slightly rising pencil stroke, the current set is bracketed and washed in highlighter, an open-ended round is a dashed column waiting to be filled, and muscle load is pencil hatching at three densities. Type is one family, Atkinson Hyperlegible Next, set large and heavy enough to read on a phone propped on a bench at arm's length.
 
-Motion obeys one law: a short spring with a single overshoot (`springs.law` in `src/motion.ts`: damping 20, stiffness 240, mass 1). Presses register immediately; the squish springs around them. Reduce-motion is respected.
+Motion obeys one law: a short spring with a single overshoot (`springs.law` in `src/motion.ts`: damping 20, stiffness 240, mass 1) for presses and toggles. Things arriving on screen don't spring: they ease in over 160ms and travel 6dp at most (`enter` in `src/motion.ts`); the coach crossfades between steps and timers. Presses register immediately; the squish springs around them. Reduce-motion is respected.
 
 **Key Characteristics:**
 - Graph-paper ground on every screen and sheet (`Paper`), never a flat fill alone.
@@ -133,7 +133,7 @@ A paper-and-ink palette: a pale green pad, graphite for nearly everything, and t
 - **Highlighter Yellow** (highlighter): "now". The wash behind the current set in the circuit grid, the in-progress or planned-today workout box on Home, today's date on the calendar, the `next` button (the step you're most likely to take next when it isn't the main action), the selected chart point, the active sidebar tab, the pressed state of stepper cells and list rows, and the set-done stamp in the coach.
 
 ### Tertiary
-- **Red Ballpoint** (red-ballpoint): bests and to-failure. "New best" lines and their drawn underline, the rotated BEST stamp, the ellipse ringed round a personal-best value on the exercise page, the "Taken to failure" label, the all-time best ringed on a progress chart, injuries (the body area's outline gone over in red, and the injury lines in lists), missed planned workouts, and danger buttons.
+- **Red Ballpoint** (red-ballpoint): bests and to-failure. "New best" lines and their drawn underline, the rotated BEST stamp, the ellipse ringed round a personal-best value on the exercise page, the pen loop round a selected chip, the "Taken to failure" label, the all-time best ringed on a progress chart, injuries (the body area's outline gone over in red, and the injury lines in lists), missed planned workouts, and danger buttons.
 
 ### Neutral
 - **Pad Green** (pad): the page itself; also the only "surface" color (boxes are ruled on the same page, never filled white) and the lettering color on the marker block.
@@ -200,7 +200,7 @@ Marker and pencil: tactile, flat, unmistakable.
 
 ### Chips
 - **Style:** lettering only, no box or fill. 17px.
-- **State:** unselected is light pencil at 500; selected is graphite at 700 with a 2.5px graphite underline that springs in from zero width.
+- **State:** unselected is light pencil at 500; selected is graphite at 500, ringed in a hand-drawn red ballpoint loop (`PenRing`: slightly tilted, overshooting where the pen started) that draws itself in over 260ms.
 
 ### Cards / Containers (ruled boxes)
 - **Corner Style:** 2px.
@@ -259,4 +259,3 @@ These belong to the world but are not in the shipped code. Do not treat their ab
 - A red ballpoint ellipse round a personal best inside the live coach (it exists on the exercise page only).
 - Naturalistic line art for the body figure; the library's path data is used.
 - The binding gutter on the unfolded two-page layout (a single 1.5px rule stands in).
-- Reanimated layout-animation presets (`springify()`, with ad hoc `damping(9/16/18)` overrides) are not yet all routed through `springs.law`; `durations` (160/260/420ms) remain for timed fades.

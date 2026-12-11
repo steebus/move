@@ -74,3 +74,21 @@ export async function cancelIntervalAlerts() {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync().catch(() => [])
   await Promise.all(scheduled.filter(n => n.identifier.startsWith(INTERVAL)).map(n => Notifications.cancelScheduledNotificationAsync(n.identifier)))
 }
+
+const ONGOING = 'move.ongoing'
+/**
+ * A notification that stays in the shade while a workout runs in the background, saying what's on and when the
+ * timer ends, so a minimised coach isn't silent. Replaces itself when shown again.
+ */
+export async function showOngoing(title: string, body: string) {
+  if (!native || !(await prepareNotifications())) return
+  await Notifications.scheduleNotificationAsync({
+    identifier: ONGOING,
+    content: { title, body, sticky: true, autoDismiss: false, sound: false, priority: Notifications.AndroidNotificationPriority.LOW },
+    trigger: null,
+  }).catch(() => {})
+}
+
+export function clearOngoing() {
+  if (native) void Notifications.dismissNotificationAsync(ONGOING).catch(() => {})
+}

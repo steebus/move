@@ -1,6 +1,7 @@
 import type { Block, Goal, Targets } from '../../convex/schema'
 import { type Last, suggestTargets } from './load'
 import { MUSCLES } from './muscles'
+import { CLIMB_PLAN } from './places'
 import { goalDefaults } from './rules'
 import { GOAL_SETS, WEEKLY_SETS } from './rules.constants'
 
@@ -68,4 +69,28 @@ export function seeded(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+}
+
+type ClimbInput<E extends Ex> = Pick<GenerateInput<E>, 'exercises' | 'goal' | 'injured' | 'last' | 'now' | 'count'>
+
+/**
+ * A climbing gym session from CLIMB_PLAN: up to `count` blocks in the plan's order, each from the first exercise
+ * a slot names that's in the library and clear of injuries, no exercise twice in a row. Rules, no AI, like
+ * `generate`; the result is an ordinary workout.
+ */
+export function generateClimbing<E extends Ex>({ exercises, goal, injured, last, now, count }: ClimbInput<E>): { blocks: Block[]; skipped: string[] } {
+  const byName = new Map(exercises.map(e => [e.name.toLowerCase(), e]))
+  const ok = (e: E) => ![...e.primaryMuscles, ...e.secondaryMuscles].some(m => injured.includes(m))
+  const blocks: Block[] = []
+  const skipped: string[] = []
+  let prev: string | undefined
+  for (const slot of CLIMB_PLAN[goal]) {
+    if (blocks.length >= count) break
+    const e = slot.names.map(n => byName.get(n.toLowerCase())).find((x): x is E => !!x && ok(x) && x._id !== prev)
+    if (!e) { skipped.push(slot.names[0]); continue }
+    const targets: Targets = { ...suggestTargets(e, goal, last[e._id], now), ...slot.targets }
+    blocks.push({ ...slot.block, exercises: [{ exerciseId: e._id as never, targets }] })
+    prev = e._id
+  }
+  return { blocks, skipped }
 }

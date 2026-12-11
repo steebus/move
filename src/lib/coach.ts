@@ -49,3 +49,33 @@ export function isLastRound(blocks: Block[], at: Position): boolean {
   const b = blocks[at.blockIndex]
   return !!b && b.rounds !== null && at.round >= b.rounds
 }
+
+export type Alert = { at: number; title: string; body?: string }
+
+/**
+ * The timer changes still to come from a running rest or work interval that ends at `endsAt`: one alert per
+ * change, until the coach needs a tap (a set, a round-end choice, the end). Lets the phone keep time with
+ * notifications while the app is in the background. `limit` caps a long Tabata.
+ */
+export function timerAlerts(blocks: Block[], step: Step, endsAt: number, nameOf: (at: Position) => string, limit = 40): Alert[] {
+  const out: Alert[] = []
+  let s = step
+  let at = endsAt
+  while ((s.kind === 'rest' || s.kind === 'work') && out.length < limit) {
+    const next: Step = s.kind === 'rest' ? s.next : nextStep(blocks, s.at)
+    const title =
+      next.kind === 'work' ? `Go: ${nameOf(next.at)}`
+      : next.kind === 'rest' ? `Rest ${next.seconds} s`
+      : next.kind === 'set' ? `Rest over: ${nameOf(next.at)}`
+      : next.kind === 'roundEnd' ? 'Round done'
+      : 'Blocks done'
+    const body = next.kind === 'work' ? `Interval ${next.at.round} · ${next.seconds} s` : next.kind === 'rest' && next.next.kind !== 'done' ? `Then ${describeAfter(next.next, nameOf)}` : undefined
+    out.push({ at, title, body })
+    if (next.kind === 'rest' || next.kind === 'work') at += next.seconds * 1000
+    s = next
+  }
+  return out
+}
+
+const describeAfter = (s: Step, nameOf: (at: Position) => string) =>
+  s.kind === 'set' || s.kind === 'work' ? nameOf(s.at) : s.kind === 'roundEnd' ? 'end of round' : 'more'

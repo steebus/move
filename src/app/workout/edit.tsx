@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'convex/react'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { Text } from '@/components/ui/Text'
@@ -12,6 +12,7 @@ import { Chip } from '@/components/ui/Chip'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { BlockCard } from '@/components/workout/BlockCard'
+import { WorkoutGlance } from '@/components/workout/WorkoutGlance'
 import { move, superset } from '@/lib/blocks'
 import { type Last, suggestTargets } from '@/lib/load'
 import { goalDefaults } from '@/lib/rules'
@@ -81,7 +82,9 @@ export default function EditWorkout() {
   }
 
   return (
-    <Screen title={id ? 'Edit workout' : 'New workout'} edges={['bottom']}>
+    <Screen edges={['bottom']}>
+      {/* The title sits in the header beside the back arrow, so the page starts with the work. */}
+      <Stack.Screen options={{ headerTitle: id ? 'Edit workout' : 'New workout', headerTitleStyle: { fontFamily: theme.family.bold, fontSize: 24 } }} />
       <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Upper/lower circuit" />
       <View style={{ gap: theme.space.sm }}>
         <Label>Goal</Label>
@@ -96,6 +99,11 @@ export default function EditWorkout() {
         </View>
         {goal && <Text style={{ color: theme.color.muted }}>{goalSummary(goal)}</Text>}
       </View>
+      {blocks.some(b => b.exercises.length) && (
+        <View style={{ borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.md }}>
+          <WorkoutGlance blocks={blocks} exercises={exercises} />
+        </View>
+      )}
       {selectedCount > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm, padding: theme.space.sm, backgroundColor: theme.color.highlight, borderWidth: theme.rule, borderColor: theme.color.line }}>
           <Text style={{ fontSize: 16, fontWeight: '700', marginHorizontal: theme.space.xs }}>{selectedCount} selected</Text>

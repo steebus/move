@@ -2,7 +2,7 @@ import { useQuery } from 'convex/react'
 import { router, useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 import { Text } from '@/components/ui/Text'
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { BodyMap } from '@/components/body/BodyMap'
@@ -13,6 +13,7 @@ import { shortSet } from '@/lib/circuit'
 import { bests } from '@/lib/rules'
 import { progress } from '@/lib/progress'
 import { ProgressChart } from '@/components/exercise/ProgressChart'
+import { enter } from '@/motion'
 import { theme } from '@/theme'
 
 const BEST_LABELS = [['weight', 'Heaviest', 'kg'], ['reps', 'Most reps', ''], ['seconds', 'Longest', 's'], ['distance', 'Furthest', 'm'], ['e1rm', 'Est. 1RM', 'kg']] as const
@@ -32,7 +33,7 @@ export default function ExercisePage() {
 
   const details = (
     <View style={{ gap: theme.space.lg }}>
-      <Animated.View entering={ZoomIn.springify().damping(16)} style={{ gap: theme.space.sm }}>
+      <Animated.View entering={enter.fade} style={{ gap: theme.space.sm }}>
         <Text style={{ fontSize: 18 }}>{exercise.equipment} · {exercise.type} · {exercise.pattern}</Text>
         {exercise.notes ? <Text style={{ fontSize: 17, color: theme.color.muted }}>{exercise.notes}</Text> : null}
         <BodyMap mode="show" primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} scale={0.8} />
@@ -41,7 +42,7 @@ export default function ExercisePage() {
         {BEST_LABELS.filter(([k]) => b[k] !== undefined).map(([k, label, unit], i) => {
           const value = `${Math.round(b[k]! * 10) / 10}${unit && ` ${unit}`}`
           return (
-            <Animated.View key={k} entering={FadeInDown.delay(i * 60).springify()} style={[cardStyle, { minWidth: 140, flexGrow: 1, gap: 2 }]}>
+            <Animated.View key={k} entering={enter.item(i)} style={[cardStyle, { minWidth: 140, flexGrow: 1, gap: 2 }]}>
               <Text style={{ fontSize: 15, fontWeight: '600' }}>{label}</Text>
               {k === 'e1rm' ? (
                 // The estimate is circled in red ballpoint, the way you'd mark a best in a paper log.

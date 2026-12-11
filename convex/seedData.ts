@@ -91,8 +91,29 @@ const rows: [string, string, Seed['tracks'], string[], string[], Seed['type'], S
   ['Dead bug', 'Bodyweight', R, ['abs'], ['obliques'], 'isolation', 'core'],
   ['Hollow hold', 'Bodyweight', T, ['abs'], ['obliques'], 'isolation', 'core'],
   ['Cable crunch', 'Cable', RW, ['abs'], ['obliques'], 'isolation', 'core'],
+  // Climbing gym. Boulders count problems topped as reps; the circuit wall and hangs are for time.
+  ['Circuit wall', 'Climbing wall', T, ['forearm'], ['biceps', 'upper-back'], 'compound', 'pull'],
+  ['Easy climbs', 'Climbing wall', T, ['forearm'], ['biceps', 'upper-back'], 'compound', 'pull'],
+  ['Easy boulders', 'Climbing wall', R, ['forearm'], ['upper-back', 'biceps'], 'compound', 'pull'],
+  ['Moderate boulders', 'Climbing wall', R, ['forearm', 'upper-back'], ['biceps', 'abs'], 'compound', 'pull'],
+  ['Hard boulders', 'Climbing wall', R, ['forearm', 'upper-back'], ['biceps', 'abs', 'deltoids'], 'compound', 'pull'],
+  ['Hangboard repeaters', 'Hangboard', ['time', 'weight'], ['forearm'], ['biceps', 'upper-back'], 'compound', 'pull'],
+  ['Max hangs', 'Hangboard', ['time', 'weight'], ['forearm'], ['biceps', 'upper-back'], 'compound', 'pull'],
+  ['Campus ladders', 'Campus board', R, ['forearm', 'upper-back'], ['biceps'], 'compound', 'pull'],
+  // Running: logged like any exercise (distance and time), so a run can sit in a workout.
+  ['Run', 'Running', ['distance', 'time'], ['quadriceps', 'hamstring', 'calves'], ['gluteal'], 'compound', 'carry'],
+  ['Run intervals', 'Running', ['distance', 'time'], ['quadriceps', 'hamstring', 'calves'], ['gluteal'], 'compound', 'carry'],
 ]
 
-export const SEED_EXERCISES: Seed[] = rows.map(([name, equipment, tracks, primaryMuscles, secondaryMuscles, type, p]) => ({
-  name, equipment, tracks, primaryMuscles, secondaryMuscles, type, pattern: p,
+const NOTES: Record<string, string> = {
+  'Circuit wall': 'Laps of the circuit wall. Steady, never pumped out.',
+  'Easy boulders': 'Problems well below your limit (blue, purple). Reps = problems topped.',
+  'Moderate boulders': 'Problems you top in a few goes (green, orange). Reps = problems topped.',
+  'Hard boulders': 'Problems at your limit (orange, red). Reps = problems topped. Rest fully between.',
+  'Max hangs': 'Hardest edge you can hold for the time. Add weight when it gets easy.',
+  'Run intervals': 'Fast repeats with easy jogs between.',
+}
+
+export const SEED_EXERCISES: (Seed & { notes: string })[] = rows.map(([name, equipment, tracks, primaryMuscles, secondaryMuscles, type, p]) => ({
+  name, notes: NOTES[name] ?? '', equipment, tracks, primaryMuscles, secondaryMuscles, type, pattern: p,
 }))

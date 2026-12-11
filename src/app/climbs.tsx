@@ -6,17 +6,10 @@ import { api } from '../../convex/_generated/api'
 import { Button } from '@/components/ui/Button'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
-import { colourOf, pyramid, summary } from '@/lib/climb'
+import { CLIMB_TRAINING as TRAINING, colourOf, pyramid, summary } from '@/lib/climb'
 import { minutes } from '@/lib/format'
 import { theme } from '@/theme'
 
-const TRAINING = [
-  ['circuitTabata', 'Circuit wall Tabata', '8 × 20 s on / 10 s off'],
-  ['easyTabata', 'Easy climbs Tabata', '8 × 20 s on / 10 s off'],
-  ['repeaters', 'Hangboard repeaters', '6 × 7 s hang / 3 s off'],
-  ['maxHangs', 'Max hangs', '5 × 10 s, 3 min rest'],
-  ['campus', 'Campus ladders', '5 sets, 3 min rest'],
-] as const
 
 const Swatch = ({ hex }: { hex: string }) => <View style={{ width: 16, height: 16, backgroundColor: hex, borderWidth: 1.5, borderColor: theme.color.line }} />
 

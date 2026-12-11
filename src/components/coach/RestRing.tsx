@@ -12,15 +12,18 @@ const R = 104
 const C = S / 2
 
 /** A stopwatch ruled in pencil: the time already rested is hatched in, sweeping round to `endsAt`. */
-export function RestRing({ endsAt, total, remaining, label, color = theme.color.text }: {
-  endsAt: number; total: number; remaining: number; label: string; color?: string
+export function RestRing({ endsAt, total, remaining, label, color = theme.color.text, paused }: {
+  endsAt: number; total: number; remaining: number; label: string; color?: string; paused?: boolean
 }) {
   const progress = useSharedValue(Math.max(0, (endsAt - Date.now()) / (total * 1000))) // 1 = full rest left
+  // Paused, endsAt slides forward with the clock; only the time left matters, so hold the wedge where it is.
+  const left = paused ? Math.round((endsAt - Date.now()) / 1000) : endsAt
   useEffect(() => {
-    const left = Math.max(0, endsAt - Date.now())
-    progress.value = Math.min(1, left / (total * 1000))
-    progress.value = withTiming(0, { duration: left, easing: Easing.linear })
-  }, [endsAt, total, progress])
+    const ms = Math.max(0, endsAt - Date.now())
+    progress.value = Math.min(1, ms / (total * 1000))
+    if (!paused) progress.value = withTiming(0, { duration: ms, easing: Easing.linear })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left, total, paused, progress])
   const wedge = useAnimatedProps(() => {
     const done = Math.min(0.9999, 1 - progress.value)
     const a = done * 2 * Math.PI - Math.PI / 2

@@ -15,3 +15,9 @@ export const SECONDARY_CREDIT = 0.5
 export const INCREMENT_KG = { upper: 2.5, lower: 5 } // lower = squat | hinge patterns
 // Heat levels for the "recent" (72 h) window, by raw set count: ≤ low → 1, ≤ mid → 2, more → 3.
 export const RECENT_LEVELS = { low: 3, mid: 8 }
+// Estimating how long a workout takes (src/lib/workoutStats.ts): seconds per rep, a set with no time or rep
+// target, a set to failure, and how many rounds an open-ended block is guessed at.
+export const ESTIMATE = { secPerRep: 3, setSec: 40, failureSec: 45, openRounds: 3 }
+// How hard one workout hits a muscle, by hard sets in it (primary 1, secondary SECONDARY_CREDIT): ≤ low → light,
+// ≤ mid → medium, more → heavy.
+export const WORKOUT_LEVELS = { low: 3, mid: 6 }

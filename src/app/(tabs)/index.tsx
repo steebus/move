@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Text } from '@/components/ui/Text'
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import Svg, { Rect } from 'react-native-svg'
 import { api } from '../../../convex/_generated/api'
 import { BodyMap } from '@/components/body/BodyMap'
@@ -21,6 +21,7 @@ import { weekStart } from '@/lib/week'
 import { syncReminders } from '@/platform'
 import { GoalLine } from '@/components/goal/GoalLine'
 import { heatLevel, type Level, muscleSets, type Window, windowRange } from '@/lib/heat'
+import { enter } from '@/motion'
 import { theme } from '@/theme'
 
 const WINDOWS: [Window, string][] = [['week', 'This week'], ['month', '30 days'], ['recent', 'Last 72 h']]
@@ -66,17 +67,17 @@ export default function Home() {
   const start = active === undefined ? <View style={{ height: 76 }} /> : (
     <View style={{ gap: theme.space.md }}>
       {active ? (
-        <Animated.View entering={ZoomIn.springify()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
+        <Animated.View entering={enter.item()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
           <Text style={{ fontSize: 22, fontWeight: '700' }}>Workout in progress</Text>
           <Button size="xl" label="Resume" onPress={() => router.push('/session/coach')} />
         </Animated.View>
       ) : climbing ? (
-        <Animated.View entering={ZoomIn.springify()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
+        <Animated.View entering={enter.item()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
           <Text style={{ fontSize: 22, fontWeight: '700' }}>Climbing session in progress</Text>
           <Button size="xl" label="Back to it" onPress={() => router.push('/climb/session')} />
         </Animated.View>
       ) : next?.date === today ? (
-        <Animated.View entering={ZoomIn.springify()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
+        <Animated.View entering={enter.item()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
           <Text style={{ fontSize: 17, fontWeight: '600' }}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
           <Text style={{ fontSize: 26, fontWeight: '700' }}>{next.workoutName}</Text>
           <Button size="xl" label="Start it" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
@@ -96,13 +97,13 @@ export default function Home() {
   )
 
   const heat = (
-    <Animated.View entering={FadeInDown.springify()} style={{ gap: theme.space.md }}>
+    <Animated.View entering={enter.item()} style={{ gap: theme.space.md }}>
       <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700' }}>What you've trained</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around' }}>
         {WINDOWS.map(([w, label]) => <Chip key={w} label={label} selected={win === w} onPress={() => setWin(w)} />)}
       </View>
       {loaded ? (
-        <Animated.View entering={FadeIn}>
+        <Animated.View entering={enter.fade}>
           <BodyMap mode="heat" levels={levels} injured={hurt} scale={wide ? 1.15 : 0.85} />
         </Animated.View>
       ) : (

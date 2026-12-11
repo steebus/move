@@ -41,15 +41,13 @@ export function BodyMap(props: HeatProps | PickProps | ShowProps) {
     return props.primary.includes(m) ? 3 : props.secondary.includes(m) ? 1 : 0
   }
 
-  // Hatching pencils in: a soft fade + settle whenever the data changes.
-  const key = props.mode === 'heat' ? JSON.stringify(props.levels) : JSON.stringify([props.primary, props.secondary])
+  // Hatching pencils in once, as a short fade when the figure first appears. Later changes (tapping a muscle,
+  // editing a workout) show at once: fading on every edit flickers.
   const appear = useSharedValue(reduce ? 1 : 0)
   useEffect(() => {
-    if (reduce) return
-    appear.value = 0
-    appear.value = withTiming(1, { duration: durations.slow })
-  }, [key, reduce, appear])
-  const fade = useAnimatedStyle(() => ({ opacity: 0.35 + 0.65 * appear.value }))
+    if (!reduce) appear.value = withTiming(1, { duration: durations.normal })
+  }, [reduce, appear])
+  const fade = useAnimatedStyle(() => ({ opacity: 0.5 + 0.5 * appear.value }))
 
   // Tap cycles a muscle: none → primary → secondary → none.
   const press = (m: string) => {

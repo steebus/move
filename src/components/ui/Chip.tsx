@@ -1,22 +1,20 @@
-import { Pressable } from 'react-native'
-import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated'
+import { Pressable, View } from 'react-native'
+import { PenRing } from '@/components/ui/PenRing'
 import { Text } from '@/components/ui/Text'
-import { springs } from '@/motion'
 import { theme } from '@/theme'
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
-
-/** A lettered choice: the chosen one is inked and underlined, the rest stay light pencil. */
+/** A lettered choice: the chosen one is ringed in red pen and inked, the rest stay light pencil. */
 export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
-  const line = useAnimatedStyle(() => ({ transform: [{ scaleX: withSpring(selected ? 1 : 0, springs.bouncy) }] }))
   return (
-    <AnimatedPressable
+    <Pressable
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={{ paddingHorizontal: theme.space.sm, minHeight: 44, justifyContent: 'center' }}>
-      <Text style={{ fontSize: 17, color: selected ? theme.color.text : theme.color.muted, fontWeight: selected ? '700' : '500' }}>{label}</Text>
-      <Animated.View style={[{ height: 2.5, backgroundColor: theme.color.text, marginTop: 2 }, line]} />
-    </AnimatedPressable>
+      style={({ pressed }) => ({ paddingHorizontal: theme.space.md, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ paddingHorizontal: 2 }}>
+        <Text style={{ fontSize: 17, color: selected ? theme.color.text : theme.color.muted, fontWeight: '500' }}>{label}</Text>
+        <PenRing on={!!selected} />
+      </View>
+    </Pressable>
   )
 }

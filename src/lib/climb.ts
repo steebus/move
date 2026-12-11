@@ -40,3 +40,12 @@ export function pyramid(sessions: Top[][]) {
     })
     .filter(r => r.first + r.repeat > 0)
 }
+
+// Standard climbing training, each a workout the coach runs (convex/climbs.ts trainingWorkout makes it on first use).
+export const CLIMB_TRAINING = [
+  ['circuitTabata', 'Circuit wall Tabata', '8 × 20 s on / 10 s off'],
+  ['easyTabata', 'Easy climbs Tabata', '8 × 20 s on / 10 s off'],
+  ['repeaters', 'Hangboard repeaters', '6 × 7 s hang / 3 s off'],
+  ['maxHangs', 'Max hangs', '5 × 10 s, 3 min rest'],
+  ['campus', 'Campus ladders', '5 sets, 3 min rest'],
+] as const
