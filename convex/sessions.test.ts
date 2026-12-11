@@ -23,6 +23,7 @@ test('logging the same clientId twice keeps one set', async () => {
 test('removing a session deletes its sets', async () => {
   const { t, me, sessionId, exerciseId } = await withSession()
   await me.mutation(api.sessions.logSet, setArgs(sessionId, exerciseId, 'c1', 1100))
+  await me.mutation(api.sessions.finish, { id: sessionId, endedAt: 1200 })
   await me.mutation(api.sessions.remove, { id: sessionId })
   expect(await t.run(ctx => ctx.db.query('sets').collect())).toEqual([])
 })
@@ -60,4 +61,25 @@ test('summary counts sets and volume and finds personal bests', async () => {
     durationMs: 60_000,
     bests: [{ name: 'Bench press', keys: ['weight', 'e1rm'] }],
   })
+})
+
+test('history lists only finished sessions', async () => {
+  const { me, sessionId } = await withSession()
+  const done = await me.mutation(api.sessions.start, { blocks: [], startedAt: 2000 })
+  await me.mutation(api.sessions.finish, { id: done, endedAt: 3000 })
+  const page = await me.query(api.sessions.list, { paginationOpts: { numItems: 10, cursor: null } })
+  expect(page.page.map(s => s._id)).toEqual([done])
+  expect(page.page.map(s => s._id)).not.toContain(sessionId)
+})
+
+test('a workout in progress cannot be deleted', async () => {
+  const { me, sessionId } = await withSession()
+  await expect(me.mutation(api.sessions.remove, { id: sessionId })).rejects.toThrow('in progress')
+})
+
+test('logging to a deleted session is rejected', async () => {
+  const { me, sessionId, exerciseId } = await withSession()
+  await me.mutation(api.sessions.finish, { id: sessionId, endedAt: 2000 })
+  await me.mutation(api.sessions.remove, { id: sessionId })
+  await expect(me.mutation(api.sessions.logSet, setArgs(sessionId, exerciseId, 'late', 2100))).rejects.toThrow('session not found')
 })

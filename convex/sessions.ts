@@ -2,6 +2,7 @@ import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
+import { ConvexError } from 'convex/values'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { newBests } from '../src/lib/rules'
 import { block, setValues } from './schema'
@@ -24,6 +25,7 @@ export const logSet = ownerMutation({
     completedAt: v.number(),
   },
   handler: async (ctx, args) => {
+    await mustExist(ctx, args.sessionId)
     const existing = await ctx.db.query('sets').withIndex('by_clientId', q => q.eq('clientId', args.clientId)).first()
     return existing?._id ?? ctx.db.insert('sets', args)
   },
@@ -38,12 +40,18 @@ export const deleteSet = ownerMutation({ args: { id: v.id('sets') }, handler: (c
 
 export const updateBlocks = ownerMutation({
   args: { id: v.id('sessions'), blocks: v.array(block) },
-  handler: (ctx, { id, blocks }) => ctx.db.patch(id, { blocks }),
+  handler: async (ctx, { id, blocks }) => {
+    await mustExist(ctx, id)
+    await ctx.db.patch(id, { blocks })
+  },
 })
 
 export const finish = ownerMutation({
-  args: { id: v.id('sessions'), endedAt: v.number(), feeling: v.number(), note: v.optional(v.string()) },
-  handler: (ctx, { id, ...patch }) => ctx.db.patch(id, patch),
+  args: { id: v.id('sessions'), endedAt: v.number(), feeling: v.optional(v.number()), note: v.optional(v.string()) },
+  handler: async (ctx, { id, ...patch }) => {
+    await mustExist(ctx, id)
+    await ctx.db.patch(id, patch)
+  },
 })
 
 export const update = ownerMutation({
@@ -51,12 +59,20 @@ export const update = ownerMutation({
   handler: (ctx, { id, ...patch }) => ctx.db.patch(id, patch),
 })
 
+async function mustExist(ctx: QueryCtx, id: Id<'sessions'>) {
+  const s = await ctx.db.get(id)
+  if (!s) throw new ConvexError('session not found')
+  return s
+}
+
 const setsOf = (ctx: QueryCtx, sessionId: Id<'sessions'>) =>
   ctx.db.query('sets').withIndex('by_session', q => q.eq('sessionId', sessionId)).collect()
 
 export const remove = ownerMutation({
   args: { id: v.id('sessions') },
   handler: async (ctx, { id }) => {
+    const session = await mustExist(ctx, id)
+    if (!session.endedAt) throw new ConvexError('workout in progress: finish it first')
     for (const s of await setsOf(ctx, id)) await ctx.db.delete(s._id)
     await ctx.db.delete(id)
   },
@@ -65,7 +81,9 @@ export const remove = ownerMutation({
 export const list = ownerQuery({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, { paginationOpts }) => {
-    const page = await ctx.db.query('sessions').withIndex('by_startedAt').order('desc').paginate(paginationOpts)
+    const page = await ctx.db.query('sessions').withIndex('by_startedAt').order('desc')
+      .filter(q => q.neq(q.field('endedAt'), undefined)) // workouts in progress live in the coach, not history
+      .paginate(paginationOpts)
     const rows = await Promise.all(
       page.page.map(async s => ({
         ...s,

@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
-import { exerciseFields } from './schema'
+import type { Id } from './_generated/dataModel'
+import { type Block, exerciseFields } from './schema'
 import { ownerMutation, ownerQuery } from './lib/owner'
 
 export const list = ownerQuery({
@@ -20,11 +21,16 @@ export const update = ownerMutation({
   handler: async (ctx, { id, ...fields }) => ctx.db.patch(id, fields),
 })
 
-/** Deletes an unused exercise; one with logged sets is archived so history keeps its name. */
+const usesExercise = (blocks: Block[], id: Id<'exercises'>) => blocks.some(b => b.exercises.some(e => e.exerciseId === id))
+
+/** Deletes an unused exercise. One with logged sets, or in a workout or a session, is archived so nothing breaks. */
 export const remove = ownerMutation({
   args: { id: v.id('exercises') },
   handler: async (ctx, { id }) => {
-    const used = await ctx.db.query('sets').withIndex('by_exercise_completedAt', q => q.eq('exerciseId', id)).first()
+    const used =
+      (await ctx.db.query('sets').withIndex('by_exercise_completedAt', q => q.eq('exerciseId', id)).first()) ||
+      (await ctx.db.query('workouts').collect()).some(w => usesExercise(w.blocks, id)) ||
+      (await ctx.db.query('sessions').collect()).some(s => usesExercise(s.blocks, id))
     if (used) await ctx.db.patch(id, { archived: true })
     else await ctx.db.delete(id)
   },

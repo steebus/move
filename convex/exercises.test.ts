@@ -38,3 +38,13 @@ test('seeding fills an empty library once', async () => {
     expect(e.tracks.length).toBeGreaterThan(0)
   }
 })
+
+test('remove archives an exercise that a workout uses', async () => {
+  const { me } = await setup()
+  const id = await me.mutation(api.exercises.create, bench)
+  await me.mutation(api.workouts.create, { name: 'W', notes: '', goal: null, blocks: [
+    { kind: 'standard', rounds: 3, restBetweenSec: 0, restAfterRoundSec: 60, exercises: [{ exerciseId: id, targets: {} }] },
+  ] })
+  await me.mutation(api.exercises.remove, { id })
+  expect((await me.query(api.exercises.get, { id }))?.archived).toBe(true)
+})
