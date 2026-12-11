@@ -122,5 +122,8 @@ export default defineSchema({
 
   goals: defineTable({ goal: goalSpec }),
 
+  // One value per kind per day (src/lib/body.ts BODY_KINDS).
+  metrics: defineTable({ kind: v.string(), date: v.string(), value: v.number() }).index('by_kind_date', ['kind', 'date']),
+
   injuries: defineTable(injuryFields).index('by_startedOn', ['startedOn']),
 })

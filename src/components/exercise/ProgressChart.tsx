@@ -14,10 +14,12 @@ const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'num
  * Best per session drawn as a pencil line on the page's own graph paper. The all-time best is ringed in red ballpoint.
  * Hover (web) or tap a session to read it off. The history list below is the table view.
  */
-export function ProgressChart({ metric, points }: { metric: Metric; points: { at: number; value: number }[] }) {
+export function ProgressChart({ metric, points, label: labelOverride, unit: unitOverride, ringBest = true }: {
+  metric?: Metric; points: { at: number; value: number }[]; label?: string; unit?: string; ringBest?: boolean // false where higher isn't better
+}) {
   const [w, setW] = useState(0)
   const [sel, setSel] = useState<number | null>(null)
-  const [label, unit] = METRIC_LABEL[metric]
+  const [label, unit] = [labelOverride ?? METRIC_LABEL[metric ?? 'e1rm'][0], unitOverride ?? METRIC_LABEL[metric ?? 'e1rm'][1]]
   if (points.length < 2) return null
   const vals = points.map(p => p.value)
   const lo = Math.min(...vals), hi = Math.max(...vals)
@@ -37,12 +39,12 @@ export function ProgressChart({ metric, points }: { metric: Metric; points: { at
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: theme.space.sm }}>
         <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>{label}</Text>
         <Text style={{ fontSize: 16 }}>
-          {change >= 0 ? '+' : ''}{change}{unit && ` ${unit}`} over {points.length} sessions
+          {change >= 0 ? '+' : ''}{change}{unit && ` ${unit}`} over {points.length} {ringBest ? 'sessions' : 'entries'}
         </Text>
       </View>
       <View
         accessibilityRole="image"
-        accessibilityLabel={`${label} per session, from ${round(points[0].value)} to ${round(points.at(-1)!.value)} ${unit}. Best ${round(hi)} ${unit}.`}
+        accessibilityLabel={`${label}, from ${round(points[0].value)} to ${round(points.at(-1)!.value)} ${unit}. Best ${round(hi)} ${unit}.`}
         onLayout={e => setW(e.nativeEvent.layout.width)}
         style={{ height: H, borderWidth: theme.rule, borderColor: theme.color.line }}>
         {w > 0 && (
@@ -53,7 +55,7 @@ export function ProgressChart({ metric, points }: { metric: Metric; points: { at
             {points.map((q, i) => (
               <Circle key={q.at} cx={x(q.at)} cy={y(q.value)} r={i === shown ? 6 : 4} fill={i === shown ? theme.color.highlight : theme.color.text} stroke={theme.color.text} strokeWidth={i === shown ? 2 : 0} />
             ))}
-            <Circle cx={x(points[best].at)} cy={y(hi)} r={11} fill="none" stroke={theme.color.red} strokeWidth={2} />
+            {ringBest && <Circle cx={x(points[best].at)} cy={y(hi)} r={11} fill="none" stroke={theme.color.red} strokeWidth={2} />}
           </Svg>
         )}
         {ticks.map(t => (
@@ -78,7 +80,7 @@ export function ProgressChart({ metric, points }: { metric: Metric; points: { at
       </View>
       <Text style={{ fontSize: 16, fontVariant: ['tabular-nums'] }}>
         {day(p.at)}: <Text style={{ fontWeight: '700' }}>{round(p.value)}{unit && ` ${unit}`}</Text>
-        {shown === best ? <Text style={{ color: theme.color.red, fontWeight: '700' }}>  best</Text> : null}
+        {ringBest && shown === best ? <Text style={{ color: theme.color.red, fontWeight: '700' }}>  best</Text> : null}
       </Text>
     </View>
   )

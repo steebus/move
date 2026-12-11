@@ -14,7 +14,12 @@ import { theme } from '@/theme'
 export default function HistoryScreen() {
   const { results, status, loadMore } = usePaginatedQuery(api.sessions.list, {}, { initialNumItems: 20 })
   return (
-    <Screen title="History">
+    <Screen title="History" right={
+      <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
+        <Button kind="secondary" label="Trends" onPress={() => router.push('/trends')} />
+        <Button kind="secondary" label="Body" onPress={() => router.push('/body')} />
+      </View>
+    }>
       {status !== 'LoadingFirstPage' && results.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts logged yet.</Text>}
       <Columns>
         {results.map((s, i) => (

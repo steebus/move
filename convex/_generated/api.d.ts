@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as body from "../body.js";
 import type * as climbs from "../climbs.js";
 import type * as exercises from "../exercises.js";
 import type * as goals from "../goals.js";
@@ -32,6 +33,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  body: typeof body;
   climbs: typeof climbs;
   exercises: typeof exercises;
   goals: typeof goals;
