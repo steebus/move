@@ -3,7 +3,7 @@ import { useAudioPlayer } from 'expo-audio'
 import { useKeepAwake } from 'expo-keep-awake'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { Alert, ScrollView, Text, View } from 'react-native'
 import Animated, { FadeIn, FadeInUp, FadeOut, SlideInRight, SlideOutLeft, ZoomIn } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../../convex/_generated/api'
@@ -96,12 +96,22 @@ export default function CoachScreen() {
       </SafeAreaView>
     )
   }
+  if (coach.other) {
+    return (
+      <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.space.lg, padding: theme.space.lg }}>
+        <Text style={{ fontSize: 20, fontWeight: '700', color: theme.color.text, textAlign: 'center' }}>You have a workout in progress</Text>
+        <Button size="lg" label="Resume it" onPress={coach.resumeOther} />
+        <Button kind="secondary" size="lg" label="Finish it and start this one" onPress={() => void coach.replaceOther().catch(e => Alert.alert('Could not finish it', String(e.message ?? e)))} />
+      </SafeAreaView>
+    )
+  }
   if (!active) return null
 
   const step = active.step
   const at = stepAt(step)
   const be = at ? active.blocks[at.blockIndex]?.exercises[at.exerciseIndex] : undefined
-  const ex = be ? byId.get(be.exerciseId) : undefined
+  // An exercise deleted since the workout was planned isn't returned: stand in a reps-and-weight one so the step still works.
+  const ex = be ? (byId.get(be.exerciseId) ?? (exercises ? deletedExercise(be.exerciseId) : undefined)) : undefined
 
   const main = (
     <Animated.View
@@ -115,6 +125,7 @@ export default function CoachScreen() {
           targets={be.targets}
           at={step.at}
           startedAt={active.startedAt}
+          thisSession={active.last?.[be.exerciseId]}
           hint={active.goal === 'hypertrophy' && isLastRound(active.blocks, step.at) ? 'Last set: take it near or to failure' : undefined}
           onDone={v => {
             coach.doneSet(v)
@@ -236,15 +247,19 @@ export default function CoachScreen() {
   )
 }
 
-function SetStep({ exercise, targets, at, startedAt, hint, onDone }: {
+const deletedExercise = (id: string) =>
+  ({ _id: id, name: 'Deleted exercise', tracks: ['reps', 'weight'], pattern: 'push', primary: [], secondary: [] }) as unknown as Doc<'exercises'>
+
+function SetStep({ exercise, targets, at, startedAt, thisSession, hint, onDone }: {
   exercise: Doc<'exercises'>
   targets: Targets
   at: Position
   startedAt: number
+  thisSession?: Omit<SetValues, 'toFailure'>
   hint?: string
   onDone: (v: SetValues) => void
 }) {
-  const [values, setValues] = useSetValues(exercise, targets, startedAt, JSON.stringify(at))
+  const [values, setValues] = useSetValues(exercise, targets, startedAt, JSON.stringify(at), thisSession)
   const target = [describeTarget(targets.reps, ' reps'), describeTarget(targets.weight, ' kg'), describeTarget(targets.time, ' s')]
     .filter(Boolean)
     .join(' · ')

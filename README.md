@@ -29,15 +29,21 @@ npm run typecheck && npm run lint && npm test
 ## Web (Vercel)
 
 `vercel.json` runs `scripts/vercel-build.sh`. Add `CONVEX_DEPLOY_KEY` (Convex dashboard → Settings → Deploy keys) in
-the Vercel project's environment variables so each build deploys Convex too. Without it the build still produces the
+the Vercel project's environment variables, scoped to **Production only**, so each production build deploys Convex too
+(there is one Convex deployment, so a preview build must not deploy to it). Without it the build still produces the
 site, but it can't reach a backend.
 
 ## Android APK (local build, no EAS)
 
 ```sh
 npx expo prebuild -p android --clean
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
+
+On Windows the native build can fail with "Filename longer than 260 characters". Enable long paths
+(`LongPathsEnabled`), install a newer CMake (4.x) from Android Studio's SDK Manager, and point the build at it in
+`android/local.properties`, e.g. `cmake.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk\\cmake\\4.1.2`
+(re-add it after `prebuild --clean`). `arm64-v8a` covers modern phones and builds four times faster.
 
 The APK lands in `android/app/build/outputs/apk/release/app-release.apk`. Install it with `adb install -r <apk>` (USB
 debugging on) or copy it to the phone and open it. Release builds are signed with the local debug keystore, which is

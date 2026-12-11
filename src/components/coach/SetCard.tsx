@@ -4,30 +4,21 @@ import { Pressable, Text, View } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import type { Targets } from '../../../convex/schema'
-import { suggest } from '@/lib/rules'
+import { prefill } from '@/lib/rules'
 import { theme } from '@/theme'
 import { NumberStepper } from './NumberStepper'
 import type { SetValues } from './useCoach'
 
-const targetValue = (t: Targets[keyof Targets]) => (t?.kind === 'value' ? t.value : t?.kind === 'range' ? t.min : undefined)
 export const describeTarget = (t: Targets[keyof Targets], unit = '') =>
   !t ? '' : t.kind === 'failure' ? 'to failure' : t.kind === 'range' ? `${t.min}–${t.max}${unit}` : `${t.value}${unit}`
 
-/** Inputs for the exercise's tracked values, pre-filled from progression, last time or the target. */
-export function useSetValues(exercise: Doc<'exercises'> | undefined, targets: Targets, startedAt: number, key: string) {
+/** Inputs for the exercise's tracked values, pre-filled from this session, progression, or the target. */
+export function useSetValues(exercise: Doc<'exercises'> | undefined, targets: Targets, startedAt: number, key: string, thisSession?: Omit<SetValues, 'toFailure'>) {
   const last = useQuery(api.sessions.lastFor, exercise ? { exerciseId: exercise._id, before: startedAt } : 'skip')
   const [values, setValues] = useState<SetValues>({ toFailure: false })
   useEffect(() => {
     if (!exercise || last === undefined) return
-    const s = suggest(last, targets.reps, exercise.pattern)
-    const prev = last.at(-1)
-    setValues({
-      toFailure: targets.reps?.kind === 'failure' || targets.time?.kind === 'failure',
-      reps: exercise.tracks.includes('reps') ? (s.reps ?? targetValue(targets.reps)) : undefined,
-      weight: exercise.tracks.includes('weight') ? (s.weight ?? targetValue(targets.weight) ?? prev?.weight) : undefined,
-      seconds: exercise.tracks.includes('time') ? (targetValue(targets.time) ?? prev?.seconds) : undefined,
-      distance: exercise.tracks.includes('distance') ? (targetValue(targets.distance) ?? prev?.distance) : undefined,
-    })
+    setValues(prefill(exercise.tracks, targets, last, thisSession, exercise.pattern))
     // re-seed only when the exercise/position changes or history arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, exercise?._id, last === undefined])

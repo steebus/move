@@ -1,4 +1,4 @@
-import type { Goal, Pattern, Target } from '../../convex/schema'
+import type { Goal, Pattern, Target, Targets, Track } from '../../convex/schema'
 import { isLowerBody } from './muscles'
 import { GOALS, INCREMENT_KG, NO_GOAL_REST } from './rules.constants'
 
@@ -58,4 +58,33 @@ export function suggest(lastSession: LoggedSet[], repsTarget: Target | undefined
     return { weight: last.weight + INCREMENT_KG[isLowerBody(pattern) ? 'lower' : 'upper'], reps: repsTarget.min }
   }
   return { ...(last.weight !== undefined && { weight: last.weight }), ...(last.reps !== undefined && { reps: last.reps }) }
+}
+
+export type SetValues = { reps?: number; weight?: number; seconds?: number; distance?: number; toFailure: boolean }
+const targetValue = (t?: Target) => (t?.kind === 'value' ? t.value : t?.kind === 'range' ? t.min : undefined)
+
+/**
+ * What the coach pre-fills for a set: what you just did in this session if anything, otherwise the progression
+ * suggestion from last session, otherwise the target. Only the exercise's tracked values are filled.
+ */
+export function prefill(
+  tracks: Track[],
+  targets: Targets,
+  lastSession: LoggedSet[],
+  thisSession: Omit<SetValues, 'toFailure'> | undefined,
+  pattern: Pattern,
+): SetValues {
+  const s = suggest(lastSession, targets.reps, pattern)
+  const prev = lastSession.at(-1)
+  const pick = <K extends 'reps' | 'weight' | 'seconds' | 'distance'>(k: K, track: Track, fallback: number | undefined) =>
+    tracks.includes(track) ? (thisSession?.[k] ?? fallback) : undefined
+  const out: SetValues = { toFailure: targets.reps?.kind === 'failure' || targets.time?.kind === 'failure' }
+  const values = {
+    reps: pick('reps', 'reps', s.reps ?? targetValue(targets.reps)),
+    weight: pick('weight', 'weight', s.weight ?? targetValue(targets.weight) ?? prev?.weight),
+    seconds: pick('seconds', 'time', targetValue(targets.time) ?? prev?.seconds),
+    distance: pick('distance', 'distance', targetValue(targets.distance) ?? prev?.distance),
+  }
+  for (const [k, v] of Object.entries(values)) if (v !== undefined) (out as Record<string, unknown>)[k] = v
+  return out
 }

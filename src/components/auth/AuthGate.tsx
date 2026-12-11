@@ -1,5 +1,6 @@
 import { useAuthActions, useConvexAuth } from '@convex-dev/auth/react'
 import { useConvex } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { type ReactNode, useEffect, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import { SignIn } from './SignIn'
@@ -16,7 +17,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (!isAuthenticated) { setAllowed(null); return }
     convex.query(api.ping.ping, {}).then(
       () => setAllowed(true),
-      () => { setMessage('This app is private.'); setAllowed(false); void signOut() },
+      e => {
+        if (e instanceof ConvexError) { setMessage('This app is private.'); setAllowed(false); void signOut() }
+        // A network or server hiccup isn't a verdict: keep going. ponytail: the server still gates every query.
+        else setAllowed(prev => prev ?? true)
+      },
     )
   }, [isAuthenticated, convex, signOut])
 

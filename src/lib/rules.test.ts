@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { bests, epley, goalDefaults, type LoggedSet, newBests, suggest } from './rules'
+import { bests, epley, goalDefaults, type LoggedSet, newBests, prefill, suggest } from './rules'
 
 const s = (v: Partial<LoggedSet>): LoggedSet => ({ toFailure: false, completedAt: 0, sessionId: 'a', ...v })
 
@@ -35,4 +35,17 @@ describe('bests', () => {
   test('bodyweight sets give no e1RM', () => expect(bests([s({ reps: 20 })])).toEqual({ reps: 20 }))
   test('newBests lists only what improved', () =>
     expect(newBests([s({ reps: 5, weight: 105 })], [s({ reps: 8, weight: 100 })])).toEqual(['weight']))
+})
+
+describe('prefill', () => {
+  const range = { kind: 'range' as const, min: 8, max: 12 }
+  test('the latest set in this session wins over last session', () =>
+    expect(prefill(['reps', 'weight'], { reps: range }, [s({ reps: 12, weight: 20 })], { reps: 9, weight: 25 }, 'push'))
+      .toEqual({ reps: 9, weight: 25, toFailure: false }))
+  test('falls back to the progression suggestion', () =>
+    expect(prefill(['reps', 'weight'], { reps: range }, [s({ reps: 12, weight: 20 })], undefined, 'push'))
+      .toEqual({ reps: 8, weight: 22.5, toFailure: false }))
+  test('only fills tracked values, and marks failure targets', () =>
+    expect(prefill(['time'], { time: { kind: 'failure' } }, [s({ seconds: 60 })], undefined, 'core'))
+      .toEqual({ seconds: 60, toFailure: true }))
 })

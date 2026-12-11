@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }))
-const { ack, enqueue, restRemaining } = await import('./activeSession')
+const { ack, enqueue, isOther, remember, restRemaining } = await import('./activeSession')
 type Active = import('./activeSession').Active
 
 const base: Active = { sessionId: 's1', workoutId: null, goal: null, blocks: [], step: { kind: 'done' }, startedAt: 0, restEndsAt: null, pending: [] }
@@ -22,4 +22,20 @@ describe('restRemaining', () => {
   test('rounds up to whole seconds', () => expect(restRemaining({ ...base, restEndsAt: 1000 + 42_500 }, 1000)).toBe(43))
   test('is zero once rest has passed', () => expect(restRemaining({ ...base, restEndsAt: 500 }, 1000)).toBe(0))
   test('is zero with no rest running', () => expect(restRemaining(base, 1000)).toBe(0))
+})
+
+describe('remember', () => {
+  test('keeps the latest values per exercise', () => {
+    const a = remember(remember(base, 'e1', { reps: 8, weight: 40, toFailure: false }), 'e1', { reps: 6, weight: 42.5, toFailure: true })
+    expect(a.last?.e1).toEqual({ reps: 6, weight: 42.5 })
+  })
+})
+
+describe('isOther (a saved workout vs the one being started)', () => {
+  const saved = { ...base, workoutId: 'w1' }
+  test('resume with no params is never another', () => expect(isOther(saved, {})).toBe(false))
+  test('the same workout is not another', () => expect(isOther(saved, { workoutId: 'w1' })).toBe(false))
+  test('a different workout is another', () => expect(isOther(saved, { workoutId: 'w2' })).toBe(true))
+  test('an empty workout while a planned one is saved is another', () => expect(isOther(saved, { empty: true })).toBe(true))
+  test('an empty workout while an empty one is saved is not', () => expect(isOther(base, { empty: true })).toBe(false))
 })

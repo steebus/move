@@ -3,6 +3,7 @@ import type { FunctionArgs } from 'convex/server'
 import type { api } from '../../convex/_generated/api'
 import type { Block, Goal } from '../../convex/schema'
 import type { Step } from './coach'
+import type { SetValues } from './rules'
 
 export type PendingSet = FunctionArgs<typeof api.sessions.logSet>
 
@@ -16,6 +17,7 @@ export type Active = {
   startedAt: number
   restEndsAt: number | null
   pending: PendingSet[] // sets not yet confirmed by Convex
+  last?: Record<string, Omit<SetValues, 'toFailure'>> // this session's latest values per exercise, to pre-fill the next set
 }
 
 const KEY = 'move.active'
@@ -24,6 +26,13 @@ export const enqueue = (a: Active, s: PendingSet): Active =>
   a.pending.some(p => p.clientId === s.clientId) ? a : { ...a, pending: [...a.pending, s] }
 
 export const ack = (a: Active, clientId: string): Active => ({ ...a, pending: a.pending.filter(p => p.clientId !== clientId) })
+
+export const remember = (a: Active, exerciseId: string, { toFailure: _f, ...values }: SetValues): Active =>
+  ({ ...a, last: { ...a.last, [exerciseId]: values } })
+
+/** Whether opening the coach with these params asks for a different workout than the saved one. */
+export const isOther = (saved: Active, p: { workoutId?: string; empty?: boolean }) =>
+  p.workoutId ? p.workoutId !== saved.workoutId : !!p.empty && saved.workoutId !== null
 
 export const restRemaining = (a: Active, now: number): number =>
   a.restEndsAt === null ? 0 : Math.max(0, Math.ceil((a.restEndsAt - now) / 1000))

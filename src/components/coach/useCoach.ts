@@ -1,15 +1,17 @@
 import { useConvex } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import type { Block } from '../../../convex/schema'
-import { ack, type Active, clear, enqueue, load, type PendingSet, save } from '@/lib/activeSession'
+import { ack, type Active, clear, enqueue, isOther, load, type PendingSet, remember, save } from '@/lib/activeSession'
 import { type Choice, firstStep, nextStep, type Position, type Step } from '@/lib/coach'
-import { cancelNotify, haptic, notifyAt } from '@/platform'
+import { cancelRestNotification, haptic, notifyRestAt, prepareNotifications } from '@/platform'
 import { goalDefaults } from '@/lib/rules'
 
-export type SetValues = { reps?: number; weight?: number; seconds?: number; distance?: number; toFailure: boolean }
+import type { SetValues } from '@/lib/rules'
+export type { SetValues }
 export type Cue = 'tick' | 'go' | 'rest'
 
 /** Where a step is "at", following through a rest to what comes after. */
@@ -26,55 +28,89 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
   const convex = useConvex()
   const [active, setActive] = useState<Active | null>(null)
   const [missing, setMissing] = useState(false)
+  const [other, setOther] = useState<Active | null>(null) // a saved workout that isn't the one asked for
   const ref = useRef<Active | null>(null)
-  const notification = useRef<string | null>(null)
-  const flushing = useRef(false)
+  const done = useRef(false) // set once finished: nothing may save or bring the session back after that
+  const flushing = useRef<Promise<void> | null>(null)
 
   const commit = useCallback((next: Active) => {
+    if (done.current) return
     ref.current = next
     setActive(next)
     void save(next)
   }, [])
 
-  const flush = useCallback(async () => {
-    if (flushing.current) return
-    flushing.current = true
-    try {
-      for (const p of ref.current?.pending ?? []) {
-        await convex.mutation(api.sessions.logSet, p)
-        if (ref.current) commit(ack(ref.current, p.clientId))
+  /** Uploads the outbox. Concurrent callers share one run, so `finish` can wait for an upload already going. */
+  const flush = useCallback(() => {
+    flushing.current ??= (async () => {
+      try {
+        while (ref.current?.pending.length && !done.current) {
+          const p = ref.current.pending[0]
+          try {
+            await convex.mutation(api.sessions.logSet, p)
+          } catch (e) {
+            // ConvexError = the server refused it (session gone, say): retrying can't help, so drop it.
+            // Anything else is the network: keep it for the next try.
+            if (!(e instanceof ConvexError)) return
+          }
+          if (ref.current) commit(ack(ref.current, p.clientId))
+        }
+      } finally {
+        flushing.current = null
       }
-    } catch {
-      // offline or failing: the outbox keeps them and the next flush retries
-    } finally {
-      flushing.current = false
-    }
+    })()
+    return flushing.current
   }, [convex, commit])
 
-  // Start or resume.
+  const start = useCallback(async (cancelled: () => boolean) => {
+    let blocks: Block[] = []
+    let goal: Active['goal'] = null
+    if (params.workoutId) {
+      const w = await convex.query(api.workouts.get, { id: params.workoutId as Id<'workouts'> })
+      if (!w) { setMissing(true); return }
+      blocks = w.blocks
+      goal = w.goal
+    } else if (!params.empty) { setMissing(true); return }
+    const startedAt = Date.now()
+    const sessionId = await convex.mutation(api.sessions.start, {
+      workoutId: params.workoutId as Id<'workouts'> | undefined, blocks, startedAt,
+    })
+    if (cancelled()) return
+    const first = enterStep({ sessionId, workoutId: params.workoutId ?? null, goal, blocks, step: { kind: 'done' }, startedAt, restEndsAt: null, pending: [] }, firstStep(blocks))
+    commit(first)
+  }, [convex, commit, params.workoutId, params.empty])
+
+  // Start or resume. A saved workout that isn't the one asked for waits for a choice instead of silently resuming.
   useEffect(() => {
     let cancelled = false
+    void prepareNotifications()
     ;(async () => {
       const saved = await load()
-      if (saved) { if (!cancelled) commit(saved); return }
-      let blocks: Block[] = []
-      let goal: Active['goal'] = null
-      if (params.workoutId) {
-        const w = await convex.query(api.workouts.get, { id: params.workoutId as Id<'workouts'> })
-        if (!w) { setMissing(true); return }
-        blocks = w.blocks
-        goal = w.goal
-      } else if (!params.empty) { setMissing(true); return }
-      const startedAt = Date.now()
-      const sessionId = await convex.mutation(api.sessions.start, {
-        workoutId: params.workoutId as Id<'workouts'> | undefined, blocks, startedAt,
-      })
       if (cancelled) return
-      const first = enterStep({ sessionId, workoutId: params.workoutId ?? null, goal, blocks, step: { kind: 'done' }, startedAt, restEndsAt: null, pending: [] }, firstStep(blocks))
-      commit(first)
+      if (saved && isOther(saved, params)) setOther(saved)
+      else if (saved) commit(saved)
+      else await start(() => cancelled)
     })()
     return () => { cancelled = true }
-  }, [convex, commit, params.workoutId, params.empty])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [commit, start])
+
+  /** Resume the saved workout after all. */
+  const resumeOther = () => {
+    if (other) commit(other)
+    setOther(null)
+  }
+
+  /** Finish the saved workout as it stands (no feeling asked), then start the requested one. */
+  const replaceOther = async () => {
+    if (!other) return
+    ref.current = other
+    await finishSession(other)
+    done.current = false
+    ref.current = null
+    setOther(null)
+    await start(() => false)
+  }
 
   // Retry the outbox: on mount, when the app comes back, and every 10 s while anything is pending.
   useEffect(() => {
@@ -86,12 +122,12 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
 
   /** Moves to a step, starting its timer (rest or timed work) and the rest-over notification. */
   function enterStep(a: Active, step: Step): Active {
-    cancelNotify(notification.current)
-    notification.current = null
+    cancelRestNotification()
     const now = Date.now()
     if (step.kind === 'rest') {
       const endsAt = now + step.seconds * 1000
-      void notifyAt(endsAt, 'Rest over').then(id => { notification.current = id })
+      // Tabata-style rests are seconds long and beep on screen: no notification for those.
+      if (step.next.kind !== 'work') void notifyRestAt(endsAt)
       return { ...a, step, restEndsAt: endsAt }
     }
     if (step.kind === 'work') return { ...a, step, restEndsAt: now + step.seconds * 1000 }
@@ -110,7 +146,7 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
       clientId: clientId(), sessionId: a.sessionId as Id<'sessions'>, exerciseId,
       blockIndex: at.blockIndex, round: at.round, ...values, completedAt,
     }
-    const queued = enqueue(a, set)
+    const queued = remember(enqueue(a, set), exerciseId, values)
     advance(queued, at)
     void flush()
   }
@@ -143,15 +179,14 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
     const a = ref.current
     if (a?.step.kind !== 'rest' || a.restEndsAt === null) return
     const endsAt = a.restEndsAt + seconds * 1000
-    cancelNotify(notification.current)
-    void notifyAt(endsAt, 'Rest over').then(id => { notification.current = id })
+    if (a.step.next.kind !== 'work') void notifyRestAt(endsAt)
     commit({ ...a, restEndsAt: endsAt })
   }
 
   /** Called by the screen's ticker when a rest or work timer runs out. */
   const timerEnded = () => {
     const a = ref.current
-    if (!a || a.restEndsAt === null || Date.now() < a.restEndsAt) return
+    if (done.current || !a || a.restEndsAt === null || Date.now() < a.restEndsAt) return
     if (a.step.kind === 'rest') {
       onCue(a.step.next.kind === 'work' ? 'go' : 'rest')
       haptic('heavy')
@@ -181,17 +216,28 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
     void convex.mutation(api.sessions.updateBlocks, { id: a.sessionId as Id<'sessions'>, blocks }).catch(() => {})
   }
 
+  async function finishSession(a: Active, feeling?: number, note?: string) {
+    await flush()
+    if (ref.current?.pending.length) throw new Error('Some sets are still waiting to upload. Check your connection and try again.')
+    done.current = true // from here on nothing saves, ticks or uploads
+    cancelRestNotification()
+    const id = a.sessionId as Id<'sessions'>
+    try {
+      await convex.mutation(api.sessions.updateBlocks, { id, blocks: a.blocks })
+      await convex.mutation(api.sessions.finish, { id, endedAt: Date.now(), feeling, note: note || undefined })
+    } catch (e) {
+      // The session is gone on the server (deleted elsewhere): nothing left to finish, just forget it here.
+      if (!(e instanceof ConvexError)) { done.current = false; throw e }
+    }
+    await clear()
+  }
+
   const finish = async (feeling: number, note?: string) => {
     const a = ref.current
     if (!a) return
-    await flush()
-    if (ref.current?.pending.length) throw new Error('Some sets are still waiting to upload. Check your connection and try again.')
-    cancelNotify(notification.current)
-    await convex.mutation(api.sessions.updateBlocks, { id: a.sessionId as Id<'sessions'>, blocks: a.blocks })
-    await convex.mutation(api.sessions.finish, { id: a.sessionId as Id<'sessions'>, endedAt: Date.now(), feeling, note: note || undefined })
-    await clear()
+    await finishSession(a, feeling, note)
     return a.sessionId
   }
 
-  return { active, missing, doneSet, skip, choose, skipRest, addRest, timerEnded, addExercise, finish }
+  return { active, missing, other, resumeOther, replaceOther, doneSet, skip, choose, skipRest, addRest, timerEnded, addExercise, finish }
 }
