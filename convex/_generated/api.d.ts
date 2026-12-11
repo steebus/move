@@ -9,9 +9,12 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as exercises from "../exercises.js";
 import type * as http from "../http.js";
 import type * as lib_owner from "../lib/owner.js";
 import type * as ping from "../ping.js";
+import type * as seed from "../seed.js";
+import type * as seedData from "../seedData.js";
 
 import type {
   ApiFromModules,
@@ -21,9 +24,12 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  exercises: typeof exercises;
   http: typeof http;
   "lib/owner": typeof lib_owner;
   ping: typeof ping;
+  seed: typeof seed;
+  seedData: typeof seedData;
 }>;
 
 /**

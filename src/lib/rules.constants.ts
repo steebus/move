@@ -1,0 +1,10 @@
+// The tuning file for every "smart" rule. Values from the spec's research section.
+export const GOALS = {
+  strength: { reps: { min: 3, max: 6 }, loadPct: [0.85, 1.0], restAfterRoundSec: 150, restBetweenSec: 60 },
+  hypertrophy: { reps: { min: 6, max: 12 }, loadPct: [0.65, 0.85], restAfterRoundSec: 90, restBetweenSec: 30 },
+  endurance: { reps: { min: 15, max: 20 }, loadPct: [0, 0.65], restAfterRoundSec: 45, restBetweenSec: 15 },
+} as const
+export const NO_GOAL_REST = { restBetweenSec: 60, restAfterRoundSec: 90 }
+export const WEEKLY_SETS = { min: 10, max: 20 }
+export const SECONDARY_CREDIT = 0.5
+export const INCREMENT_KG = { upper: 2.5, lower: 5 } // lower = squat | hinge patterns

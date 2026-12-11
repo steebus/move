@@ -1,0 +1,40 @@
+import { expect, test } from 'vitest'
+import { MUSCLES } from '../src/lib/muscles'
+import { api, internal } from './_generated/api'
+import { bench, setup } from './test.setup'
+
+test('remove deletes an unused exercise', async () => {
+  const { me } = setup()
+  const id = await me.mutation(api.exercises.create, bench)
+  await me.mutation(api.exercises.remove, { id })
+  expect(await me.query(api.exercises.get, { id })).toBeNull()
+})
+
+test('remove archives an exercise with history and keeps its sets', async () => {
+  const { t, me } = setup()
+  const id = await me.mutation(api.exercises.create, bench)
+  await t.run(async ctx => {
+    const sessionId = await ctx.db.insert('sessions', { type: 'strength', blocks: [], startedAt: 1, endedAt: 2 })
+    await ctx.db.insert('sets', { sessionId, exerciseId: id, clientId: 'c1', blockIndex: 0, round: 1, reps: 5, weight: 100, toFailure: false, completedAt: 1 })
+  })
+  await me.mutation(api.exercises.remove, { id })
+  expect((await me.query(api.exercises.get, { id }))?.archived).toBe(true)
+  expect(await me.query(api.exercises.list, {})).toEqual([])
+  const history = await me.query(api.exercises.history, { id })
+  expect(history).toHaveLength(1)
+  expect(history[0]).toMatchObject({ reps: 5, weight: 100, startedAt: 1 })
+})
+
+test('seeding fills an empty library once', async () => {
+  const { t, me } = setup()
+  await t.mutation(internal.seed.seedExercises, {})
+  await t.mutation(internal.seed.seedExercises, {})
+  const all = await me.query(api.exercises.list, {})
+  expect(all.length).toBeGreaterThanOrEqual(55)
+  expect(new Set(all.map(e => e.name)).size).toBe(all.length)
+  for (const e of all) {
+    expect(e.primaryMuscles.length).toBeGreaterThan(0)
+    for (const m of [...e.primaryMuscles, ...e.secondaryMuscles]) expect(MUSCLES).toContain(m)
+    expect(e.tracks.length).toBeGreaterThan(0)
+  }
+})
