@@ -4,14 +4,14 @@ import { api, internal } from './_generated/api'
 import { bench, setup } from './test.setup'
 
 test('remove deletes an unused exercise', async () => {
-  const { me } = setup()
+  const { me } = await setup()
   const id = await me.mutation(api.exercises.create, bench)
   await me.mutation(api.exercises.remove, { id })
   expect(await me.query(api.exercises.get, { id })).toBeNull()
 })
 
 test('remove archives an exercise with history and keeps its sets', async () => {
-  const { t, me } = setup()
+  const { t, me } = await setup()
   const id = await me.mutation(api.exercises.create, bench)
   await t.run(async ctx => {
     const sessionId = await ctx.db.insert('sessions', { type: 'strength', blocks: [], startedAt: 1, endedAt: 2 })
@@ -26,7 +26,7 @@ test('remove archives an exercise with history and keeps its sets', async () => 
 })
 
 test('seeding fills an empty library once', async () => {
-  const { t, me } = setup()
+  const { t, me } = await setup()
   await t.mutation(internal.seed.seedExercises, {})
   await t.mutation(internal.seed.seedExercises, {})
   const all = await me.query(api.exercises.list, {})

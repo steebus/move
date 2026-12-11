@@ -8,14 +8,26 @@ const modules = import.meta.glob('./**/*.ts')
 beforeEach(() => { process.env.ALLOWED_EMAIL = 'me@x.com' })
 afterEach(() => { delete process.env.ALLOWED_EMAIL })
 
-test('owner is allowed', async () => {
+// Convex Auth's real tokens carry only the user id (subject "userId|sessionId"); the email lives on the users row.
+async function signedInAs(email: string) {
   const t = convexTest(schema, modules)
-  expect(await t.withIdentity({ email: 'me@x.com' }).query(api.ping.ping, {})).toBe('ok')
+  const userId = await t.run(ctx => ctx.db.insert('users', { email }))
+  return t.withIdentity({ subject: `${userId}|session1` })
+}
+
+test('owner signed in through Convex Auth is allowed', async () => {
+  const me = await signedInAs('Me@X.com')
+  expect(await me.query(api.ping.ping, {})).toBe('ok')
 })
 
-test('someone else is rejected', async () => {
+test('another Convex Auth user is rejected', async () => {
+  const other = await signedInAs('other@x.com')
+  await expect(other.query(api.ping.ping, {})).rejects.toThrow('not allowed')
+})
+
+test('an email claim alone is not enough', async () => {
   const t = convexTest(schema, modules)
-  await expect(t.withIdentity({ email: 'other@x.com' }).query(api.ping.ping, {})).rejects.toThrow('not allowed')
+  await expect(t.withIdentity({ email: 'me@x.com' }).query(api.ping.ping, {})).rejects.toThrow('not allowed')
 })
 
 test('signed out is rejected', async () => {

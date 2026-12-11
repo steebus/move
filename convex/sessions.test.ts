@@ -4,7 +4,7 @@ import type { Id } from './_generated/dataModel'
 import { bench, setup } from './test.setup'
 
 async function withSession() {
-  const ctx = setup()
+  const ctx = await setup()
   const exerciseId = await ctx.me.mutation(api.exercises.create, bench)
   const sessionId = await ctx.me.mutation(api.sessions.start, { blocks: [], startedAt: 1000 })
   return { ...ctx, exerciseId, sessionId }

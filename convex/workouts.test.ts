@@ -4,7 +4,7 @@ import type { Block } from './schema'
 import { bench, setup } from './test.setup'
 
 test('blocks round-trip through create and update', async () => {
-  const { me } = setup()
+  const { me } = await setup()
   const e = await me.mutation(api.exercises.create, bench)
   const blocks: Block[] = [
     { kind: 'standard', rounds: null, restBetweenSec: 30, restAfterRoundSec: 90, exercises: [
@@ -19,7 +19,7 @@ test('blocks round-trip through create and update', async () => {
 })
 
 test('removing a workout leaves sessions that used it', async () => {
-  const { me } = setup()
+  const { me } = await setup()
   const id = await me.mutation(api.workouts.create, { name: 'A', notes: '', goal: null, blocks: [] })
   const s = await me.mutation(api.sessions.start, { workoutId: id, blocks: [], startedAt: 1 })
   await me.mutation(api.workouts.remove, { id })
@@ -28,7 +28,7 @@ test('removing a workout leaves sessions that used it', async () => {
 })
 
 test('duplicate copies blocks under a new name', async () => {
-  const { me } = setup()
+  const { me } = await setup()
   const id = await me.mutation(api.workouts.create, { name: 'A', notes: '', goal: 'strength', blocks: [] })
   const copy = await me.mutation(api.workouts.duplicate, { id })
   expect(await me.query(api.workouts.get, { id: copy })).toMatchObject({ name: 'A (copy)', goal: 'strength' })
