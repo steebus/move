@@ -11,6 +11,8 @@ import { cardStyle, Screen } from '@/components/ui/Screen'
 import { useLayout } from '@/layout'
 import { shortSet } from '@/lib/circuit'
 import { bests } from '@/lib/rules'
+import { progress } from '@/lib/progress'
+import { ProgressChart } from '@/components/exercise/ProgressChart'
 import { theme } from '@/theme'
 
 const BEST_LABELS = [['weight', 'Heaviest', 'kg'], ['reps', 'Most reps', ''], ['seconds', 'Longest', 's'], ['distance', 'Furthest', 'm'], ['e1rm', 'Est. 1RM', 'kg']] as const
@@ -24,6 +26,7 @@ export default function ExercisePage() {
   if (exercise === null) return <Screen title="Not found"><Text>That exercise doesn't exist any more.</Text></Screen>
 
   const b = bests((history ?? []).map(s => ({ ...s, sessionId: s.sessionId as string })))
+  const series = progress(history ?? [])
   const sessions = new Map<string, NonNullable<typeof history>>()
   for (const s of history ?? []) sessions.set(s.sessionId, [...(sessions.get(s.sessionId) ?? []), s])
 
@@ -52,6 +55,7 @@ export default function ExercisePage() {
           )
         })}
       </View>
+      <ProgressChart {...series} />
     </View>
   )
 

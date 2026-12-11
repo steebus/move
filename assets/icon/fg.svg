@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><g transform="translate(512 512) scale(0.62) translate(-507 -510)"><g transform="translate(-30,30)">  <defs>
+    <pattern id="h" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="24" stroke="#252A29" stroke-width="8"/>
+    </pattern>
+    <clipPath id="bicep"><path d="M485 520 C525 330 715 305 795 440 C822 478 842 510 850 530 L847 585 C740 540 600 525 485 565 Z"/></clipPath>
+  </defs>
+  <path d="M460 380 L880 420 L885 620 L470 600 Z" fill="#E9E562"/>
+  <g clip-path="url(#bicep)"><rect x="440" y="340" width="460" height="300" fill="url(#h)"/></g>
+  <path d="M830 800 L330 800 C250 800 205 740 225 660 C240 590 230 470 272 372 C225 300 235 190 320 168 L405 160 C470 156 500 212 488 272 C480 322 462 352 446 366 C470 420 480 470 485 520 C525 330 715 305 795 440 C822 478 842 510 850 530 Z"
+        fill="none" stroke="#252A29" stroke-width="32" stroke-linejoin="round"/>
+  <path d="M268 232 C310 222 360 222 400 232 M266 282 C305 272 355 272 395 282 M272 330 C305 322 345 322 380 330 M432 182 C458 230 456 290 430 336 M485 565 C600 525 740 540 846 585" fill="none" stroke="#252A29" stroke-width="18" stroke-linecap="round"/></g></g></svg>

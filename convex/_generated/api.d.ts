@@ -11,9 +11,11 @@
 import type * as auth from "../auth.js";
 import type * as exercises from "../exercises.js";
 import type * as http from "../http.js";
+import type * as injuries from "../injuries.js";
 import type * as lib_owner from "../lib/owner.js";
 import type * as lib_redirects from "../lib/redirects.js";
 import type * as ping from "../ping.js";
+import type * as plans from "../plans.js";
 import type * as seed from "../seed.js";
 import type * as seedData from "../seedData.js";
 import type * as sessions from "../sessions.js";
@@ -29,9 +31,11 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   exercises: typeof exercises;
   http: typeof http;
+  injuries: typeof injuries;
   "lib/owner": typeof lib_owner;
   "lib/redirects": typeof lib_redirects;
   ping: typeof ping;
+  plans: typeof plans;
   seed: typeof seed;
   seedData: typeof seedData;
   sessions: typeof sessions;

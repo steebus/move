@@ -95,6 +95,18 @@ export const list = ownerQuery({
   },
 })
 
+/** Finished sessions that started in [from, to] (ms), for the calendar. */
+export const inRange = ownerQuery({
+  args: { from: v.number(), to: v.number() },
+  handler: async (ctx, { from, to }) => {
+    const rows = await ctx.db.query('sessions').withIndex('by_startedAt', q => q.gte('startedAt', from).lte('startedAt', to)).collect()
+    return Promise.all(rows.filter(s => s.endedAt !== undefined).map(async s => ({
+      _id: s._id, startedAt: s.startedAt, endedAt: s.endedAt, workoutId: s.workoutId, feeling: s.feeling,
+      workoutName: s.workoutId ? ((await ctx.db.get(s.workoutId))?.name ?? 'Workout') : 'Workout',
+    })))
+  },
+})
+
 export const get = ownerQuery({
   args: { id: v.id('sessions') },
   handler: async (ctx, { id }) => {

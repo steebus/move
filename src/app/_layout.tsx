@@ -28,7 +28,8 @@ export default function RootLayout() {
     AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_600SemiBold,
     AtkinsonHyperlegibleNext_700Bold, AtkinsonHyperlegibleNext_800ExtraBold,
   })
-  const ready = fontsLoaded || !!fontError // a font that fails to load falls back to the system face, never blocks the app
+  // A font that fails falls back to the system face. On the web the page draws at once and the face swaps in.
+  const ready = fontsLoaded || !!fontError || Platform.OS === 'web'
   useEffect(() => { if (ready) void SplashScreen.hideAsync() }, [ready])
   if (!ready) return null
   return (

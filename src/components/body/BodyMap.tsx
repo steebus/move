@@ -11,15 +11,16 @@ import { type Muscle, MUSCLE_LABELS, MUSCLES } from '@/lib/muscles'
 import { durations, useMotion } from '@/motion'
 import { theme } from '@/theme'
 
-type HeatProps = { mode: 'heat'; levels: Partial<Record<string, Level>>; scale?: number }
+export type Hurt = { muscle: string; side: 'left' | 'right' | 'both' }
+type Common = { scale?: number; injured?: Hurt[] }
+type HeatProps = Common & { mode: 'heat'; levels: Partial<Record<string, Level>> }
 type PickProps = {
   mode: 'pick'
   primary: string[]
   secondary: string[]
   onChange: (primary: string[], secondary: string[]) => void
-  scale?: number
-}
-type ShowProps = { mode: 'show'; primary: string[]; secondary: string[]; scale?: number }
+} & Common
+type ShowProps = Common & { mode: 'show'; primary: string[]; secondary: string[] }
 
 const isMuscle = (s?: string): s is Muscle => !!s && (MUSCLES as readonly string[]).includes(s)
 const SIDES = [
@@ -29,7 +30,7 @@ const SIDES = [
 
 /**
  * Front and back figures drawn in pencil. Heat: muscles hatched lighter to heavier with the sets done.
- * Pick/show: primary muscles hatched heavy, secondary light.
+ * Pick/show: primary muscles hatched heavy, secondary light. Injuries are ringed in red ballpoint on top.
  */
 export function BodyMap(props: HeatProps | PickProps | ShowProps) {
   const { reduce } = useMotion()
@@ -63,7 +64,8 @@ export function BodyMap(props: HeatProps | PickProps | ShowProps) {
     const by = (l: number) => MUSCLES.filter(m => levelOf(m) === l).map(m => MUSCLE_LABELS[m])
     if (props.mode === 'heat') {
       const parts = [[3, 'heavy'], [2, 'medium'], [1, 'light']].map(([l, w]) => by(l as number).length ? `${w}: ${by(l as number).join(', ')}` : '').filter(Boolean)
-      return parts.length ? `Muscles trained, ${parts.join('; ')}` : 'No muscles trained yet'
+      const hurt = props.injured?.length ? `. Injured: ${props.injured.map(i => i.muscle).join(', ')}` : ''
+      return (parts.length ? `Muscles trained, ${parts.join('; ')}` : 'No muscles trained yet') + hurt
     }
     return `Primary: ${by(3).join(', ') || 'none'}. Secondary: ${by(1).join(', ') || 'none'}`
   }
@@ -90,6 +92,18 @@ export function BodyMap(props: HeatProps | PickProps | ShowProps) {
                   ))}
                 </G>
               )
+            })}
+            {/* Injuries: the area's outline gone over again in red ballpoint, on the hurt side. */}
+            {(props.injured ?? []).flatMap(h => {
+              const p = parts.find(x => x.slug === h.muscle)
+              if (!p) return []
+              // The figures' left/right paths are the viewer's left/right. Facing us, the body's right is on our left.
+              const bodyLeft = side === 'front' ? p.path?.right : p.path?.left
+              const bodyRight = side === 'front' ? p.path?.left : p.path?.right
+              const paths = [...(p.path?.common ?? []), ...(h.side !== 'right' ? bodyLeft ?? [] : []), ...(h.side !== 'left' ? bodyRight ?? [] : [])]
+              return paths.map((d, i) => (
+                <Path key={`${h.muscle}-${h.side}-${i}`} d={d} fill="none" stroke={theme.color.red} strokeWidth={2.4 * (724 / (200 * scale))} strokeLinejoin="round" />
+              ))
             })}
           </Svg>
         </View>

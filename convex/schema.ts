@@ -57,6 +57,15 @@ export const exerciseFields = {
   pattern,
 }
 
+export const injuryFields = {
+  muscle: v.string(), // a body-map area: a muscle or a joint (src/lib/muscles.ts AREAS)
+  side: v.union(v.literal('left'), v.literal('right'), v.literal('both')),
+  severity: v.number(), // 1 niggle, 2 limits training, 3 can't train it
+  startedOn: v.string(), // YYYY-MM-DD
+  resolvedOn: v.optional(v.string()),
+  note: v.string(),
+}
+
 export const setValues = {
   reps: v.optional(v.number()),
   weight: v.optional(v.number()),
@@ -95,4 +104,9 @@ export default defineSchema({
     .index('by_exercise_completedAt', ['exerciseId', 'completedAt'])
     .index('by_completedAt', ['completedAt'])
     .index('by_clientId', ['clientId']),
+
+  // A workout put on a day. Done / missed is worked out from sessions on that day, not stored.
+  plans: defineTable({ date: v.string(), time: v.optional(v.string()), workoutId: v.id('workouts') }).index('by_date', ['date']),
+
+  injuries: defineTable(injuryFields).index('by_startedOn', ['startedOn']),
 })

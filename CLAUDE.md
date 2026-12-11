@@ -11,6 +11,8 @@ Personal training app (one user). Read `docs/superpowers/specs/2026-12-11-move-d
 - Motion is a requirement, not polish: use `src/motion.ts`, respect reduce-motion, never delay a tap.
 - Android-only APIs go through `src/platform.ts`, which no-ops on the web.
 - Don't give two files in `src/` names that differ only by case: Windows resolves the wrong one.
+- After every APK build, copy `android/app/build/outputs/apk/release/app-release.apk` to
+  `H:\My Drive\_PROJECTS\Move\app-release.apk`, replacing the file there. That Drive folder is how APKs reach the phone.
 
 <!-- BEGIN:convex-agent-rules -->
 

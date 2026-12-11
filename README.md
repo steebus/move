@@ -45,7 +45,7 @@ On Windows the native build can fail with "Filename longer than 260 characters".
 `android/local.properties`, e.g. `cmake.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk\\cmake\\4.1.2`
 (re-add it after `prebuild --clean`). `arm64-v8a` covers modern phones and builds four times faster.
 
-The APK lands in `android/app/build/outputs/apk/release/app-release.apk`. Install it with `adb install -r <apk>` (USB
+The APK lands in `android/app/build/outputs/apk/release/app-release.apk`. Copy it to `H:\My Drive\_PROJECTS\Move\` (replacing the old one): Google Drive is the ad hoc way it gets to the phone. Install it with `adb install -r <apk>` (USB
 debugging on) or copy it to the phone and open it. Release builds are signed with the local debug keystore, which is
 fine for sideloading; reinstalls must come from the same machine (or switch to your own keystore).
 

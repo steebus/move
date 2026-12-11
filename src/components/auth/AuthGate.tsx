@@ -3,6 +3,7 @@ import { useConvex } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import { type ReactNode, useEffect, useState } from 'react'
 import { api } from '../../../convex/_generated/api'
+import { Paper } from '@/components/ui/Paper'
 import { SignIn } from './SignIn'
 
 // Signed out → sign-in screen. Signed in as anyone but the owner → signed back out with a message.
@@ -25,7 +26,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
     )
   }, [isAuthenticated, convex, signOut])
 
-  if (isLoading || (isAuthenticated && allowed === null)) return null
-  if (!isAuthenticated || !allowed) return <SignIn message={message} />
+  // Don't wait on the owner check to draw the app: every query is owner-gated on the server anyway, and a
+  // stranger is signed out the moment the check answers. Only the auth handshake itself shows a blank page.
+  if (isLoading) return <Paper />
+  if (!isAuthenticated || allowed === false) return <SignIn message={message} />
   return children
 }

@@ -9,11 +9,13 @@ import { api } from '../../../convex/_generated/api'
 import { BodyMap } from '@/components/body/BodyMap'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
-import { HatchDefs, hatch } from '@/components/ui/Hatch'
+import { HatchDefs, hatch, Tick } from '@/components/ui/Hatch'
+import { Row } from '@/components/ui/Row'
 import { Sheet } from '@/components/ui/Sheet'
 import { cardStyle, Screen } from '@/components/ui/Screen'
 import { useLayout } from '@/layout'
 import { type Active, load } from '@/lib/activeSession'
+import { dayKey } from '@/lib/calendar'
 import { heatLevel, type Level, muscleSets, type Window, windowRange } from '@/lib/heat'
 import { theme } from '@/theme'
 
@@ -32,6 +34,14 @@ export default function Home() {
   const ids = useMemo(() => [...new Set((sets ?? []).map(s => s.exerciseId))], [sets])
   const exercises = useQuery(api.exercises.many, ids.length ? { ids } : 'skip')
   const workouts = useQuery(api.workouts.list, choosing ? {} : 'skip')
+  const injuries = useQuery(api.injuries.list, {})
+  const hurt = useMemo(() => (injuries ?? []).filter(i => !i.resolvedOn), [injuries])
+  const today = dayKey(new Date())
+  const weekAhead = dayKey(new Date(Date.now() + 7 * 86_400_000))
+  const upcoming = useQuery(api.plans.inRange, { from: today, to: weekAhead })
+  const recent = useQuery(api.sessions.inRange, { from: Date.now() - 7 * 86_400_000, to: Date.now() })
+  const doneToday = new Set((recent ?? []).filter(r => dayKey(new Date(r.startedAt)) === today).map(r => r.workoutId))
+  const next = (upcoming ?? []).filter(p => !(p.date === today && doneToday.has(p.workoutId))).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))[0]
   const loaded = sets !== undefined && (ids.length === 0 || exercises !== undefined)
   const levels = useMemo(() => {
     const muscles = new Map((exercises ?? []).map(e => [e._id as string, { primary: e.primaryMuscles, secondary: e.secondaryMuscles }]))
@@ -46,10 +56,17 @@ export default function Home() {
           <Text style={{ fontSize: 22, fontWeight: '700' }}>Workout in progress</Text>
           <Button size="xl" label="Resume" onPress={() => router.push('/session/coach')} />
         </Animated.View>
+      ) : next?.date === today ? (
+        <Animated.View entering={ZoomIn.springify()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
+          <Text style={{ fontSize: 17, fontWeight: '600' }}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
+          <Text style={{ fontSize: 26, fontWeight: '700' }}>{next.workoutName}</Text>
+          <Button size="xl" label="Start it" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
+          <Button kind="ghost" label="Start something else" onPress={() => setChoosing(true)} />
+        </Animated.View>
       ) : (
-        <View style={{ flexDirection: wide ? 'row' : 'column', gap: theme.space.md }}>
-          <Button size="xl" label="Start workout" onPress={() => setChoosing(true)} style={{ flex: wide ? 2 : undefined }} />
-          <Button size="lg" kind="secondary" label="Empty workout" onPress={() => router.push({ pathname: '/session/coach', params: { empty: '1' } })} style={{ flex: wide ? 1 : undefined }} />
+        <View style={{ flexDirection: wide ? 'column' : 'column', gap: theme.space.md }}>
+          <Button size="xl" label="Start workout" onPress={() => setChoosing(true)} />
+          <Button size="lg" kind="secondary" label="Empty workout" onPress={() => router.push({ pathname: '/session/coach', params: { empty: '1' } })} />
         </View>
       )}
     </View>
@@ -63,7 +80,7 @@ export default function Home() {
       </View>
       {loaded ? (
         <Animated.View entering={FadeIn}>
-          <BodyMap mode="heat" levels={levels} scale={wide ? 1 : 0.85} />
+          <BodyMap mode="heat" levels={levels} injured={hurt} scale={wide ? 1.15 : 0.85} />
         </Animated.View>
       ) : (
         <View style={{ height: 400 * (wide ? 1 : 0.85), alignItems: 'center', justifyContent: 'center' }}>
@@ -80,8 +97,51 @@ export default function Home() {
             <Text style={{ fontSize: 15 }}>{l}</Text>
           </View>
         ))}
+        {hurt.length > 0 && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 20, height: 20, borderWidth: 2.5, borderColor: theme.color.red }} />
+            <Text style={{ fontSize: 15, color: theme.color.red }}>Injured</Text>
+          </View>
+        )}
       </View>
     </Animated.View>
+  )
+
+  const week = (recent ?? []).length
+  const side = (
+    <View style={{ gap: theme.space.lg }}>
+      <View style={{ flexDirection: 'row', borderWidth: theme.rule, borderColor: theme.color.line }}>
+        {[[week, week === 1 ? 'workout this week' : 'workouts this week'], [(sets ?? []).length, `sets, ${WINDOWS.find(w => w[0] === win)![1].toLowerCase()}`]].map(([v, l], i) => (
+          <View key={String(l)} style={{ flex: 1, padding: theme.space.md, borderLeftWidth: i ? theme.rule : 0, borderColor: theme.color.line }}>
+            <Text style={{ fontSize: 34, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{v}</Text>
+            <Text style={{ fontSize: 15 }}>{l}</Text>
+          </View>
+        ))}
+      </View>
+      {next && next.date !== today && (
+        <Row onPress={() => router.push('/calendar')} style={{ borderWidth: theme.rule, borderColor: theme.color.line, padding: theme.space.md }}>
+          <Text style={{ fontSize: 15, fontWeight: '600' }}>Next planned</Text>
+          <Text style={{ fontSize: 20, fontWeight: '700' }}>[{next.workoutName}] {new Date(next.date + 'T00:00').toLocaleDateString(undefined, { weekday: 'long' })}{next.time ? ` ${next.time}` : ''}</Text>
+        </Row>
+      )}
+      <View>
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', marginBottom: theme.space.xs }}>This week</Text>
+        {recent?.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Nothing logged yet this week.</Text>}
+        {[...(recent ?? [])].reverse().map(r => (
+          <Row key={r._id} onPress={() => router.push({ pathname: '/session/[id]', params: { id: r._id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.xs }}>
+            <Tick size={18} />
+            <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{r.workoutName}</Text>
+            <Text style={{ fontSize: 15, color: theme.color.muted }}>{new Date(r.startedAt).toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+          </Row>
+        ))}
+      </View>
+      <Row onPress={() => router.push('/injuries')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: theme.rule, borderColor: hurt.length ? theme.color.red : theme.color.line, padding: theme.space.md }}>
+        <Text style={{ fontSize: 18, fontWeight: '600', color: hurt.length ? theme.color.red : theme.color.text }}>
+          {hurt.length ? `${hurt.length} ${hurt.length === 1 ? 'injury' : 'injuries'} healing` : 'Injuries'}
+        </Text>
+        <Text style={{ fontSize: 16 }}>{hurt.length ? 'View' : 'Log one'} ›</Text>
+      </Row>
+    </View>
   )
 
   return (
@@ -92,10 +152,10 @@ export default function Home() {
       {wide ? (
         <View style={{ flexDirection: 'row', gap: theme.space.lg, alignItems: 'flex-start' }}>
           <View style={{ flex: 3 }}>{heat}</View>
-          <View style={{ flex: 2 }}>{start}</View>
+          <View style={{ flex: 2, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line, gap: theme.space.lg }}>{start}{side}</View>
         </View>
       ) : (
-        <>{start}{heat}</>
+        <>{start}{heat}{side}</>
       )}
       <Sheet open={choosing} onClose={() => setChoosing(false)} title="Start a workout">
         {workouts?.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts yet. Build one in the Workouts tab.</Text>}

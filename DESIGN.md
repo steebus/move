@@ -130,23 +130,24 @@ A paper-and-ink palette: a pale green pad, graphite for nearly everything, and t
 - **Graphite** (graphite): the ink of the whole book. Body text, ruled box edges, hatching, the pencil tick, the strike through done sets, and (as solid fill) the black marker block of the primary button.
 
 ### Secondary
-- **Highlighter Yellow** (highlighter): "now". The wash behind the current set in the circuit grid, the in-progress workout box on Home, the pressed state of stepper cells and list rows, and the set-done stamp in the coach.
+- **Highlighter Yellow** (highlighter): "now". The wash behind the current set in the circuit grid, the in-progress or planned-today workout box on Home, today's date on the calendar, the `next` button (the step you're most likely to take next when it isn't the main action), the selected chart point, the active sidebar tab, the pressed state of stepper cells and list rows, and the set-done stamp in the coach.
 
 ### Tertiary
-- **Red Ballpoint** (red-ballpoint): bests and to-failure. "New best" lines and their drawn underline, the rotated BEST stamp, the ellipse ringed round a personal-best value on the exercise page, the "Taken to failure" label, and danger buttons.
+- **Red Ballpoint** (red-ballpoint): bests and to-failure. "New best" lines and their drawn underline, the rotated BEST stamp, the ellipse ringed round a personal-best value on the exercise page, the "Taken to failure" label, the all-time best ringed on a progress chart, injuries (the body area's outline gone over in red, and the injury lines in lists), missed planned workouts, and danger buttons.
 
 ### Neutral
 - **Pad Green** (pad): the page itself; also the only "surface" color (boxes are ruled on the same page, never filled white) and the lettering color on the marker block.
 - **Graph Rule** (graph-rule): the graph-paper grid lines (0.75px) and the faintest row dividers in history tables.
 - **Light Pencil** (light-pencil): secondary text, field labels, placeholders, unselected chips and inactive tabs.
+- **Pencil Shade** (shade, #D7DAB6): a panel shaded with the side of the pencil. Groups the secondary column (Home's side column, the calendar's day panel, the web sidebar) so the main column reads first, and is the hover state of rows and ghost buttons on the web.
 - **Scrim** (scrim): graphite at 35% behind a sheet.
 
 ### Named Rules
 **The Five Inks Rule.** Nothing on the page is a color that a pencil, a marker, a highlighter or a ballpoint could not make. New hues need a new physical ink, not a new token.
 
-**The Highlighter Means Now Rule.** Yellow marks the one current thing (current set, live workout, the cell under your finger). Never use it as decoration or for a category.
+**The Highlighter Means Now Rule.** Yellow marks the one current thing (current set, live workout, the cell under your finger). Never use it as decoration or for a category. One yellow thing per view: if a `next` button and a live box would both show, the box wins.
 
-**The Red Is Earned Rule.** Red ballpoint appears only for a personal best, a set taken to failure, or a destructive action. A screen with no best and no failure has no red.
+**The Red Is Earned Rule.** Red ballpoint appears only for a personal best, a set taken to failure, or a destructive action. A screen with no best, no failure and no injury has no red.
 
 ## Typography
 

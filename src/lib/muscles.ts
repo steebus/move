@@ -15,4 +15,12 @@ export const MUSCLE_LABELS: Record<Muscle, string> = {
   calves: 'Calves', tibialis: 'Shins',
 }
 
+// Joints and other regions you can hurt but don't train directly. Injuries can be on these or on a muscle.
+export const JOINTS = ['knees', 'ankles', 'hands', 'feet', 'head'] as const satisfies readonly Slug[]
+export const AREAS = [...MUSCLES, ...JOINTS] as const
+export type Area = (typeof AREAS)[number]
+export const AREA_LABELS: Record<Area, string> = { ...MUSCLE_LABELS, knees: 'Knees', ankles: 'Ankles', hands: 'Hands & wrists', feet: 'Feet', head: 'Head' }
+
 export const isLowerBody = (p: Pattern) => p === 'squat' || p === 'hinge'
+
+export const SEVERITY = ['', 'Niggle', 'Limits training', "Can't train it"]
