@@ -5,10 +5,12 @@ import type { QueryCtx } from './_generated/server'
 import { ConvexError } from 'convex/values'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { newBests } from '../src/lib/rules'
+import { summary as climbSummary } from '../src/lib/climb'
 import { block, setValues } from './schema'
 
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
 async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
+  if (s.type === 'climb') { const top = climbSummary(s.climb?.problems ?? []).top; return top ? `Climbing · top ${top}` : 'Climbing' }
   if (s.type === 'run') return `Run ${Math.round((s.run?.distanceM ?? 0) / 100) / 10} km`
   return s.workoutId ? ((await ctx.db.get(s.workoutId))?.name ?? 'Workout') : 'Workout'
 }

@@ -19,13 +19,13 @@ export default function HistoryScreen() {
       <Columns>
         {results.map((s, i) => (
           <Animated.View key={s._id} entering={FadeInDown.delay(Math.min(i, 10) * 30).springify()}>
-            <Pressable accessibilityRole="button" onPress={() => (s.type === 'run' ? router.push('/runs') : router.push({ pathname: '/session/[id]', params: { id: s._id } }))} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.highlight : 'transparent' }]}>
+            <Pressable accessibilityRole="button" onPress={() => (s.type === 'run' ? router.push('/runs') : s.type === 'climb' ? router.push('/climbs') : router.push({ pathname: '/session/[id]', params: { id: s._id } }))} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.highlight : 'transparent' }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontWeight: '700', fontSize: 17, color: theme.color.text }}>{s.workoutName}</Text>
                 <Text style={{ fontSize: 20 }}>{FEELING[s.feeling ?? 0]}</Text>
               </View>
               <Text style={{ color: theme.color.muted }}>
-                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {s.type === 'run' && s.run ? `${clock(s.run.durationSec)} · ${pace(s.run.distanceM, s.run.durationSec)} /km` : `${minutes(s.startedAt, s.endedAt)} · ${s.setCount} sets`}
+                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {s.type === 'climb' && s.climb ? `${minutes(s.startedAt, s.endedAt)} · ${s.climb.problems.filter(p => p.sent).length} sends` : s.type === 'run' && s.run ? `${clock(s.run.durationSec)} · ${pace(s.run.distanceM, s.run.durationSec)} /km` : `${minutes(s.startedAt, s.endedAt)} · ${s.setCount} sets`}
               </Text>
             </Pressable>
           </Animated.View>

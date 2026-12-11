@@ -47,6 +47,7 @@ export default function Home() {
   const upcoming = useQuery(api.plans.inRange, { from: today, to: weekAhead })
   const recent = useQuery(api.sessions.inRange, { from: weekStart(), to: weekStart() + 7 * 86_400_000 - 1 })
   const doneToday = new Set((recent ?? []).filter(r => dayKey(new Date(r.startedAt)) === today).map(r => r.workoutId))
+  const climbing = useQuery(api.climbs.active, {})
   const goals = useQuery(api.goals.progress, { weekStart: weekStart() })
   // Re-plan the phone's reminders whenever plans or goals change. No-op on the web.
   useEffect(() => {
@@ -69,6 +70,11 @@ export default function Home() {
           <Text style={{ fontSize: 22, fontWeight: '700' }}>Workout in progress</Text>
           <Button size="xl" label="Resume" onPress={() => router.push('/session/coach')} />
         </Animated.View>
+      ) : climbing ? (
+        <Animated.View entering={ZoomIn.springify()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
+          <Text style={{ fontSize: 22, fontWeight: '700' }}>Climbing session in progress</Text>
+          <Button size="xl" label="Back to it" onPress={() => router.push('/climb/session')} />
+        </Animated.View>
       ) : next?.date === today ? (
         <Animated.View entering={ZoomIn.springify()} style={[cardStyle, { backgroundColor: theme.color.highlight, gap: theme.space.md }]}>
           <Text style={{ fontSize: 17, fontWeight: '600' }}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
@@ -80,7 +86,10 @@ export default function Home() {
         <View style={{ flexDirection: wide ? 'column' : 'column', gap: theme.space.md }}>
           <Button size="xl" label="Start workout" onPress={() => setChoosing(true)} />
           <Button size="lg" kind="secondary" label="Empty workout" onPress={() => router.push({ pathname: '/session/coach', params: { empty: '1' } })} />
-          <Button size="lg" kind="secondary" label="Run" onPress={() => router.push('/runs')} />
+          <View style={{ flexDirection: 'row', gap: theme.space.md }}>
+            <Button size="lg" kind="secondary" label="Run" onPress={() => router.push('/runs')} style={{ flex: 1 }} />
+            <Button size="lg" kind="secondary" label="Climb" onPress={() => router.push('/climbs')} style={{ flex: 1 }} />
+          </View>
         </View>
       )}
     </View>
@@ -142,7 +151,7 @@ export default function Home() {
         <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', marginBottom: theme.space.xs }}>This week</Text>
         {recent?.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Nothing logged yet this week.</Text>}
         {[...(recent ?? [])].reverse().map(r => (
-          <Row key={r._id} onPress={() => (r.type === 'run' ? router.push('/runs') : router.push({ pathname: '/session/[id]', params: { id: r._id } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.xs }}>
+          <Row key={r._id} onPress={() => (r.type === 'run' ? router.push('/runs') : r.type === 'climb' ? router.push('/climbs') : router.push({ pathname: '/session/[id]', params: { id: r._id } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.xs }}>
             <Tick size={18} />
             <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{r.workoutName}</Text>
             <Text style={{ fontSize: 15, color: theme.color.muted }}>{new Date(r.startedAt).toLocaleDateString(undefined, { weekday: 'short' })}</Text>

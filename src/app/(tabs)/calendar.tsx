@@ -88,7 +88,7 @@ export default function Calendar() {
       </Text>
       {sel.sessions.length + sel.plans.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Nothing logged or planned.</Text>}
       {sel.sessions.map(s => (
-        <Row key={s._id} onPress={() => (s.type === 'run' ? router.push('/runs') : router.push({ pathname: '/session/[id]', params: { id: s._id } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
+        <Row key={s._id} onPress={() => (s.type === 'run' ? router.push('/runs') : s.type === 'climb' ? router.push('/climbs') : router.push({ pathname: '/session/[id]', params: { id: s._id } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
           <Tick size={20} />
           <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{s.workoutName}</Text>
           <Text style={{ fontSize: 15, color: theme.color.muted }}>{new Date(s.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</Text>
