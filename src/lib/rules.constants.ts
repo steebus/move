@@ -5,6 +5,9 @@ export const GOALS = {
   endurance: { reps: { min: 15, max: 20 }, loadPct: [0, 0.65], restAfterRoundSec: 45, restBetweenSec: 15 },
 } as const
 // Working sets per exercise in a generated workout.
+// Working load as a share of estimated 1RM, and how timed/distance work scales, per goal.
+export const LOAD_PCT = { strength: 0.85, hypertrophy: 0.72, endurance: 0.55 } as const
+export const VOLUME_SCALE = { strength: 0.8, hypertrophy: 1, endurance: 1.25 } as const
 export const GOAL_SETS = { strength: 5, hypertrophy: 3, endurance: 2 } as const
 export const NO_GOAL_REST = { restBetweenSec: 60, restAfterRoundSec: 90 }
 export const WEEKLY_SETS = { min: 10, max: 20 }

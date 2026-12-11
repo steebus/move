@@ -57,13 +57,25 @@ export const many = ownerQuery({
 })
 
 /** Best estimated 1RM per exercise from sets since `from`, for loads in generated workouts. */
-export const oneRepMaxes = ownerQuery({
-  args: { from: v.number() },
-  handler: async (ctx, { from }) => {
-    const out: Record<string, number> = {}
-    for (const s of await ctx.db.query('sets').withIndex('by_completedAt', q => q.gte('completedAt', from)).collect()) {
-      const e = epley(s.weight ?? 0, s.reps ?? 0)
-      if (e && e > (out[s.exerciseId] ?? 0)) out[s.exerciseId] = e
+/**
+ * Per exercise, the best set of its most recent session (by estimated 1RM, else weight, time, distance) and when it was.
+ * Feeds the load suggestions in src/lib/load.ts.
+ */
+// ponytail: scans every set in one query; fine for one person, add a per-exercise "last" table if it slows.
+export const lastRecords = ownerQuery({
+  args: {},
+  handler: async ctx => {
+    const out: Record<string, { at: number; weight?: number; reps?: number; time?: number; distance?: number }> = {}
+    const session: Record<string, string> = {}
+    const score = (x: { weight?: number; reps?: number; time?: number; distance?: number }) =>
+      epley(x.weight ?? 0, x.reps ?? 0) ?? x.weight ?? x.time ?? x.distance ?? 0
+    for (const s of await ctx.db.query('sets').withIndex('by_completedAt').order('desc').collect()) {
+      const id = s.exerciseId as string
+      if (session[id] === undefined) session[id] = s.sessionId
+      if (session[id] !== s.sessionId) continue
+      const rec = Object.fromEntries(Object.entries({ weight: s.weight, reps: s.reps, time: s.seconds, distance: s.distance }).filter(([, v]) => v != null))
+      if (!out[id]) out[id] = { at: s.completedAt, ...rec }
+      else if (score(rec) > score(out[id])) out[id] = { at: out[id].at, ...rec }
     }
     return out
   },

@@ -8,7 +8,7 @@ import { Chip } from '@/components/ui/Chip'
 import { Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
-import { generate } from '@/lib/generate'
+import { generate, seeded } from '@/lib/generate'
 import { muscleSets } from '@/lib/heat'
 import { MUSCLE_LABELS, MUSCLES, type Muscle } from '@/lib/muscles'
 import { describeTarget } from '@/components/coach/SetCard'
@@ -23,11 +23,12 @@ export default function Generate() {
   const [goal, setGoal] = useState<'strength' | 'hypertrophy' | 'endurance'>('hypertrophy')
   const [areas, setAreas] = useState<string[] | 'undertrained'>('undertrained')
   const [count, setCount] = useState(5)
+  const [seed, setSeed] = useState(0) // 0 = the rules' first choice; Shuffle picks another
   // Fixed once per visit so the query arguments don't change on every render.
-  const since = useMemo(() => ({ sets: Math.min(weekStart(), Date.now() - 48 * 3_600_000), maxes: Date.now() - 84 * 86_400_000 }), [])
+  const since = useMemo(() => ({ sets: Math.min(weekStart(), Date.now() - 48 * 3_600_000) }), [])
   const exercises = useQuery(api.exercises.list)
   const sets = useQuery(api.sessions.setsSince, { from: since.sets })
-  const maxes = useQuery(api.exercises.oneRepMaxes, { from: since.maxes })
+  const last = useQuery(api.exercises.lastRecords, {})
   const injuries = useQuery(api.injuries.list, {})
   const create = useMutation(api.workouts.create)
   const [saving, setSaving] = useState(false)
@@ -35,16 +36,16 @@ export default function Generate() {
   const current = (injuries ?? []).filter(i => !i.resolvedOn)
   const sick = current.some(i => i.kind === 'sickness')
   const result = useMemo(() => {
-    if (!exercises || !sets || !maxes || !injuries) return null
+    if (!exercises || !sets || !last || !injuries) return null
     const muscles = new Map(exercises.map(e => [e._id as string, { primary: e.primaryMuscles, secondary: e.secondaryMuscles }]))
     const now = Date.now()
     return generate({
-      exercises, goal, areas, count, e1rm: maxes,
+      exercises, goal, areas, count, last, now, random: seed ? seeded(seed) : undefined,
       recent: muscleSets(sets, muscles, now - 48 * 3_600_000, now),
       week: muscleSets(sets, muscles, weekStart(), now),
       injured: injuries.filter(i => !i.resolvedOn && i.kind !== 'sickness').map(i => i.muscle),
     })
-  }, [exercises, sets, maxes, injuries, goal, areas, count])
+  }, [exercises, sets, last, injuries, goal, areas, count, seed])
   const byId = new Map((exercises ?? []).map(e => [e._id as string, e]))
   const name = `${GOALS.find(g => g[0] === goal)![1]}: ${(result?.targets ?? []).map(label).join(', ') || 'mixed'}`
 
@@ -82,7 +83,10 @@ export default function Generate() {
       </View>
 
       <View style={{ gap: theme.space.sm, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>{result ? name : 'Working it out…'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm, flexWrap: 'wrap' }}>
+          <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', flexShrink: 1 }}>{result ? name : 'Working it out…'}</Text>
+          {result && result.blocks.length > 0 && <Button kind="secondary" label="Shuffle" accessibilityLabel="Shuffle: pick different exercises" onPress={() => setSeed(s => s + 1)} />}
+        </View>
         {result?.rested.length ? <Text style={{ fontSize: 16, color: theme.color.muted }}>Resting {result.rested.map(label).join(', ')}: trained in the last 48 hours.</Text> : null}
         {result && result.blocks.length === 0 && (
           <Text style={{ fontSize: 17 }}>Nothing fits. {areas === 'undertrained' ? 'Everything has had its sets this week.' : 'Pick other areas, or add exercises for these.'}</Text>

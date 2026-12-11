@@ -17,8 +17,9 @@ export function Screen({ title, right, children, edges = ['top'] }: {
       <Paper />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: theme.space.lg, gap: theme.space.lg, width: '100%', maxWidth: maxContent, alignSelf: 'center' }}>
         {title !== undefined && (
-          <Animated.View entering={FadeInDown.springify()} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md }}>
-            <Text accessibilityRole="header" style={{ fontSize: 40, fontWeight: '700', flexShrink: 1 }}>{title}</Text>
+          <Animated.View entering={FadeInDown.springify()} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md }}>
+            {/* The title never breaks mid-word: buttons drop under it when both don't fit. */}
+            <Text accessibilityRole="header" style={{ fontSize: 40, fontWeight: '700', flexShrink: 0, maxWidth: '100%' }}>{title}</Text>
             {right}
           </Animated.View>
         )}

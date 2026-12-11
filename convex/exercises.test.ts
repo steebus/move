@@ -49,13 +49,14 @@ test('remove archives an exercise that a workout uses', async () => {
   expect((await me.query(api.exercises.get, { id }))?.archived).toBe(true)
 })
 
-test('oneRepMaxes gives each exercise its best Epley estimate since a date', async () => {
+test('lastRecords gives each exercise the best set of its most recent session, with when it was', async () => {
   const { me } = await setup()
   const e = await me.mutation(api.exercises.create, bench)
-  const s = await me.mutation(api.sessions.start, { blocks: [], startedAt: 1 })
-  const set = { sessionId: s, exerciseId: e, blockIndex: 0, round: 1, toFailure: false }
-  await me.mutation(api.sessions.logSet, { ...set, reps: 1, weight: 200, completedAt: 5, clientId: 'old' })
-  await me.mutation(api.sessions.logSet, { ...set, reps: 10, weight: 60, completedAt: 20, clientId: 'a' })
-  await me.mutation(api.sessions.logSet, { ...set, reps: 5, weight: 75, completedAt: 30, clientId: 'b' })
-  expect(await me.query(api.exercises.oneRepMaxes, { from: 10 })).toEqual({ [e]: 87.5 })
+  const old = await me.mutation(api.sessions.start, { blocks: [], startedAt: 1 })
+  const s = await me.mutation(api.sessions.start, { blocks: [], startedAt: 100 })
+  const set = { exerciseId: e, blockIndex: 0, round: 1, toFailure: false }
+  await me.mutation(api.sessions.logSet, { ...set, sessionId: old, reps: 1, weight: 200, completedAt: 5, clientId: 'old' })
+  await me.mutation(api.sessions.logSet, { ...set, sessionId: s, reps: 10, weight: 60, completedAt: 120, clientId: 'a' })
+  await me.mutation(api.sessions.logSet, { ...set, sessionId: s, reps: 5, weight: 75, completedAt: 130, clientId: 'b' })
+  expect(await me.query(api.exercises.lastRecords, {})).toEqual({ [e]: { at: 130, weight: 75, reps: 5 } })
 })

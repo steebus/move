@@ -11,20 +11,30 @@ import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
-import { BlockCard, move } from '@/components/workout/BlockCard'
+import { BlockCard } from '@/components/workout/BlockCard'
+import { move, superset } from '@/lib/blocks'
+import { type Last, suggestTargets } from '@/lib/load'
 import { goalDefaults } from '@/lib/rules'
 import { theme } from '@/theme'
 
 const GOALS: [Goal, string][] = [[null, 'None'], ['strength', 'Strength'], ['hypertrophy', 'Muscle'], ['endurance', 'Endurance']]
 
-/** Applies a goal's rests to every standard block and its rep range wherever no reps target is set yet. */
-function applyGoal(blocks: Block[], goal: Goal, tracksReps: (id: string) => boolean): Block[] {
+type Item = { key: number; block: Block; open: boolean; selected: boolean }
+let nextKey = 1
+const item = (block: Block, open = true): Item => ({ key: nextKey++, block, open, selected: false })
+const letterOf = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : `B${i + 1}`)
+
+/** A new goal resets every set block's rests, rep ranges and starting loads (from last time, per src/lib/load.ts). */
+function applyGoal(blocks: Block[], goal: Goal, exOf: (id: string) => { tracks: string[]; pattern: string } | undefined, last: Record<string, Last>): Block[] {
   const d = goalDefaults(goal)
   return blocks.map(b => b.kind !== 'standard' ? b : {
     ...b,
-    restBetweenSec: d.restBetweenSec,
+    ...(b.exercises.length > 1 ? {} : { restBetweenSec: d.restBetweenSec }),
     restAfterRoundSec: d.restAfterRoundSec,
-    exercises: b.exercises.map(e => (d.reps && !e.targets.reps && tracksReps(e.exerciseId) ? { ...e, targets: { ...e.targets, reps: d.reps } } : e)),
+    exercises: b.exercises.map(e => {
+      const ex = exOf(e.exerciseId)
+      return ex ? { ...e, targets: { ...e.targets, ...suggestTargets(ex, goal, last[e.exerciseId]) } } : e
+    }),
   })
 }
 
@@ -44,22 +54,26 @@ export default function EditWorkout() {
   const [name, setName] = useState('')
   const [notes, setNotes] = useState('')
   const [goal, setGoal] = useState<Goal>(null)
-  const [blocks, setBlocks] = useState<Block[]>([])
+  const [items, setItems] = useState<Item[]>([])
+  const blocks = items.map(i => i.block)
+  const last = useQuery(api.exercises.lastRecords, {})
   const [picking, setPicking] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const ids = useMemo(() => [...new Set(blocks.flatMap(b => b.exercises.map(e => e.exerciseId)))], [blocks])
+  const ids = useMemo(() => [...new Set(items.flatMap(i => i.block.exercises.map(e => e.exerciseId)))], [items])
   const referenced = useQuery(api.exercises.many, ids.length ? { ids } : 'skip')
   const exercises = useMemo(() => new Map([...(all ?? []), ...(referenced ?? [])].map(e => [e._id as string, e])), [all, referenced])
 
   useEffect(() => {
     if (!existing) return
-    setName(existing.name); setNotes(existing.notes); setGoal(existing.goal); setBlocks(existing.blocks)
+    setName(existing.name); setNotes(existing.notes); setGoal(existing.goal); setItems(existing.blocks.map(b => item(b, existing.blocks.length <= 2)))
   }, [existing])
 
   const newBlock = (): Block => {
     const d = goalDefaults(goal)
     return { kind: 'standard', exercises: [], rounds: 3, restBetweenSec: d.restBetweenSec, restAfterRoundSec: d.restAfterRoundSec }
   }
+  const patch = (i: number, p: Partial<Item>) => setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  const selectedCount = items.filter(i => i.selected).length
   const save = async () => {
     const w = { name: name.trim() || 'Workout', notes, goal, blocks: blocks.filter(b => b.exercises.length > 0) }
     if (id) { await update({ id: id as Id<'workouts'>, ...w }); return id as Id<'workouts'> }
@@ -75,26 +89,54 @@ export default function EditWorkout() {
           {GOALS.map(([g, label]) => (
             <Chip key={label} label={label} selected={goal === g} onPress={() => {
               setGoal(g)
-              setBlocks(applyGoal(blocks, g, eid => !!exercises.get(eid)?.tracks.includes('reps')))
+              const nb = applyGoal(blocks, g, eid => exercises.get(eid), last ?? {})
+              setItems(items.map((x, j) => ({ ...x, block: nb[j] })))
             }} />
           ))}
         </View>
         {goal && <Text style={{ color: theme.color.muted }}>{goalSummary(goal)}</Text>}
       </View>
-      {blocks.map((b, i) => (
+      {selectedCount > 0 && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm, padding: theme.space.sm, backgroundColor: theme.color.highlight, borderWidth: theme.rule, borderColor: theme.color.line }}>
+          <Text style={{ fontSize: 16, fontWeight: '700', marginHorizontal: theme.space.xs }}>{selectedCount} selected</Text>
+          <Button kind="primary" label="Superset" disabled={selectedCount < 2} onPress={() => {
+            const chosen = items.filter(i => i.selected)
+            const at = items.findIndex(i => i.selected)
+            const rest = items.filter(i => !i.selected)
+            rest.splice(at, 0, item(superset(chosen.map(i => i.block))))
+            setItems(rest)
+          }} />
+          <Button kind="secondary" label="Duplicate" onPress={() => setItems(items.flatMap(i => (i.selected ? [{ ...i, selected: false }, item(i.block, false)] : [i])))} />
+          <Button kind="secondary" label="Delete" onPress={() => setItems(items.filter(i => !i.selected))} />
+          <Button kind="ghost" label="Clear" onPress={() => setItems(items.map(i => ({ ...i, selected: false })))} />
+        </View>
+      )}
+      {items.length > 1 && (
+        <View style={{ flexDirection: 'row', gap: theme.space.sm, alignSelf: 'flex-end' }}>
+          <Button kind="ghost" label="Fold all" onPress={() => setItems(items.map(i => ({ ...i, open: false })))} />
+          <Button kind="ghost" label="Unfold all" onPress={() => setItems(items.map(i => ({ ...i, open: true })))} />
+        </View>
+      )}
+      {items.map((it, i) => (
         <BlockCard
-          key={i}
-          index={i}
-          block={b}
-          total={blocks.length}
+          key={it.key}
+          letter={letterOf(i)}
+          block={it.block}
+          open={it.open}
+          selected={it.selected}
+          first={i === 0}
+          last={i === items.length - 1}
           exercises={exercises}
-          onChange={nb => setBlocks(blocks.map((x, j) => (j === i ? nb : x)))}
-          onMove={d => setBlocks(move(blocks, i, d))}
-          onRemove={() => setBlocks(blocks.filter((_, j) => j !== i))}
+          onChange={nb => patch(i, { block: nb })}
+          onToggleOpen={() => patch(i, { open: !it.open })}
+          onToggleSelect={() => patch(i, { selected: !it.selected })}
+          onMove={d => setItems(move(items, i, d))}
+          onDuplicate={() => setItems([...items.slice(0, i + 1), item(it.block, false), ...items.slice(i + 1)])}
+          onRemove={() => setItems(items.filter((_, j) => j !== i))}
           onAddExercise={() => setPicking(i)}
         />
       ))}
-      <Button kind="secondary" size="lg" label="+ Add block" onPress={() => setBlocks([...blocks, newBlock()])} />
+      <Button kind="secondary" size="lg" label="+ Add block" onPress={() => { setItems([...items, item(newBlock())]); setPicking(items.length) }} />
       <Field label="Notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 70 }} />
       <View style={{ flexDirection: 'row', gap: theme.space.md }}>
         <Button size="lg" kind="secondary" label="Save" style={{ flex: 1 }} onPress={async () => { await save(); router.back() }} />
@@ -116,9 +158,8 @@ export default function EditWorkout() {
         onPick={eid => {
           if (picking === null) return
           const ex = all?.find(e => e._id === eid)
-          const reps = goalDefaults(goal).reps
-          const targets = reps && ex?.tracks.includes('reps') ? { reps } : {}
-          setBlocks(blocks.map((b, j) => (j === picking ? { ...b, exercises: [...b.exercises, { exerciseId: eid, targets }] } : b)))
+          const targets = ex ? suggestTargets(ex, goal, last?.[eid]) : {}
+          setItems(items.map((it, j) => (j === picking ? { ...it, block: { ...it.block, exercises: [...it.block.exercises, { exerciseId: eid, targets }] } } : it)))
         }}
       />
     </Screen>

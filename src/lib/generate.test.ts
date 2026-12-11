@@ -11,7 +11,7 @@ const lib = [
   ex('Squat', ['quadriceps'], 'compound', 'squat'),
   ex('Plank', ['abs'], 'isolation', 'core', ['time']),
 ]
-const base = { exercises: lib, goal: 'hypertrophy' as const, recent: {}, week: {}, injured: [], e1rm: {}, count: 4 }
+const base = { exercises: lib, goal: 'hypertrophy' as const, recent: {}, week: {}, injured: [], last: {}, now: 1000, count: 4 }
 const names = (r: ReturnType<typeof generate>) => r.blocks.map(b => b.exercises[0].exerciseId)
 
 describe('generate', () => {
@@ -30,13 +30,20 @@ describe('generate', () => {
     const week = { chest: 12, 'upper-back': 12, biceps: 12, triceps: 12, quadriceps: 2, abs: 12 }
     expect(names(generate({ ...base, areas: 'undertrained', week, count: 1 }))).toEqual(['Squat'])
   })
-  // Load is the middle of the goal's %1RM band, rounded down to the plate increment (5 kg for squats).
+  // Load comes from src/lib/load.ts: last time's estimated 1RM at the goal's %, down to the plate step.
   test('sets, reps, rest and load come from the goal table', () => {
-    const [b] = generate({ ...base, goal: 'strength', areas: ['quadriceps'], e1rm: { Squat: 100 } }).blocks
+    const [b] = generate({ ...base, goal: 'strength', areas: ['quadriceps'], last: { Squat: { at: 1000, weight: 100, reps: 1 } } }).blocks
     expect(b).toMatchObject({ kind: 'standard', rounds: 5, restBetweenSec: 60, restAfterRoundSec: 150 })
-    expect(b.exercises[0].targets).toEqual({ reps: { kind: 'range', min: 3, max: 6 }, weight: { kind: 'value', value: 90 } })
+    expect(b.exercises[0].targets).toEqual({ reps: { kind: 'range', min: 3, max: 6 }, weight: { kind: 'value', value: 85 } })
   })
-  test('no load target without a 1RM, and no reps target for timed work', () => {
+  test('shuffle varies the pick among equally good exercises, and never puts isolation before a compound', () => {
+    const more = [...lib, ex('Dip', ['chest'], 'compound', 'push')]
+    const seq = [0.9, 0.5, 0.1]
+    const r = generate({ ...base, exercises: more, areas: ['chest'], count: 1, random: () => seq.shift() ?? 0 })
+    expect(names(r)).toEqual(['Dip'])
+    expect(names(generate({ ...base, exercises: more, areas: ['chest'], count: 1 }))).toEqual(['Bench'])
+  })
+  test('no load target without a last time, and no reps target for timed work', () => {
     expect(generate({ ...base, areas: ['abs'] }).blocks[0].exercises[0].targets).toEqual({})
     expect(generate({ ...base, areas: ['quadriceps'] }).blocks[0].exercises[0].targets).toEqual({ reps: { kind: 'range', min: 6, max: 12 } })
   })

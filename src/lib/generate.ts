@@ -1,7 +1,8 @@
 import type { Block, Goal, Targets } from '../../convex/schema'
-import { isLowerBody, MUSCLES } from './muscles'
+import { type Last, suggestTargets } from './load'
+import { MUSCLES } from './muscles'
 import { goalDefaults } from './rules'
-import { GOAL_SETS, GOALS, INCREMENT_KG, WEEKLY_SETS } from './rules.constants'
+import { GOAL_SETS, WEEKLY_SETS } from './rules.constants'
 
 type Ex = { _id: string; name: string; primaryMuscles: string[]; secondaryMuscles: string[]; type: string; pattern: string; tracks: string[] }
 export type GenerateInput<E extends Ex> = {
@@ -11,7 +12,9 @@ export type GenerateInput<E extends Ex> = {
   recent: Record<string, number> // sets per muscle in the last 48 h
   week: Record<string, number> // sets per muscle this week
   injured: string[] // current injury areas
-  e1rm: Record<string, number> // best estimated 1RM per exercise id
+  last: Record<string, Last> // last time per exercise id (exercises.lastRecords)
+  now: number
+  random?: () => number // shuffle: varies the pick among equally good exercises
   count: number // how many exercises
 }
 
@@ -21,7 +24,7 @@ export type GenerateInput<E extends Ex> = {
  * rest and load come from the goal table. The result is an ordinary list of blocks the editor can change.
  */
 export function generate<E extends Ex>(input: GenerateInput<E>): { blocks: Block[]; targets: string[]; rested: string[] } {
-  const { exercises, goal, recent, week, injured, e1rm, count } = input
+  const { exercises, goal, recent, week, injured, last, now, count, random } = input
   const safe = exercises.filter(e => ![...e.primaryMuscles, ...e.secondaryMuscles].some(m => injured.includes(m)))
   const usable = (m: string) => safe.some(e => e.primaryMuscles.includes(m))
   const wanted = input.areas === 'undertrained'
@@ -38,8 +41,10 @@ export function generate<E extends Ex>(input: GenerateInput<E>): { blocks: Block
     added = false
     for (const m of targets) {
       if (picked.length >= count) break
+      // Jitter stays under 1, so shuffling reorders within a rank but never puts isolation before a compound.
       const next = pool.filter(e => e.primaryMuscles.includes(m) && !picked.includes(e))
-        .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))[0]
+        .map(e => ({ e, key: rank(e) + (random ? random() * 0.99 : 0) }))
+        .sort((a, b) => a.key - b.key || a.e.name.localeCompare(b.e.name))[0]?.e
       if (!next) continue
       picked.push(next); patterns.add(next.pattern); added = true
     }
@@ -47,17 +52,20 @@ export function generate<E extends Ex>(input: GenerateInput<E>): { blocks: Block
   picked.sort((a, b) => (a.type === 'compound' ? 0 : 1) - (b.type === 'compound' ? 0 : 1))
 
   const d = goalDefaults(goal)
-  const [lo, hi] = GOALS[goal].loadPct
   const blocks: Block[] = picked.map(e => {
-    const targets: Targets = {}
-    if (e.tracks.includes('reps') && d.reps) targets.reps = d.reps
-    const max = e1rm[e._id]
-    if (e.tracks.includes('weight') && max && hi > 0) {
-      const step = isLowerBody(e.pattern as never) ? INCREMENT_KG.lower : INCREMENT_KG.upper
-      const kg = Math.floor((max * (lo + hi)) / 2 / step) * step
-      if (kg > 0) targets.weight = { kind: 'value', value: kg }
-    }
+    const targets: Targets = suggestTargets(e, goal, last[e._id], now)
     return { kind: 'standard', exercises: [{ exerciseId: e._id as never, targets }], rounds: GOAL_SETS[goal], restBetweenSec: d.restBetweenSec, restAfterRoundSec: d.restAfterRoundSec }
   })
   return { blocks, targets, rested }
+}
+
+/** A small seeded random (mulberry32), so a shuffle can be repeated. */
+export function seeded(seed: number) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
 }

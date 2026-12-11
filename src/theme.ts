@@ -6,6 +6,7 @@ export const theme = {
     surface: '#E5E6C9', // no white cards: boxes are ruled on the same page
     grid: '#C6CDAC', // graph-paper rule
     shade: '#D7DAB6', // pencil shading: groups a panel, or sits behind the secondary column
+    field: '#F3F3E2', // a blank to write in: text and number inputs
     text: '#252A29', // graphite
     muted: '#5C6359', // light pencil
     line: '#252A29', // ruled box edge
