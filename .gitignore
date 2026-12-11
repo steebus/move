@@ -63,3 +63,4 @@ example
 !.impeccable/mocks/
 .impeccable/mocks/*
 !.impeccable/mocks/coach-set.png
+!.impeccable/design.json

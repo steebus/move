@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "title": "Design System: Move",
+  "extensions": {
+    "colorMeta": {
+      "pad": { "role": "neutral", "displayName": "Pad Green", "canonical": "#E5E6C9", "tonalRamp": ["#2A2B1E", "#46483A", "#646653", "#83866F", "#A3A68C", "#C4C6AB", "#E5E6C9", "#F5F5E8"] },
+      "graph-rule": { "role": "neutral", "displayName": "Graph Rule", "canonical": "#C6CDAC", "tonalRamp": ["#262A1C", "#40462F", "#5C6446", "#7A835F", "#99A27C", "#B8C09A", "#C6CDAC", "#EEF1E3"] },
+      "graphite": { "role": "primary", "displayName": "Graphite", "canonical": "#252A29", "tonalRamp": ["#1A1E1D", "#252A29", "#3C4241", "#565D5B", "#737A78", "#939997", "#B6BBB9", "#DCDFDE"] },
+      "light-pencil": { "role": "neutral", "displayName": "Light Pencil", "canonical": "#5C6359", "tonalRamp": ["#1E211D", "#333830", "#4A5047", "#5C6359", "#7A8176", "#9AA096", "#BDC2B9", "#E0E3DD"] },
+      "highlighter": { "role": "secondary", "displayName": "Highlighter Yellow", "canonical": "#E9E562", "tonalRamp": ["#3A3812", "#5C591E", "#827E2C", "#AAA53C", "#D0CB4E", "#E9E562", "#F2EF9C", "#FAF8D6"] },
+      "red-ballpoint": { "role": "tertiary", "displayName": "Red Ballpoint", "canonical": "#C8302A", "tonalRamp": ["#3A0E0C", "#5E1714", "#86211D", "#AE2B25", "#C8302A", "#DC645E", "#EB9F9B", "#F7D9D7"] },
+      "scrim": { "role": "neutral", "displayName": "Graphite Scrim", "canonical": "rgba(37,42,41,0.35)" }
+    },
+    "typographyMeta": {
+      "numeral": { "displayName": "Numeral", "purpose": "Live numbers read at arm's length: rest timer (64px), set steppers (40-96px fitted), tallies. Always tabular." },
+      "display": { "displayName": "Display", "purpose": "Screen titles (40px), current exercise in the coach (44-52px), Workout done." },
+      "headline": { "displayName": "Headline", "purpose": "Section heads, sheet titles, coach header." },
+      "title": { "displayName": "Title", "purpose": "List item names, New best lines, decision prompts." },
+      "body": { "displayName": "Body", "purpose": "Prose, targets, Up next. 17px floor during a workout." },
+      "label": { "displayName": "Label", "purpose": "Field labels, column heads, stat labels; 13px only for tabs and save status." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "springs.law", "value": "spring(damping: 20, stiffness: 240, mass: 1)", "purpose": "The one motion law: short spring with a single overshoot. Button squish, chip underline, stepper pop, best underline." },
+      { "name": "press-scale", "value": "scale 0.96 on press-in, 1 on release, both on springs.law", "purpose": "Button press feedback; the press fires immediately." },
+      { "name": "durations", "value": "fast 160ms / normal 260ms / slow 420ms", "purpose": "Timed fades only, e.g. body-map hatching fading in (slow)." },
+      { "name": "rest-sweep", "value": "linear, duration = time remaining", "purpose": "Rest ring hatching sweep; tracks the clock, not a spring." }
+    ],
+    "breakpoints": [
+      { "name": "wide", "value": "600dp", "purpose": "Unfolded: two columns, content capped at 1100px and centred." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button (marker block)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The solid black marker block: the one primary action on a view.",
+      "html": "<button class=\"ds-btn-primary\">Done set</button>",
+      "css": ".ds-btn-primary { background: #252A29; color: #E5E6C9; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-weight: 600; font-size: 17px; min-height: 48px; padding: 10px 20px; border: none; border-radius: 2px; cursor: pointer; transition: transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1); } .ds-btn-primary:active { transform: scale(0.96); } .ds-btn-primary:focus-visible { outline: 2px solid #252A29; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button (ruled box)",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A box ruled in pencil, no fill.",
+      "html": "<button class=\"ds-btn-secondary\">Skip rest</button>",
+      "css": ".ds-btn-secondary { background: transparent; color: #252A29; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-weight: 600; font-size: 17px; min-height: 48px; padding: 10px 20px; border: 1.5px solid #252A29; border-radius: 2px; cursor: pointer; transition: transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1); } .ds-btn-secondary:active { transform: scale(0.96); } .ds-btn-secondary:focus-visible { outline: 2px solid #252A29; outline-offset: 3px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Underlined graphite lettering, no box.",
+      "html": "<button class=\"ds-btn-ghost\">Edit</button>",
+      "css": ".ds-btn-ghost { background: transparent; color: #252A29; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-weight: 600; font-size: 17px; min-height: 48px; padding: 10px 8px; border: none; text-decoration: underline; cursor: pointer; } .ds-btn-ghost:active { transform: scale(0.96); } .ds-btn-ghost:focus-visible { outline: 2px solid #252A29; outline-offset: 3px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "A box ruled in red ballpoint.",
+      "html": "<button class=\"ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn-danger { background: transparent; color: #C8302A; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-weight: 600; font-size: 17px; min-height: 48px; padding: 10px 20px; border: 1.5px solid #C8302A; border-radius: 2px; cursor: pointer; } .ds-btn-danger:active { transform: scale(0.96); } .ds-btn-danger:focus-visible { outline: 2px solid #C8302A; outline-offset: 3px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A labelled box ruled on the page.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Name</span><input class=\"ds-field-input\" placeholder=\"Bench press\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; font-family: 'Atkinson Hyperlegible Next', sans-serif; } .ds-field-label { color: #5C6359; font-weight: 600; font-size: 15px; } .ds-field-input { background: transparent; color: #252A29; font: inherit; font-size: 17px; min-height: 48px; padding: 12px; border: 1.5px solid #252A29; border-radius: 2px; } .ds-field-input::placeholder { color: #5C6359; } .ds-field-input:focus-visible { outline: 2px solid #252A29; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A lettered choice: chosen is inked and underlined, the rest light pencil.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-on\">Strength</button><button class=\"ds-chip\">Circuit</button></div>",
+      "css": ".ds-chips { display: flex; gap: 4px; } .ds-chip { background: none; border: none; min-height: 44px; padding: 0 8px; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-size: 17px; font-weight: 500; color: #5C6359; cursor: pointer; background-image: linear-gradient(#252A29, #252A29); background-repeat: no-repeat; background-position: 50% 85%; background-size: 0 2.5px; transition: background-size 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); } .ds-chip-on { color: #252A29; font-weight: 700; background-size: calc(100% - 16px) 2.5px; } .ds-chip:focus-visible { outline: 2px solid #252A29; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ruled Box",
+      "kind": "card",
+      "refersTo": "ruled-box",
+      "description": "A box ruled on the graph paper: no fill, no shadow, just the pencil edge.",
+      "html": "<div class=\"ds-paper\"><div class=\"ds-box\"><strong>Heaviest weight</strong><span class=\"ds-box-num\">62.5</span></div></div>",
+      "css": ".ds-paper { padding: 16px; background-color: #E5E6C9; background-image: linear-gradient(#C6CDAC 0.75px, transparent 0.75px), linear-gradient(90deg, #C6CDAC 0.75px, transparent 0.75px); background-size: 16px 16px; font-family: 'Atkinson Hyperlegible Next', sans-serif; color: #252A29; } .ds-box { display: flex; flex-direction: column; gap: 2px; padding: 16px; border: 1.5px solid #252A29; border-radius: 2px; } .ds-box strong { font-size: 15px; font-weight: 600; } .ds-box-num { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Number Stepper",
+      "kind": "custom",
+      "description": "Big tabular numeral over a ruled minus/plus box; the pressed cell washes highlighter yellow.",
+      "html": "<div class=\"ds-stepper\"><span class=\"ds-stepper-label\">Weight</span><span class=\"ds-stepper-num\">12.5<small>kg</small></span><div class=\"ds-stepper-box\"><button>&minus;</button><button>+</button></div></div>",
+      "css": ".ds-stepper { display: flex; flex-direction: column; gap: 4px; width: 200px; font-family: 'Atkinson Hyperlegible Next', sans-serif; color: #252A29; } .ds-stepper-label { font-size: 22px; font-weight: 600; } .ds-stepper-num { font-size: 58px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.15; } .ds-stepper-num small { font-size: 22px; font-weight: 600; margin-left: 4px; } .ds-stepper-box { display: flex; border: 1.5px solid #252A29; border-radius: 2px; } .ds-stepper-box button { flex: 1; min-height: 64px; background: transparent; border: none; font: inherit; font-size: 40px; font-weight: 500; color: #252A29; cursor: pointer; } .ds-stepper-box button + button { border-left: 1.5px solid #252A29; } .ds-stepper-box button:active { background: #E9E562; } .ds-stepper-box button:focus-visible { outline: 2px solid #252A29; outline-offset: -4px; }"
+    },
+    {
+      "name": "Circuit Grid",
+      "kind": "custom",
+      "description": "Logbook table: done struck through, current bracketed and highlighted, open round dashed.",
+      "html": "<table class=\"ds-grid\"><tr><th>Exercise</th><th>1</th><th>2</th><th>3</th></tr><tr><td>Bicep curl</td><td class=\"ds-done\">10 &times; 12.5</td><td class=\"ds-now\">[10 &times; 12.5]</td><td class=\"ds-open\"></td></tr></table>",
+      "css": ".ds-grid { border-collapse: collapse; font-family: 'Atkinson Hyperlegible Next', sans-serif; color: #252A29; border: 1.5px solid #252A29; } .ds-grid th { font-size: 15px; font-weight: 600; height: 34px; padding: 0 8px; border-bottom: 1.5px solid #252A29; border-left: 1.5px solid #252A29; } .ds-grid td { font-size: 16px; height: 40px; min-width: 78px; padding: 0 8px; text-align: center; border-left: 1.5px solid #252A29; } .ds-grid td:first-child, .ds-grid th:first-child { text-align: left; border-left: none; font-weight: 500; } .ds-done { text-decoration: line-through; text-decoration-thickness: 1.8px; } .ds-now { font-weight: 700; font-size: 14px; background: #E9E562; } .ds-open { border-left-style: dashed !important; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Training Logbook",
+    "overview": "Every screen is today's page of a training log kept on an engineering pad. The ground is green-tinted graph paper with a 16dp square ruled in pale green; everything on it is drawn, not rendered: boxes are ruled in graphite at pencil weight, the primary action is a solid black marker block, the current item is swiped with yellow highlighter, and personal bests and to-failure sets are written in red ballpoint. There are no white cards, no shadows, no gradients. Depth is ink on paper.\n\nState is shown the way a person marks a logbook, not with chips or badges: a finished set is struck through with a slightly rising pencil stroke, the current set is bracketed and washed in highlighter, an open-ended round is a dashed column waiting to be filled, and muscle load is pencil hatching at three densities. Type is one family, Atkinson Hyperlegible Next, set large and heavy enough to read on a phone propped on a bench at arm's length.\n\nMotion obeys one law: a short spring with a single overshoot (springs.law in src/motion.ts: damping 20, stiffness 240, mass 1). Presses register immediately; the squish springs around them. Reduce-motion is respected.",
+    "keyCharacteristics": [
+      "Graph-paper ground on every screen and sheet (Paper), never a flat fill alone.",
+      "Five inks only: graphite, light pencil, black marker, yellow highlighter, red ballpoint.",
+      "States as marks: strike = done, bracket + wash = current, dashed column = open, hatching = load.",
+      "Near-square corners (2px); ruled 1.5px edges; no elevation.",
+      "One typeface, weights 400 to 700, normal tracking, tabular numerals for every live number.",
+      "One spring for everything that springs."
+    ],
+    "rules": [
+      { "name": "The Five Inks Rule", "body": "Nothing on the page is a color that a pencil, a marker, a highlighter or a ballpoint could not make. New hues need a new physical ink, not a new token.", "section": "colors" },
+      { "name": "The Highlighter Means Now Rule", "body": "Yellow marks the one current thing (current set, live workout, the cell under your finger). Never use it as decoration or for a category.", "section": "colors" },
+      { "name": "The Red Is Earned Rule", "body": "Red ballpoint appears only for a personal best, a set taken to failure, or a destructive action. A screen with no best and no failure has no red.", "section": "colors" },
+      { "name": "The Arm's Length Rule", "body": "Nothing heavier than 700, no negative tracking, and nothing live in the coach under 17px. Legibility beats drama.", "section": "typography" },
+      { "name": "The Tabular Numbers Rule", "body": "Every number that changes while you watch (timer, reps, weight, elapsed, tallies) uses tabular figures so it never jitters.", "section": "typography" },
+      { "name": "The Ink Not Light Rule", "body": "If something needs to stand forward, ink it heavier (fill, wash, hatch, thicker rule). Never lift it with a shadow, blur or glow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do put Paper (the graph-paper ground) behind every screen and sheet.",
+      "Do rule boxes at 1.5px graphite with 2px corners and leave them unfilled.",
+      "Do show state as marks: strike for done, bracket + highlighter wash for current, dashed for open, hatching density for load.",
+      "Do reserve the black marker block for the one primary action on a view.",
+      "Do use tabular figures for every live number, and keep coach text at 17px or larger.",
+      "Do drive every spring from springs.law in src/motion.ts, fire taps immediately, and respect reduce-motion.",
+      "Do draw ticks and strikes as SVG paths (Tick, Strike) rather than typing glyphs."
+    ],
+    "donts": [
+      "Don't use shadows, elevation, blur or gradients; ink heavier instead.",
+      "Don't add white or filled cards; boxes are ruled on the same page.",
+      "Don't use weights above 700 (the 800 file is loaded in theme.family but is not part of the system) or negative letter-spacing.",
+      "Don't use yellow for anything but the current item, or red for anything but bests, failure and danger.",
+      "Don't introduce status chips, badges or pills for state; mark the page instead.",
+      "Don't add a second typeface."
+    ]
+  }
+}
