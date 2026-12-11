@@ -39,7 +39,9 @@ export default function Home() {
   const exercises = useQuery(api.exercises.many, ids.length ? { ids } : 'skip')
   const workouts = useQuery(api.workouts.list, choosing ? {} : 'skip')
   const injuries = useQuery(api.injuries.list, {})
-  const hurt = useMemo(() => (injuries ?? []).filter(i => !i.resolvedOn), [injuries])
+  const current = useMemo(() => (injuries ?? []).filter(i => !i.resolvedOn), [injuries])
+  const hurt = useMemo(() => current.filter(i => i.kind !== 'sickness'), [current])
+  const sick = current.length - hurt.length
   const today = dayKey(new Date())
   const weekAhead = dayKey(new Date(Date.now() + 7 * 86_400_000))
   const upcoming = useQuery(api.plans.inRange, { from: today, to: weekAhead })
@@ -151,11 +153,11 @@ export default function Home() {
         {goals?.map(g => <GoalLine key={g._id} goal={g} />)}
         <Button kind={goals?.length === 0 ? 'next' : 'ghost'} label={goals?.length ? 'Edit goals' : 'Set a goal'} onPress={() => router.push('/goals')} style={{ alignSelf: 'flex-start' }} />
       </View>
-      <Row onPress={() => router.push('/injuries')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: theme.rule, borderColor: hurt.length ? theme.color.red : theme.color.line, padding: theme.space.md }}>
-        <Text style={{ fontSize: 18, fontWeight: '600', color: hurt.length ? theme.color.red : theme.color.text }}>
-          {hurt.length ? `${hurt.length} ${hurt.length === 1 ? 'injury' : 'injuries'} healing` : 'Injuries'}
+      <Row onPress={() => router.push('/injuries')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: theme.rule, borderColor: current.length ? theme.color.red : theme.color.line, padding: theme.space.md }}>
+        <Text style={{ fontSize: 18, fontWeight: '600', color: current.length ? theme.color.red : theme.color.text, flexShrink: 1 }}>
+          {current.length ? [hurt.length && `${hurt.length} ${hurt.length === 1 ? 'injury' : 'injuries'} healing`, sick && 'Off sick'].filter(Boolean).join(' · ') : 'Injuries & sickness'}
         </Text>
-        <Text style={{ fontSize: 16 }}>{hurt.length ? 'View' : 'Log one'} ›</Text>
+        <Text style={{ fontSize: 16 }}>{current.length ? 'View' : 'Log one'} ›</Text>
       </Row>
     </View>
   )

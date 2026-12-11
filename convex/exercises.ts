@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { type Block, exerciseFields } from './schema'
 import { ownerMutation, ownerQuery } from './lib/owner'
+import { epley } from '../src/lib/rules'
 
 export const list = ownerQuery({
   args: {},
@@ -53,4 +54,17 @@ export const history = ownerQuery({
 export const many = ownerQuery({
   args: { ids: v.array(v.id('exercises')) },
   handler: async (ctx, { ids }) => (await Promise.all(ids.map(id => ctx.db.get(id)))).filter(e => e !== null),
+})
+
+/** Best estimated 1RM per exercise from sets since `from`, for loads in generated workouts. */
+export const oneRepMaxes = ownerQuery({
+  args: { from: v.number() },
+  handler: async (ctx, { from }) => {
+    const out: Record<string, number> = {}
+    for (const s of await ctx.db.query('sets').withIndex('by_completedAt', q => q.gte('completedAt', from)).collect()) {
+      const e = epley(s.weight ?? 0, s.reps ?? 0)
+      if (e && e > (out[s.exerciseId] ?? 0)) out[s.exerciseId] = e
+    }
+    return out
+  },
 })

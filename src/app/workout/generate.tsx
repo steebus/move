@@ -1,0 +1,109 @@
+import { useMutation, useQuery } from 'convex/react'
+import { router } from 'expo-router'
+import { useMemo, useState } from 'react'
+import { View } from 'react-native'
+import { api } from '../../../convex/_generated/api'
+import { Button } from '@/components/ui/Button'
+import { Chip } from '@/components/ui/Chip'
+import { Label } from '@/components/ui/Field'
+import { Screen } from '@/components/ui/Screen'
+import { Text } from '@/components/ui/Text'
+import { generate } from '@/lib/generate'
+import { muscleSets } from '@/lib/heat'
+import { MUSCLE_LABELS, MUSCLES, type Muscle } from '@/lib/muscles'
+import { describeTarget } from '@/components/coach/SetCard'
+import { weekStart } from '@/lib/week'
+import { theme } from '@/theme'
+
+const GOALS = [['strength', 'Strength'], ['hypertrophy', 'Muscle'], ['endurance', 'Endurance']] as const
+const label = (m: string) => MUSCLE_LABELS[m as Muscle] ?? m
+
+/** Pick a goal and where to train (or "whatever's behind this week"); the rules build an ordinary, editable workout. */
+export default function Generate() {
+  const [goal, setGoal] = useState<'strength' | 'hypertrophy' | 'endurance'>('hypertrophy')
+  const [areas, setAreas] = useState<string[] | 'undertrained'>('undertrained')
+  const [count, setCount] = useState(5)
+  // Fixed once per visit so the query arguments don't change on every render.
+  const since = useMemo(() => ({ sets: Math.min(weekStart(), Date.now() - 48 * 3_600_000), maxes: Date.now() - 84 * 86_400_000 }), [])
+  const exercises = useQuery(api.exercises.list)
+  const sets = useQuery(api.sessions.setsSince, { from: since.sets })
+  const maxes = useQuery(api.exercises.oneRepMaxes, { from: since.maxes })
+  const injuries = useQuery(api.injuries.list, {})
+  const create = useMutation(api.workouts.create)
+  const [saving, setSaving] = useState(false)
+
+  const current = (injuries ?? []).filter(i => !i.resolvedOn)
+  const sick = current.some(i => i.kind === 'sickness')
+  const result = useMemo(() => {
+    if (!exercises || !sets || !maxes || !injuries) return null
+    const muscles = new Map(exercises.map(e => [e._id as string, { primary: e.primaryMuscles, secondary: e.secondaryMuscles }]))
+    const now = Date.now()
+    return generate({
+      exercises, goal, areas, count, e1rm: maxes,
+      recent: muscleSets(sets, muscles, now - 48 * 3_600_000, now),
+      week: muscleSets(sets, muscles, weekStart(), now),
+      injured: injuries.filter(i => !i.resolvedOn && i.kind !== 'sickness').map(i => i.muscle),
+    })
+  }, [exercises, sets, maxes, injuries, goal, areas, count])
+  const byId = new Map((exercises ?? []).map(e => [e._id as string, e]))
+  const name = `${GOALS.find(g => g[0] === goal)![1]}: ${(result?.targets ?? []).map(label).join(', ') || 'mixed'}`
+
+  const save = async (start: boolean) => {
+    if (!result?.blocks.length) return
+    setSaving(true)
+    const id = await create({ name, notes: 'Generated from the rules. Edit freely.', goal, blocks: result.blocks })
+    setSaving(false)
+    if (start) router.replace({ pathname: '/session/coach', params: { workoutId: id } })
+    else router.replace({ pathname: '/workout/edit', params: { id } })
+  }
+  const toggle = (m: string) => setAreas(a => (a === 'undertrained' ? [m] : a.includes(m) ? a.filter(x => x !== m) : [...a, m]))
+
+  return (
+    <Screen title="Generate a workout" edges={['bottom']}>
+      {sick && <Text style={{ fontSize: 17, color: theme.color.red }}>You're logged as sick. A rest day might do more good.</Text>}
+      <View style={{ gap: theme.space.sm }}>
+        <Label>Goal</Label>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {GOALS.map(([g, l]) => <Chip key={g} label={l} selected={goal === g} onPress={() => setGoal(g)} />)}
+        </View>
+      </View>
+      <View style={{ gap: theme.space.sm }}>
+        <Label>Train</Label>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <Chip label="Whatever's behind this week" selected={areas === 'undertrained'} onPress={() => setAreas('undertrained')} />
+          {MUSCLES.map(m => <Chip key={m} label={MUSCLE_LABELS[m]} selected={areas !== 'undertrained' && areas.includes(m)} onPress={() => toggle(m)} />)}
+        </View>
+      </View>
+      <View style={{ gap: theme.space.sm }}>
+        <Label>Exercises</Label>
+        <View style={{ flexDirection: 'row' }}>
+          {[3, 4, 5, 6].map(n => <Chip key={n} label={String(n)} selected={count === n} onPress={() => setCount(n)} />)}
+        </View>
+      </View>
+
+      <View style={{ gap: theme.space.sm, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line }}>
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>{result ? name : 'Working it out…'}</Text>
+        {result?.rested.length ? <Text style={{ fontSize: 16, color: theme.color.muted }}>Resting {result.rested.map(label).join(', ')}: trained in the last 48 hours.</Text> : null}
+        {result && result.blocks.length === 0 && (
+          <Text style={{ fontSize: 17 }}>Nothing fits. {areas === 'undertrained' ? 'Everything has had its sets this week.' : 'Pick other areas, or add exercises for these.'}</Text>
+        )}
+        {result?.blocks.map((b, i) => {
+          const be = b.exercises[0]
+          return (
+            <View key={i} style={{ flexDirection: 'row', gap: theme.space.sm, alignItems: 'baseline', borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingVertical: theme.space.xs }}>
+              <Text style={{ fontSize: 18, fontWeight: '700', width: 24 }}>{i + 1}</Text>
+              <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{byId.get(be.exerciseId)?.name}</Text>
+              <Text style={{ fontSize: 16, fontVariant: ['tabular-nums'] }}>{b.rounds} × {describeTarget(be.targets.reps) || describeTarget(be.targets.time, ' s') || 'as you go'}{be.targets.weight ? ` @ ${describeTarget(be.targets.weight, ' kg')}` : ''}</Text>
+            </View>
+          )
+        })}
+        {result && result.blocks.length > 0 && (
+          <View style={{ gap: theme.space.sm, marginTop: theme.space.sm }}>
+            <Button size="lg" label="Save & start" disabled={saving} onPress={() => void save(true)} />
+            <Button kind="secondary" label="Save and edit first" disabled={saving} onPress={() => void save(false)} />
+          </View>
+        )}
+      </View>
+    </Screen>
+  )
+}

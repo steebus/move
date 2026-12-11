@@ -58,7 +58,8 @@ export const exerciseFields = {
 }
 
 export const injuryFields = {
-  muscle: v.string(), // a body-map area: a muscle or a joint (src/lib/muscles.ts AREAS)
+  kind: v.optional(v.union(v.literal('injury'), v.literal('sickness'))), // missing = injury (rows from before sickness)
+  muscle: v.string(), // a body-map area: a muscle or a joint (src/lib/muscles.ts AREAS); '' for a sickness
   side: v.union(v.literal('left'), v.literal('right'), v.literal('both')),
   severity: v.number(), // 1 niggle, 2 limits training, 3 can't train it
   startedOn: v.string(), // YYYY-MM-DD

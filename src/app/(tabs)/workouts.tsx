@@ -17,7 +17,7 @@ const describe = (b: Block) =>
 export default function WorkoutsScreen() {
   const workouts = useQuery(api.workouts.list)
   return (
-    <Screen title="Workouts" right={<Button label="New" onPress={() => router.push('/workout/edit')} />}>
+    <Screen title="Workouts" right={<View style={{ flexDirection: 'row', gap: theme.space.sm }}><Button kind="next" label="Generate" onPress={() => router.push('/workout/generate')} /><Button label="New" onPress={() => router.push('/workout/edit')} /></View>}>
       {workouts?.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts yet. Build one from blocks: straight sets, supersets, circuits or Tabata.</Text>}
       <Columns>
         {(workouts ?? []).map((w, i) => (

@@ -24,3 +24,14 @@ test('an unknown muscle is refused', async () => {
   const { me } = await setup()
   await expect(me.mutation(api.injuries.create, { ...tweak, muscle: 'spleen' })).rejects.toThrow()
 })
+
+test('a sickness needs no body area', async () => {
+  const { me } = await setup()
+  await me.mutation(api.injuries.create, { kind: 'sickness', muscle: '', side: 'both', severity: 2, startedOn: '2026-12-09', note: 'Flu' })
+  expect((await me.query(api.injuries.list, {}))[0]).toMatchObject({ kind: 'sickness', note: 'Flu' })
+})
+
+test('an injury still needs a body area', async () => {
+  const { me } = await setup()
+  await expect(me.mutation(api.injuries.create, { ...tweak, kind: 'injury', muscle: '' })).rejects.toThrow()
+})

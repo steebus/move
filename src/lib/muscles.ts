@@ -24,3 +24,4 @@ export const AREA_LABELS: Record<Area, string> = { ...MUSCLE_LABELS, knees: 'Kne
 export const isLowerBody = (p: Pattern) => p === 'squat' || p === 'hinge'
 
 export const SEVERITY = ['', 'Niggle', 'Limits training', "Can't train it"]
+export const SICK_SEVERITY = ['', 'Mild', 'Training light', 'Resting']

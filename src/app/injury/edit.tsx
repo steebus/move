@@ -11,7 +11,7 @@ import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
 import { dayKey } from '@/lib/calendar'
-import { AREA_LABELS, AREAS, type Area, SEVERITY } from '@/lib/muscles'
+import { AREA_LABELS, AREAS, type Area, SEVERITY, SICK_SEVERITY } from '@/lib/muscles'
 import { theme } from '@/theme'
 
 const SIDES = [['left', 'Left'], ['right', 'Right'], ['both', 'Both / middle']] as const
@@ -23,24 +23,29 @@ export default function EditInjury() {
   const create = useMutation(api.injuries.create)
   const update = useMutation(api.injuries.update)
   const remove = useMutation(api.injuries.remove)
-  const [f, setF] = useState({ muscle: '' as Area | '', side: 'both' as 'left' | 'right' | 'both', severity: 1, startedOn: dayKey(new Date()), resolvedOn: undefined as string | undefined, note: '' })
+  const [f, setF] = useState({ kind: 'injury' as 'injury' | 'sickness', muscle: '' as Area | '', side: 'both' as 'left' | 'right' | 'both', severity: 1, startedOn: dayKey(new Date()), resolvedOn: undefined as string | undefined, note: '' })
   const [confirmDelete, setConfirmDelete] = useState(false)
   useEffect(() => {
-    if (existing) { const { _id, _creationTime, ...rest } = existing; setF(rest as typeof f) }
+    if (existing) { const { _id, _creationTime, ...rest } = existing; setF({ kind: 'injury', ...rest } as typeof f) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing?._id])
 
-  const valid = !!f.muscle && /^\d{4}-\d{2}-\d{2}$/.test(f.startedOn)
+  const sick = f.kind === 'sickness'
+  const valid = (sick || !!f.muscle) && /^\d{4}-\d{2}-\d{2}$/.test(f.startedOn)
   const save = async () => {
-    const fields = { ...f, muscle: f.muscle as string, note: f.note.trim() }
+    const fields = { ...f, muscle: sick ? '' : f.muscle as string, side: sick ? 'both' as const : f.side, note: f.note.trim() }
     if (id) await update({ id: id as Id<'injuries'>, ...fields })
     else await create(fields)
     router.back()
   }
 
   return (
-    <Screen title={id ? 'Injury' : 'Log an injury'} edges={['bottom']}>
-      <View style={{ gap: theme.space.sm }}>
+    <Screen title={id ? (sick ? 'Sickness' : 'Injury') : 'Log an injury or sickness'} edges={['bottom']}>
+      <View style={{ flexDirection: 'row' }}>
+        <Chip label="Injury" selected={!sick} onPress={() => setF({ ...f, kind: 'injury' })} />
+        <Chip label="Sickness" selected={sick} onPress={() => setF({ ...f, kind: 'sickness' })} />
+      </View>
+      {!sick && <><View style={{ gap: theme.space.sm }}>
         <Label>Where</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {AREAS.map(a => <Chip key={a} label={AREA_LABELS[a]} selected={f.muscle === a} onPress={() => setF({ ...f, muscle: a })} />)}
@@ -51,21 +56,21 @@ export default function EditInjury() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {SIDES.map(([s, l]) => <Chip key={s} label={l} selected={f.side === s} onPress={() => setF({ ...f, side: s })} />)}
         </View>
-      </View>
+      </View></>}
       <View style={{ gap: theme.space.sm }}>
         <Label>How bad</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {[1, 2, 3].map(n => <Chip key={n} label={SEVERITY[n]} selected={f.severity === n} onPress={() => setF({ ...f, severity: n })} />)}
+          {[1, 2, 3].map(n => <Chip key={n} label={(sick ? SICK_SEVERITY : SEVERITY)[n]} selected={f.severity === n} onPress={() => setF({ ...f, severity: n })} />)}
         </View>
       </View>
-      {f.muscle ? <BodyMap mode="show" primary={[]} secondary={[]} injured={[{ muscle: f.muscle, side: f.side }]} scale={0.7} /> : null}
+      {!sick && f.muscle ? <BodyMap mode="show" primary={[]} secondary={[]} injured={[{ muscle: f.muscle, side: f.side }]} scale={0.7} /> : null}
       <Field label="Started (YYYY-MM-DD)" value={f.startedOn} onChangeText={startedOn => setF({ ...f, startedOn })} />
-      <Field label="Notes" value={f.note} onChangeText={note => setF({ ...f, note })} multiline style={{ minHeight: 70 }} placeholder="What happened, what makes it worse" />
+      <Field label="Notes" value={f.note} onChangeText={note => setF({ ...f, note })} multiline style={{ minHeight: 70 }} placeholder={sick ? 'Cold, flu, stomach bug…' : 'What happened, what makes it worse'} />
       {id && (
-        <Button kind="secondary" label={f.resolvedOn ? `Healed ${f.resolvedOn} · reopen` : 'Mark as healed today'}
+        <Button kind="secondary" label={f.resolvedOn ? `${sick ? 'Better' : 'Healed'} ${f.resolvedOn} · reopen` : sick ? 'Mark as better today' : 'Mark as healed today'}
           onPress={() => setF({ ...f, resolvedOn: f.resolvedOn ? undefined : dayKey(new Date()) })} />
       )}
-      {!valid && <Text style={{ fontSize: 15, color: theme.color.muted }}>Pick where it hurts to save.</Text>}
+      {!valid && <Text style={{ fontSize: 15, color: theme.color.muted }}>Pick where it hurts, or switch to Sickness, to save.</Text>}
       <Button size="lg" label="Save" disabled={!valid} onPress={() => void save()} />
       {id && (
         <Button kind={confirmDelete ? 'danger' : 'ghost'} label={confirmDelete ? 'Tap again to delete' : 'Delete'} onPress={async () => {
