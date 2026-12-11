@@ -6,22 +6,39 @@ import { Pressable, View } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
-import { Tick } from '@/components/ui/Hatch'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
-import { GRADES, summary } from '@/lib/climb'
+import { COLOURS, isHard, summary } from '@/lib/climb'
 import { clock } from '@/lib/run'
 import { haptic } from '@/platform'
 import { theme } from '@/theme'
 
-/** Logged at the wall: tap a grade to add a problem, count your goes, tick it when you top out. */
+const Swatch = ({ hex, size = 18 }: { hex: string; size?: number }) => (
+  <View style={{ width: size, height: size, backgroundColor: hex, borderWidth: 1.5, borderColor: theme.color.line }} />
+)
+
+/** A big tally button: what it adds, and how many so far this session. */
+function Tally({ label, count, onPress, hex, strong }: { label: string; count: number; onPress: () => void; hex?: string; strong?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${count} so far`} onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm, paddingHorizontal: theme.space.md, borderWidth: theme.rule, borderColor: theme.color.line, backgroundColor: pressed ? theme.color.highlight : strong ? theme.color.shade : 'transparent' })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, flexShrink: 1 }}>
+        {hex && <Swatch hex={hex} />}
+        <Text style={{ fontSize: 19, fontWeight: '700', flexShrink: 1 }}>{label}</Text>
+      </View>
+      <Text style={{ fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{count}</Text>
+    </Pressable>
+  )
+}
+
+/** Logged at the wall, in session order: warm-up tops, then first and repeat tops on green and up, then circuit laps. */
 export default function ClimbSession() {
   useKeepAwake()
   const active = useQuery(api.climbs.active, {})
   const start = useMutation(api.climbs.start)
-  const add = useMutation(api.climbs.addProblem)
-  const set = useMutation(api.climbs.setProblem)
-  const remove = useMutation(api.climbs.removeProblem)
+  const addTop = useMutation(api.climbs.addTop)
+  const undo = useMutation(api.climbs.undoTop)
+  const lap = useMutation(api.climbs.addLap)
   const finish = useMutation(api.climbs.finish)
   const [place, setPlace] = useState('')
   const [now, setNow] = useState(Date.now)
@@ -31,18 +48,23 @@ export default function ClimbSession() {
   if (active === null) {
     return (
       <Screen title="Climbing" edges={['bottom']}>
-        <Field label="Where (optional)" value={place} onChangeText={setPlace} placeholder="Gym or crag" />
+        <Field label="Where (optional)" value={place} onChangeText={setPlace} placeholder="Gym" />
         <Button size="xl" label="Start climbing" onPress={() => void start({ startedAt: Date.now(), place: place.trim() || undefined })} />
       </Screen>
     )
   }
 
-  const s = summary(active.problems)
   const id = active._id
+  const s = summary(active.problems, active.laps)
+  const count = (colour: string, first?: boolean) => active.problems.filter(p => p.grade === colour && (first === undefined || !!p.first === first)).length
+  const top = (colour: string, first?: boolean) => { haptic(first ? 'success' : 'light'); void addTop({ id, colour, first }) }
+  const last = active.problems.at(-1)
+  const lastLabel = last && `${COLOURS.find(c => c.key === last.grade)?.label ?? last.grade}${isHard(last.grade) ? (last.first ? ' first top' : ' repeat') : ''}`
+
   return (
     <Screen title={active.place ? `Climbing · ${active.place}` : 'Climbing'} edges={['bottom']}>
       <View style={{ flexDirection: 'row', borderWidth: theme.rule, borderColor: theme.color.line }}>
-        {[[clock((now - active.startedAt) / 1000), 'time'], [s.sends, 'sends'], [s.attempts, 'goes'], [s.top ?? '–', 'top']].map(([v, l], i) => (
+        {[[clock((now - active.startedAt) / 1000), 'time'], [s.tops, 'tops'], [s.firsts, 'first tops'], [s.laps, 'laps']].map(([v, l], i) => (
           <View key={l} style={{ flex: 1, padding: theme.space.sm, borderLeftWidth: i ? theme.rule : 0, borderColor: theme.color.line }}>
             <Text style={{ fontSize: 26, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{v}</Text>
             <Text style={{ fontSize: 14 }}>{l}</Text>
@@ -50,37 +72,26 @@ export default function ClimbSession() {
         ))}
       </View>
 
-      <View style={{ gap: theme.space.sm }}>
-        <Text style={{ fontSize: 17, fontWeight: '600' }}>Add a problem</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.xs }}>
-          {GRADES.map(g => (
-            <Pressable key={g} accessibilityRole="button" accessibilityLabel={`Add a ${g} problem`} onPress={() => { haptic('light'); void add({ id, grade: g }) }}
-              style={({ pressed }) => ({ minWidth: 64, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderWidth: theme.rule, borderColor: theme.color.line, backgroundColor: pressed ? theme.color.highlight : 'transparent' })}>
-              <Text style={{ fontSize: 20, fontWeight: '700' }}>{g}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Warm-up</Text>
+      <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
+        {COLOURS.filter(c => !isHard(c.key)).map(c => <Tally key={c.key} label={c.label} hex={c.hex} count={count(c.key)} onPress={() => top(c.key)} />)}
       </View>
 
-      <View>
-        {active.problems.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Tap the grade of the problem you're trying.</Text>}
-        {active.problems.map((p, i) => ({ p, i })).reverse().map(({ p, i }) => (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, minHeight: 72, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, backgroundColor: i === active.problems.length - 1 && !p.sent ? theme.color.highlight : 'transparent', paddingHorizontal: theme.space.xs }}>
-            <Text style={{ fontSize: 26, fontWeight: '700', width: 52 }}>{p.grade}</Text>
-            <Button kind="secondary" label="−" accessibilityLabel="One fewer go" disabled={p.attempts <= 1} onPress={() => void set({ id, index: i, attempts: p.attempts - 1, sent: p.sent })} />
-            <Text accessibilityLabel={`${p.attempts} ${p.attempts === 1 ? 'go' : 'goes'}`} style={{ fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'], minWidth: 36, textAlign: 'center' }}>{p.attempts}</Text>
-            <Button kind="secondary" label="+" accessibilityLabel="Another go" onPress={() => void set({ id, index: i, attempts: p.attempts + 1, sent: p.sent })} />
-            <View style={{ flex: 1 }} />
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: p.sent }} accessibilityLabel={`${p.grade} sent`}
-              onPress={() => { if (!p.sent) haptic('success'); void set({ id, index: i, attempts: p.attempts, sent: !p.sent }) }}
-              style={{ minWidth: 80, minHeight: 56, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderWidth: theme.rule, borderColor: theme.color.line, backgroundColor: p.sent ? theme.color.text : 'transparent' }}>
-              {p.sent && <Tick size={18} color={theme.color.accentText} />}
-              <Text style={{ fontSize: 18, fontWeight: '700', color: p.sent ? theme.color.accentText : theme.color.text }}>{p.sent ? (p.attempts === 1 ? 'Flash' : 'Sent') : 'Sent?'}</Text>
-            </Pressable>
-            <Button kind="ghost" label="✕" accessibilityLabel={`Remove ${p.grade}`} onPress={() => void remove({ id, index: i })} />
-          </View>
-        ))}
+      <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Boulders</Text>
+      {COLOURS.filter(c => isHard(c.key)).map(c => (
+        <View key={c.key} style={{ flexDirection: 'row', gap: theme.space.sm }}>
+          <Tally label={`${c.label} first top`} hex={c.hex} strong count={count(c.key, true)} onPress={() => top(c.key, true)} />
+          <Tally label="Repeat" count={count(c.key, false)} onPress={() => top(c.key, false)} />
+        </View>
+      ))}
+
+      <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Circuit wall</Text>
+      <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
+        <Tally label="+ Lap" count={active.laps} onPress={() => { haptic('light'); void lap({ id, delta: 1 }) }} />
+        <Button kind="secondary" label="− Lap" disabled={!active.laps} onPress={() => void lap({ id, delta: -1 })} />
       </View>
+
+      {last && <Button kind="ghost" label={`Undo last top (${lastLabel})`} onPress={() => void undo({ id })} />}
       <Button size="lg" label="Finish session" onPress={async () => { await finish({ id, endedAt: Date.now() }); router.replace('/climbs') }} />
     </Screen>
   )

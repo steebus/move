@@ -1,24 +1,22 @@
 import { ConvexError, v } from 'convex/values'
-import type { Id } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { GRADES } from '../src/lib/climb'
+import { COLOURS, isHard } from '../src/lib/climb'
 import { ownerMutation, ownerQuery } from './lib/owner'
+import type { Block } from './schema'
 
-// A climbing session is a session of type 'climb' holding its problems, logged live at the wall.
+// A climbing session is a session of type 'climb' holding its tops and circuit laps, logged live at the wall.
 async function climbOf(ctx: MutationCtx, id: Id<'sessions'>) {
   const s = await ctx.db.get(id)
   if (s?.type !== 'climb' || !s.climb) throw new ConvexError('not a climbing session')
   return s.climb
 }
-const checkGrade = (g: string) => {
-  if (!(GRADES as readonly string[]).includes(g)) throw new ConvexError(`unknown grade: ${g}`)
-}
-const shape = (s: { _id: Id<'sessions'>; startedAt: number; endedAt?: number; climb?: { place?: string; problems: { grade: string; attempts: number; sent: boolean }[] } }) =>
-  ({ _id: s._id, startedAt: s.startedAt, endedAt: s.endedAt, place: s.climb?.place, problems: s.climb?.problems ?? [] })
+const shape = (s: Doc<'sessions'>) =>
+  ({ _id: s._id, startedAt: s.startedAt, endedAt: s.endedAt, place: s.climb?.place, laps: s.climb?.laps ?? 0, problems: s.climb?.problems ?? [] })
 
 export const start = ownerMutation({
   args: { startedAt: v.number(), place: v.optional(v.string()) },
-  handler: (ctx, { startedAt, place }) => ctx.db.insert('sessions', { type: 'climb', blocks: [], startedAt, climb: { place, problems: [] } }),
+  handler: (ctx, { startedAt, place }) => ctx.db.insert('sessions', { type: 'climb', blocks: [], startedAt, climb: { place, problems: [], laps: 0 } }),
 })
 
 /** The climbing session still open, if any. */
@@ -38,29 +36,28 @@ export const list = ownerQuery({
       .filter(q => q.and(q.eq(q.field('type'), 'climb'), q.neq(q.field('endedAt'), undefined))).collect()).map(shape),
 })
 
-export const addProblem = ownerMutation({
-  args: { id: v.id('sessions'), grade: v.string() },
-  handler: async (ctx, { id, grade }) => {
-    checkGrade(grade)
+export const addTop = ownerMutation({
+  args: { id: v.id('sessions'), colour: v.string(), first: v.optional(v.boolean()) },
+  handler: async (ctx, { id, colour, first }) => {
+    if (!COLOURS.some(c => c.key === colour)) throw new ConvexError(`unknown colour: ${colour}`)
     const c = await climbOf(ctx, id)
-    await ctx.db.patch(id, { climb: { ...c, problems: [...c.problems, { grade, attempts: 1, sent: false }] } })
+    await ctx.db.patch(id, { climb: { ...c, problems: [...c.problems, { grade: colour, first: !!first && isHard(colour) }] } })
   },
 })
 
-export const setProblem = ownerMutation({
-  args: { id: v.id('sessions'), index: v.number(), attempts: v.number(), sent: v.boolean() },
-  handler: async (ctx, { id, index, attempts, sent }) => {
+export const undoTop = ownerMutation({
+  args: { id: v.id('sessions') },
+  handler: async (ctx, { id }) => {
     const c = await climbOf(ctx, id)
-    if (!c.problems[index]) throw new ConvexError('no such problem')
-    await ctx.db.patch(id, { climb: { ...c, problems: c.problems.map((p, i) => (i === index ? { ...p, attempts: Math.max(1, attempts), sent } : p)) } })
+    await ctx.db.patch(id, { climb: { ...c, problems: c.problems.slice(0, -1) } })
   },
 })
 
-export const removeProblem = ownerMutation({
-  args: { id: v.id('sessions'), index: v.number() },
-  handler: async (ctx, { id, index }) => {
+export const addLap = ownerMutation({
+  args: { id: v.id('sessions'), delta: v.number() },
+  handler: async (ctx, { id, delta }) => {
     const c = await climbOf(ctx, id)
-    await ctx.db.patch(id, { climb: { ...c, problems: c.problems.filter((_, i) => i !== index) } })
+    await ctx.db.patch(id, { climb: { ...c, laps: Math.max(0, (c.laps ?? 0) + delta) } })
   },
 })
 
@@ -72,4 +69,30 @@ export const finish = ownerMutation({
 export const remove = ownerMutation({
   args: { id: v.id('sessions') },
   handler: async (ctx, { id }) => { await climbOf(ctx, id); await ctx.db.delete(id) },
+})
+
+// Standard climbing training, run by the ordinary coach (timed blocks give Tabata timing and beeps).
+const forearms = { primaryMuscles: ['forearm'], secondaryMuscles: ['biceps', 'upper-back'], type: 'compound' as const, pattern: 'pull' as const, notes: '' }
+const TRAINING = {
+  circuitTabata: { name: 'Circuit wall Tabata', ex: { ...forearms, name: 'Circuit wall', equipment: 'Climbing wall', tracks: ['time' as const] }, block: { kind: 'timed', rounds: 8, workSec: 20, restSec: 10 } },
+  easyTabata: { name: 'Easy climbs Tabata', ex: { ...forearms, name: 'Easy climbs', equipment: 'Climbing wall', tracks: ['time' as const] }, block: { kind: 'timed', rounds: 8, workSec: 20, restSec: 10 } },
+  repeaters: { name: 'Hangboard repeaters', ex: { ...forearms, name: 'Hangboard repeaters', equipment: 'Hangboard', tracks: ['time' as const, 'weight' as const] }, block: { kind: 'timed', rounds: 6, workSec: 7, restSec: 3 } },
+  maxHangs: { name: 'Max hangs', ex: { ...forearms, name: 'Max hangs', equipment: 'Hangboard', tracks: ['time' as const, 'weight' as const] }, block: { kind: 'standard', rounds: 5, restBetweenSec: 0, restAfterRoundSec: 180 }, targets: { time: { kind: 'value' as const, value: 10 } } },
+  campus: { name: 'Campus ladders', ex: { ...forearms, primaryMuscles: ['forearm', 'upper-back'], name: 'Campus ladders', equipment: 'Campus board', tracks: ['reps' as const] }, block: { kind: 'standard', rounds: 5, restBetweenSec: 0, restAfterRoundSec: 180 }, targets: { reps: { kind: 'range' as const, min: 3, max: 6 } } },
+}
+export type TrainingKind = keyof typeof TRAINING
+
+/** Finds or makes the workout (and its exercise) for one kind of climbing training. */
+export const trainingWorkout = ownerMutation({
+  args: { kind: v.union(...Object.keys(TRAINING).map(k => v.literal(k as TrainingKind))) },
+  handler: async (ctx, { kind }) => {
+    const t = TRAINING[kind]
+    const existing = (await ctx.db.query('workouts').collect()).find(w => w.name === t.name)
+    if (existing) return existing._id
+    const ex = (await ctx.db.query('exercises').withIndex('by_name', q => q.eq('name', t.ex.name)).first())?._id
+      ?? await ctx.db.insert('exercises', { ...t.ex, archived: false })
+    const targets = 'targets' in t ? t.targets : {}
+    const block = { ...t.block, exercises: [{ exerciseId: ex, targets }] } as Block
+    return ctx.db.insert('workouts', { name: t.name, notes: 'Climbing training.', goal: null, blocks: [block] })
+  },
 })

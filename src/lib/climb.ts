@@ -1,30 +1,42 @@
-// Bouldering on the V-scale. A problem is a grade, how many goes, and whether you topped it. One go and a top = flash.
+// Bouldering on the gym's colour circuits. Only tops are logged. On green and up a top is either a first top
+// (a boulder you hadn't topped before) or a repeat; blue and purple are warm-up and just count.
 
-export const GRADES = ['VB', 'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10', 'V11', 'V12'] as const
-export type Problem = { grade: string; attempts: number; sent: boolean }
+export const COLOURS = [
+  { key: 'blue', label: 'Blue', hex: '#2F6FB5' },
+  { key: 'purple', label: 'Purple', hex: '#7A4FA0' },
+  { key: 'green', label: 'Green', hex: '#3D8B4E' },
+  { key: 'orange', label: 'Orange', hex: '#E07A27' },
+  { key: 'red', label: 'Red', hex: '#C8302A' },
+] as const
+export type Colour = (typeof COLOURS)[number]['key']
+// Stored as `grade` so climbs logged before colours (V-grades) still load; those are ignored here.
+export type Top = { grade: string; first?: boolean }
 
-const rank = (g: string) => GRADES.indexOf(g as (typeof GRADES)[number])
+const rank = (c: string) => COLOURS.findIndex(x => x.key === c)
+export const isHard = (c: string) => rank(c) >= 2
+export const colourOf = (c: string) => COLOURS.find(x => x.key === c)
 
-export function summary(problems: Problem[]) {
-  const sent = problems.filter(p => p.sent)
+export function summary(tops: Top[], laps = 0) {
+  const known = tops.filter(t => rank(t.grade) >= 0)
+  const hard = known.filter(t => isHard(t.grade))
+  const hardest = (list: Top[]) => [...list].sort((a, b) => rank(b.grade) - rank(a.grade))[0]?.grade as Colour | undefined
   return {
-    problems: problems.length,
-    sends: sent.length,
-    attempts: problems.reduce((a, p) => a + p.attempts, 0),
-    flashes: sent.filter(p => p.attempts === 1).length,
-    top: sent.sort((a, b) => rank(b.grade) - rank(a.grade))[0]?.grade,
+    tops: known.length,
+    warmups: known.length - hard.length,
+    firsts: hard.filter(t => t.first).length,
+    repeats: hard.filter(t => !t.first).length,
+    hardestFirst: hardest(hard.filter(t => t.first)),
+    hardest: hardest(known),
+    laps,
   }
 }
 
-/** Sends per grade across sessions, hardest grade first: the shape of what you can climb. */
-export function pyramid(sessions: Problem[][]) {
-  const by = new Map<string, { grade: string; sends: number; flashes: number }>()
-  for (const p of sessions.flat()) {
-    if (!p.sent) continue
-    const row = by.get(p.grade) ?? { grade: p.grade, sends: 0, flashes: 0 }
-    row.sends++
-    if (p.attempts === 1) row.flashes++
-    by.set(p.grade, row)
-  }
-  return [...by.values()].sort((a, b) => rank(b.grade) - rank(a.grade))
+/** First and repeat tops per colour across sessions, green and up, hardest first. */
+export function pyramid(sessions: Top[][]) {
+  return COLOURS.filter(c => isHard(c.key)).reverse()
+    .map(c => {
+      const tops = sessions.flat().filter(t => t.grade === c.key)
+      return { colour: c.key as Colour, first: tops.filter(t => t.first).length, repeat: tops.filter(t => !t.first).length }
+    })
+    .filter(r => r.first + r.repeat > 0)
 }

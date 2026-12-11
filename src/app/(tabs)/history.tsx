@@ -25,7 +25,7 @@ export default function HistoryScreen() {
                 <Text style={{ fontSize: 20 }}>{FEELING[s.feeling ?? 0]}</Text>
               </View>
               <Text style={{ color: theme.color.muted }}>
-                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {s.type === 'climb' && s.climb ? `${minutes(s.startedAt, s.endedAt)} · ${s.climb.problems.filter(p => p.sent).length} sends` : s.type === 'run' && s.run ? `${clock(s.run.durationSec)} · ${pace(s.run.distanceM, s.run.durationSec)} /km` : `${minutes(s.startedAt, s.endedAt)} · ${s.setCount} sets`}
+                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {s.type === 'climb' && s.climb ? `${minutes(s.startedAt, s.endedAt)} · ${s.climb.problems.length} tops` : s.type === 'run' && s.run ? `${clock(s.run.durationSec)} · ${pace(s.run.distanceM, s.run.durationSec)} /km` : `${minutes(s.startedAt, s.endedAt)} · ${s.setCount} sets`}
               </Text>
             </Pressable>
           </Animated.View>

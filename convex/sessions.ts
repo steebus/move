@@ -10,7 +10,11 @@ import { block, setValues } from './schema'
 
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
 async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
-  if (s.type === 'climb') { const top = climbSummary(s.climb?.problems ?? []).top; return top ? `Climbing · top ${top}` : 'Climbing' }
+  if (s.type === 'climb') {
+    const c = climbSummary(s.climb?.problems ?? [])
+    const parts = [c.firsts && `${c.firsts} first ${c.firsts === 1 ? 'top' : 'tops'}`, c.hardest && `hardest ${c.hardest}`].filter(Boolean)
+    return parts.length ? `Climbing · ${parts.join(', ')}` : 'Climbing'
+  }
   if (s.type === 'run') return `Run ${Math.round((s.run?.distanceM ?? 0) / 100) / 10} km`
   return s.workoutId ? ((await ctx.db.get(s.workoutId))?.name ?? 'Workout') : 'Workout'
 }

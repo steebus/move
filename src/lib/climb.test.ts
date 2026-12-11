@@ -1,21 +1,24 @@
 import { expect, test } from 'vitest'
-import { GRADES, pyramid, summary } from './climb'
+import { COLOURS, isHard, pyramid, summary } from './climb'
 
-const p = (grade: string, attempts: number, sent: boolean) => ({ grade, attempts, sent })
+const top = (colour: string, first = false) => ({ grade: colour, first })
 
-test('grades run VB to V12, easiest first', () => {
-  expect(GRADES[0]).toBe('VB')
-  expect(GRADES.at(-1)).toBe('V12')
+test('gym colours run easiest to hardest; green and up are the ones that count as projects', () => {
+  expect(COLOURS.map(c => c.key)).toEqual(['blue', 'purple', 'green', 'orange', 'red'])
+  expect(['blue', 'purple', 'green', 'red'].map(isHard)).toEqual([false, false, true, true])
 })
 
-test('summary counts sends, attempts, flashes and the hardest send', () => {
-  expect(summary([p('V3', 1, true), p('V5', 4, false), p('V4', 3, true), p('V2', 1, true)]))
-    .toEqual({ problems: 4, sends: 3, attempts: 9, flashes: 2, top: 'V4' })
+test('summary: warm-up tops, first and repeat tops on green and up, hardest first top', () => {
+  const s = summary([top('blue'), top('purple'), top('green', true), top('orange'), top('green'), top('orange', true), top('red')], 3)
+  expect(s).toEqual({ tops: 7, warmups: 2, firsts: 2, repeats: 3, hardestFirst: 'orange', hardest: 'red', laps: 3 })
 })
 
-test('no sends means no top grade', () => expect(summary([p('V6', 5, false)])).toMatchObject({ sends: 0, top: undefined }))
+test('a first top on a warm-up colour counts as a warm-up', () => expect(summary([top('blue', true)])).toMatchObject({ warmups: 1, firsts: 0 }))
 
-test('pyramid: sends and flashes per grade, hardest first, only grades you sent', () => {
-  const sessions = [[p('V3', 1, true), p('V3', 2, true), p('V5', 3, false)], [p('V4', 2, true)]]
-  expect(pyramid(sessions)).toEqual([{ grade: 'V4', sends: 1, flashes: 0 }, { grade: 'V3', sends: 2, flashes: 1 }])
+test('older V-grade problems are ignored', () =>
+  expect(summary([{ grade: 'V4', attempts: 2, sent: true } as never])).toMatchObject({ tops: 0, hardest: undefined }))
+
+test('pyramid: first and repeat tops per colour, hardest first, green and up only', () => {
+  expect(pyramid([[top('blue'), top('green', true), top('green')], [top('orange', true)]]))
+    .toEqual([{ colour: 'orange', first: 1, repeat: 0 }, { colour: 'green', first: 1, repeat: 1 }])
 })

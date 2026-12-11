@@ -73,7 +73,8 @@ export const goalSpec = v.union(
   v.object({ kind: v.literal('lift'), exerciseId: v.id('exercises'), weight: v.number() }),
 )
 
-export const problem = v.object({ grade: v.string(), attempts: v.number(), sent: v.boolean() })
+// A top on a colour circuit. attempts/sent are from the brief V-grade version, kept so old rows still load.
+export const problem = v.object({ grade: v.string(), first: v.optional(v.boolean()), attempts: v.optional(v.number()), sent: v.optional(v.boolean()) })
 
 export const setValues = {
   reps: v.optional(v.number()),
@@ -98,7 +99,7 @@ export default defineSchema({
     feeling: v.optional(v.number()),
     note: v.optional(v.string()),
     run: v.optional(v.object({ distanceM: v.number(), durationSec: v.number() })), // type 'run' only
-    climb: v.optional(v.object({ place: v.optional(v.string()), problems: v.array(problem) })), // type 'climb' only
+    climb: v.optional(v.object({ place: v.optional(v.string()), problems: v.array(problem), laps: v.optional(v.number()) })), // type 'climb' only
   }).index('by_startedAt', ['startedAt']),
 
   sets: defineTable({
