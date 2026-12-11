@@ -42,3 +42,9 @@ export const history = ownerQuery({
     return sets.map(s => ({ ...s, startedAt: starts.get(s.sessionId)! }))
   },
 })
+
+/** Exercises by id, archived included (sessions and workouts can reference archived ones). */
+export const many = ownerQuery({
+  args: { ids: v.array(v.id('exercises')) },
+  handler: async (ctx, { ids }) => (await Promise.all(ids.map(id => ctx.db.get(id)))).filter(e => e !== null),
+})

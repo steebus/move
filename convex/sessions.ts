@@ -3,6 +3,7 @@ import { v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
 import { ownerMutation, ownerQuery } from './lib/owner'
+import { newBests } from '../src/lib/rules'
 import { block, setValues } from './schema'
 
 export const start = ownerMutation({
@@ -117,5 +118,31 @@ export const lastFor = ownerQuery({
         .map(toLogged)
     }
     return []
+  },
+})
+
+/** End-of-workout summary, including personal bests against everything logged before this session. */
+export const summary = ownerQuery({
+  args: { id: v.id('sessions') },
+  handler: async (ctx, { id }) => {
+    const session = await ctx.db.get(id)
+    if (!session) return null
+    const sets = await setsOf(ctx, id)
+    const byExercise = new Map<Id<'exercises'>, Doc<'sets'>[]>()
+    for (const s of sets) byExercise.set(s.exerciseId, [...(byExercise.get(s.exerciseId) ?? []), s])
+    const bests = []
+    for (const [exerciseId, mine] of byExercise) {
+      const prior = await ctx.db.query('sets')
+        .withIndex('by_exercise_completedAt', q => q.eq('exerciseId', exerciseId).lt('completedAt', session.startedAt))
+        .collect()
+      const keys = newBests(mine.map(toLogged), prior.map(toLogged))
+      if (keys.length) bests.push({ name: (await ctx.db.get(exerciseId))?.name ?? 'Exercise', keys })
+    }
+    return {
+      setCount: sets.length,
+      volume: sets.reduce((sum, s) => sum + (s.reps ?? 0) * (s.weight ?? 0), 0),
+      durationMs: (session.endedAt ?? Date.now()) - session.startedAt,
+      bests,
+    }
   },
 })

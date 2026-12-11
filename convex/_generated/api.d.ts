@@ -16,6 +16,7 @@ import type * as ping from "../ping.js";
 import type * as seed from "../seed.js";
 import type * as seedData from "../seedData.js";
 import type * as sessions from "../sessions.js";
+import type * as workouts from "../workouts.js";
 
 import type {
   ApiFromModules,
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   seedData: typeof seedData;
   sessions: typeof sessions;
+  workouts: typeof workouts;
 }>;
 
 /**

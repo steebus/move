@@ -222,7 +222,16 @@ style can change in the design round, but the motion is part of how each screen 
   map's muscles filling in, and a celebration for personal bests and finished workouts.
 - **Haptics** (`expo-haptics`, Android) on key moments: set done, rest over, round complete, personal best.
 - **Rules:** animations must never slow down logging. A tap registers immediately and the animation plays around
-  it. Respect the system's reduce-motion setting. Run at 60 fps on Steve's phone.
+  it. Respect the system's reduce-motion setting.
+- **120 Hz:** Steve's phone (Honor Magic V5) runs at 120 Hz. The Android app asks for the display's highest refresh
+  rate, and animations run on the UI thread (Reanimated), so they keep up at 120 fps.
+
+### Foldable layout
+The phone is a foldable: a narrow outer screen when folded and a near-square inner screen when unfolded. Every screen
+works in both. At about 600 dp wide and up, screens use the extra room (the coach puts the inputs beside the
+rest timer and up-next card, lists become two columns, and the exercise page shows details next to history) rather
+than stretching one column. The app follows rotation and folding without losing state, and a workout in progress
+carries straight across a fold or unfold.
 
 ## Left to the builder
 

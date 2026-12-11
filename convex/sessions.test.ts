@@ -45,3 +45,19 @@ test('setsSince filters by time', async () => {
   await me.mutation(api.sessions.logSet, setArgs(sessionId, exerciseId, 'b', 2000))
   expect(await me.query(api.sessions.setsSince, { from: 1000 })).toEqual([{ exerciseId, completedAt: 2000 }])
 })
+
+test('summary counts sets and volume and finds personal bests', async () => {
+  const { me, sessionId: old, exerciseId } = await withSession()
+  await me.mutation(api.sessions.logSet, setArgs(old, exerciseId, 'o1', 1100, 5))
+  await me.mutation(api.sessions.finish, { id: old, endedAt: 1300, feeling: 3 })
+  const now = await me.mutation(api.sessions.start, { blocks: [], startedAt: 10_000 })
+  await me.mutation(api.sessions.logSet, { ...setArgs(now, exerciseId, 'n1', 10_100, 5), weight: 110 })
+  await me.mutation(api.sessions.logSet, { ...setArgs(now, exerciseId, 'n2', 10_200, 3), weight: 100 })
+  await me.mutation(api.sessions.finish, { id: now, endedAt: 70_000, feeling: 5 })
+  expect(await me.query(api.sessions.summary, { id: now })).toEqual({
+    setCount: 2,
+    volume: 5 * 110 + 3 * 100,
+    durationMs: 60_000,
+    bests: [{ name: 'Bench press', keys: ['weight', 'e1rm'] }],
+  })
+})
