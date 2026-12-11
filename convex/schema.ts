@@ -36,7 +36,7 @@ export const pattern = v.union(
   v.literal('push'), v.literal('pull'), v.literal('squat'), v.literal('hinge'), v.literal('carry'), v.literal('core'),
 )
 export const exerciseType = v.union(v.literal('compound'), v.literal('isolation'))
-export const sessionType = v.union(v.literal('strength'))
+export const sessionType = v.union(v.literal('strength'), v.literal('run'))
 
 export type Track = Infer<typeof track>
 export type Target = Infer<typeof target>
@@ -95,6 +95,7 @@ export default defineSchema({
     endedAt: v.optional(v.number()),
     feeling: v.optional(v.number()),
     note: v.optional(v.string()),
+    run: v.optional(v.object({ distanceM: v.number(), durationSec: v.number() })), // type 'run' only
   }).index('by_startedAt', ['startedAt']),
 
   sets: defineTable({

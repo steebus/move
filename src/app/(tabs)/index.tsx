@@ -80,6 +80,7 @@ export default function Home() {
         <View style={{ flexDirection: wide ? 'column' : 'column', gap: theme.space.md }}>
           <Button size="xl" label="Start workout" onPress={() => setChoosing(true)} />
           <Button size="lg" kind="secondary" label="Empty workout" onPress={() => router.push({ pathname: '/session/coach', params: { empty: '1' } })} />
+          <Button size="lg" kind="secondary" label="Run" onPress={() => router.push('/runs')} />
         </View>
       )}
     </View>
@@ -141,7 +142,7 @@ export default function Home() {
         <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', marginBottom: theme.space.xs }}>This week</Text>
         {recent?.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Nothing logged yet this week.</Text>}
         {[...(recent ?? [])].reverse().map(r => (
-          <Row key={r._id} onPress={() => router.push({ pathname: '/session/[id]', params: { id: r._id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.xs }}>
+          <Row key={r._id} onPress={() => (r.type === 'run' ? router.push('/runs') : router.push({ pathname: '/session/[id]', params: { id: r._id } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.xs }}>
             <Tick size={18} />
             <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{r.workoutName}</Text>
             <Text style={{ fontSize: 15, color: theme.color.muted }}>{new Date(r.startedAt).toLocaleDateString(undefined, { weekday: 'short' })}</Text>

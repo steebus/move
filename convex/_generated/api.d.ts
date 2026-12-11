@@ -17,6 +17,7 @@ import type * as lib_owner from "../lib/owner.js";
 import type * as lib_redirects from "../lib/redirects.js";
 import type * as ping from "../ping.js";
 import type * as plans from "../plans.js";
+import type * as runs from "../runs.js";
 import type * as seed from "../seed.js";
 import type * as seedData from "../seedData.js";
 import type * as sessions from "../sessions.js";
@@ -38,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   "lib/redirects": typeof lib_redirects;
   ping: typeof ping;
   plans: typeof plans;
+  runs: typeof runs;
   seed: typeof seed;
   seedData: typeof seedData;
   sessions: typeof sessions;

@@ -56,3 +56,21 @@ export async function syncReminders(list: { id: string; at: number; title: strin
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(r.at) },
   }).catch(() => {})))
 }
+
+const INTERVAL = 'move.interval.'
+/** One notification per interval change, for when the screen is off. Replaces any earlier set. */
+export async function scheduleIntervalAlerts(list: { at: number; title: string }[]) {
+  await cancelIntervalAlerts()
+  if (!native || !(await prepareNotifications())) return
+  await Promise.all(list.map((a, i) => Notifications.scheduleNotificationAsync({
+    identifier: INTERVAL + i,
+    content: { title: a.title, sound: true },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(a.at) },
+  }).catch(() => {})))
+}
+
+export async function cancelIntervalAlerts() {
+  if (!native) return
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync().catch(() => [])
+  await Promise.all(scheduled.filter(n => n.identifier.startsWith(INTERVAL)).map(n => Notifications.cancelScheduledNotificationAsync(n.identifier)))
+}

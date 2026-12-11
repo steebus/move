@@ -7,6 +7,12 @@ import { ownerMutation, ownerQuery } from './lib/owner'
 import { newBests } from '../src/lib/rules'
 import { block, setValues } from './schema'
 
+/** What a session is called in lists: its workout's name, or "Run 5.2 km". */
+async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
+  if (s.type === 'run') return `Run ${Math.round((s.run?.distanceM ?? 0) / 100) / 10} km`
+  return s.workoutId ? ((await ctx.db.get(s.workoutId))?.name ?? 'Workout') : 'Workout'
+}
+
 export const start = ownerMutation({
   args: { workoutId: v.optional(v.id('workouts')), blocks: v.array(block), startedAt: v.number() },
   handler: (ctx, args) => ctx.db.insert('sessions', { type: 'strength', ...args }),
@@ -87,7 +93,7 @@ export const list = ownerQuery({
     const rows = await Promise.all(
       page.page.map(async s => ({
         ...s,
-        workoutName: s.workoutId ? ((await ctx.db.get(s.workoutId))?.name ?? 'Workout') : 'Workout',
+        workoutName: await nameOf(ctx, s),
         setCount: (await setsOf(ctx, s._id)).length,
       })),
     )
@@ -102,7 +108,7 @@ export const inRange = ownerQuery({
     const rows = await ctx.db.query('sessions').withIndex('by_startedAt', q => q.gte('startedAt', from).lte('startedAt', to)).collect()
     return Promise.all(rows.filter(s => s.endedAt !== undefined).map(async s => ({
       _id: s._id, startedAt: s.startedAt, endedAt: s.endedAt, workoutId: s.workoutId, feeling: s.feeling,
-      workoutName: s.workoutId ? ((await ctx.db.get(s.workoutId))?.name ?? 'Workout') : 'Workout',
+      type: s.type, workoutName: await nameOf(ctx, s),
     })))
   },
 })

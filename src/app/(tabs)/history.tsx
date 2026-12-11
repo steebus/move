@@ -7,6 +7,7 @@ import { api } from '../../../convex/_generated/api'
 import { Button } from '@/components/ui/Button'
 import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
 import { FEELING, minutes } from '@/lib/format'
+import { clock, pace } from '@/lib/run'
 import { theme } from '@/theme'
 
 
@@ -18,13 +19,13 @@ export default function HistoryScreen() {
       <Columns>
         {results.map((s, i) => (
           <Animated.View key={s._id} entering={FadeInDown.delay(Math.min(i, 10) * 30).springify()}>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/session/[id]', params: { id: s._id } })} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.highlight : 'transparent' }]}>
+            <Pressable accessibilityRole="button" onPress={() => (s.type === 'run' ? router.push('/runs') : router.push({ pathname: '/session/[id]', params: { id: s._id } }))} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.highlight : 'transparent' }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontWeight: '700', fontSize: 17, color: theme.color.text }}>{s.workoutName}</Text>
                 <Text style={{ fontSize: 20 }}>{FEELING[s.feeling ?? 0]}</Text>
               </View>
               <Text style={{ color: theme.color.muted }}>
-                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {minutes(s.startedAt, s.endedAt)} · {s.setCount} sets
+                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {s.type === 'run' && s.run ? `${clock(s.run.durationSec)} · ${pace(s.run.distanceM, s.run.durationSec)} /km` : `${minutes(s.startedAt, s.endedAt)} · ${s.setCount} sets`}
               </Text>
             </Pressable>
           </Animated.View>
