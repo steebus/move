@@ -45,3 +45,9 @@ example
 # local
 .env*
 .superpowers/
+
+# builds and signing
+*.apk
+*.aab
+*.jks
+*.keystore
