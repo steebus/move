@@ -8,3 +8,5 @@ export const NO_GOAL_REST = { restBetweenSec: 60, restAfterRoundSec: 90 }
 export const WEEKLY_SETS = { min: 10, max: 20 }
 export const SECONDARY_CREDIT = 0.5
 export const INCREMENT_KG = { upper: 2.5, lower: 5 } // lower = squat | hinge patterns
+// Heat levels for the "recent" (72 h) window, by raw set count: ≤ low → 1, ≤ mid → 2, more → 3.
+export const RECENT_LEVELS = { low: 3, mid: 8 }
