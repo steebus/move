@@ -1,0 +1,121 @@
+import { paginationOptsValidator } from 'convex/server'
+import { v } from 'convex/values'
+import type { Doc, Id } from './_generated/dataModel'
+import type { QueryCtx } from './_generated/server'
+import { ownerMutation, ownerQuery } from './lib/owner'
+import { block, setValues } from './schema'
+
+export const start = ownerMutation({
+  args: { workoutId: v.optional(v.id('workouts')), blocks: v.array(block), startedAt: v.number() },
+  handler: (ctx, args) => ctx.db.insert('sessions', { type: 'strength', ...args }),
+})
+
+/** Idempotent on clientId, so a retried write after a dropped connection can't duplicate a set. */
+export const logSet = ownerMutation({
+  args: {
+    clientId: v.string(),
+    sessionId: v.id('sessions'),
+    exerciseId: v.id('exercises'),
+    blockIndex: v.number(),
+    round: v.number(),
+    ...setValues,
+    toFailure: v.boolean(),
+    completedAt: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.query('sets').withIndex('by_clientId', q => q.eq('clientId', args.clientId)).first()
+    return existing?._id ?? ctx.db.insert('sets', args)
+  },
+})
+
+export const updateSet = ownerMutation({
+  args: { id: v.id('sets'), ...setValues, toFailure: v.optional(v.boolean()) },
+  handler: (ctx, { id, ...patch }) => ctx.db.patch(id, patch),
+})
+
+export const deleteSet = ownerMutation({ args: { id: v.id('sets') }, handler: (ctx, { id }) => ctx.db.delete(id) })
+
+export const updateBlocks = ownerMutation({
+  args: { id: v.id('sessions'), blocks: v.array(block) },
+  handler: (ctx, { id, blocks }) => ctx.db.patch(id, { blocks }),
+})
+
+export const finish = ownerMutation({
+  args: { id: v.id('sessions'), endedAt: v.number(), feeling: v.number(), note: v.optional(v.string()) },
+  handler: (ctx, { id, ...patch }) => ctx.db.patch(id, patch),
+})
+
+export const update = ownerMutation({
+  args: { id: v.id('sessions'), feeling: v.optional(v.number()), note: v.optional(v.string()) },
+  handler: (ctx, { id, ...patch }) => ctx.db.patch(id, patch),
+})
+
+const setsOf = (ctx: QueryCtx, sessionId: Id<'sessions'>) =>
+  ctx.db.query('sets').withIndex('by_session', q => q.eq('sessionId', sessionId)).collect()
+
+export const remove = ownerMutation({
+  args: { id: v.id('sessions') },
+  handler: async (ctx, { id }) => {
+    for (const s of await setsOf(ctx, id)) await ctx.db.delete(s._id)
+    await ctx.db.delete(id)
+  },
+})
+
+export const list = ownerQuery({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const page = await ctx.db.query('sessions').withIndex('by_startedAt').order('desc').paginate(paginationOpts)
+    const rows = await Promise.all(
+      page.page.map(async s => ({
+        ...s,
+        workoutName: s.workoutId ? ((await ctx.db.get(s.workoutId))?.name ?? 'Workout') : 'Workout',
+        setCount: (await setsOf(ctx, s._id)).length,
+      })),
+    )
+    return { ...page, page: rows }
+  },
+})
+
+export const get = ownerQuery({
+  args: { id: v.id('sessions') },
+  handler: async (ctx, { id }) => {
+    const session = await ctx.db.get(id)
+    if (!session) return null
+    const sets = (await setsOf(ctx, id)).sort((a, b) => a.completedAt - b.completedAt)
+    const names: Record<string, string> = {}
+    for (const s of sets) names[s.exerciseId] ??= (await ctx.db.get(s.exerciseId))?.name ?? 'Exercise'
+    return { session, sets, names }
+  },
+})
+
+/** For the heatmap. */
+export const setsSince = ownerQuery({
+  args: { from: v.number() },
+  handler: async (ctx, { from }) =>
+    (await ctx.db.query('sets').withIndex('by_completedAt', q => q.gte('completedAt', from)).collect())
+      .map(s => ({ exerciseId: s.exerciseId, completedAt: s.completedAt })),
+})
+
+const toLogged = (s: Doc<'sets'>) => ({
+  reps: s.reps, weight: s.weight, seconds: s.seconds, distance: s.distance,
+  toFailure: s.toFailure, completedAt: s.completedAt, sessionId: s.sessionId as string,
+})
+
+/** The exercise's sets from the most recent finished session that started before `before` (for suggestions). */
+export const lastFor = ownerQuery({
+  args: { exerciseId: v.id('exercises'), before: v.number() },
+  handler: async (ctx, { exerciseId, before }) => {
+    const recent = ctx.db.query('sets')
+      .withIndex('by_exercise_completedAt', q => q.eq('exerciseId', exerciseId).lt('completedAt', before))
+      .order('desc')
+    for await (const s of recent) {
+      const session = await ctx.db.get(s.sessionId)
+      if (!session?.endedAt) continue
+      return (await setsOf(ctx, s.sessionId))
+        .filter(x => x.exerciseId === exerciseId)
+        .sort((a, b) => a.completedAt - b.completedAt)
+        .map(toLogged)
+    }
+    return []
+  },
+})
