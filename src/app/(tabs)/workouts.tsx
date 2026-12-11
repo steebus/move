@@ -1,9 +1,37 @@
-import { Text, View } from 'react-native'
+import { useQuery } from 'convex/react'
+import { router } from 'expo-router'
+import { Pressable, Text, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
+import { api } from '../../../convex/_generated/api'
+import type { Block } from '../../../convex/schema'
+import { Button } from '@/components/ui/Button'
+import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
+import { theme } from '@/theme'
+
+const describe = (b: Block) =>
+  b.kind === 'timed'
+    ? `Timed ${b.rounds}×${b.workSec}/${b.restSec}s`
+    : `${b.exercises.length === 1 ? 'Sets' : b.exercises.length === 2 ? 'Superset' : `Circuit of ${b.exercises.length}`} · ${b.rounds ?? 'open'} rounds`
 
 export default function WorkoutsScreen() {
+  const workouts = useQuery(api.workouts.list)
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>Workouts</Text>
-    </View>
+    <Screen title="Workouts" right={<Button label="New" onPress={() => router.push('/workout/edit')} />}>
+      {workouts?.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts yet. Build one from blocks: straight sets, supersets, circuits or Tabata.</Text>}
+      <Columns>
+        {(workouts ?? []).map((w, i) => (
+          <Animated.View key={w._id} entering={FadeInDown.delay(i * 40).springify()}>
+            <Pressable onPress={() => router.push({ pathname: '/workout/edit', params: { id: w._id } })} style={[cardStyle, { gap: theme.space.md }]}>
+              <View>
+                <Text style={{ fontSize: 20, fontWeight: '800', color: theme.color.text }}>{w.name}</Text>
+                {w.goal && <Text style={{ color: theme.color.accent, fontWeight: '700' }}>{w.goal}</Text>}
+              </View>
+              {w.blocks.map((b, j) => <Text key={j} style={{ color: theme.color.muted }}>{describe(b)}</Text>)}
+              <Button label="Start" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: w._id } })} />
+            </Pressable>
+          </Animated.View>
+        ))}
+      </Columns>
+    </Screen>
   )
 }

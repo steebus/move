@@ -1,9 +1,35 @@
-import { Text, View } from 'react-native'
+import { usePaginatedQuery } from 'convex/react'
+import { router } from 'expo-router'
+import { Pressable, Text, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
+import { api } from '../../../convex/_generated/api'
+import { Button } from '@/components/ui/Button'
+import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
+import { FEELING, minutes } from '@/lib/format'
+import { theme } from '@/theme'
+
 
 export default function HistoryScreen() {
+  const { results, status, loadMore } = usePaginatedQuery(api.sessions.list, {}, { initialNumItems: 20 })
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>History</Text>
-    </View>
+    <Screen title="History">
+      {status !== 'LoadingFirstPage' && results.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts logged yet.</Text>}
+      <Columns>
+        {results.map((s, i) => (
+          <Animated.View key={s._id} entering={FadeInDown.delay(Math.min(i, 10) * 30).springify()}>
+            <Pressable onPress={() => router.push({ pathname: '/session/[id]', params: { id: s._id } })} style={cardStyle}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontWeight: '800', fontSize: 17, color: theme.color.text }}>{s.workoutName}</Text>
+                <Text style={{ fontSize: 20 }}>{FEELING[s.feeling ?? 0]}</Text>
+              </View>
+              <Text style={{ color: theme.color.muted }}>
+                {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {minutes(s.startedAt, s.endedAt)} · {s.setCount} sets
+              </Text>
+            </Pressable>
+          </Animated.View>
+        ))}
+      </Columns>
+      {status === 'CanLoadMore' && <Button kind="secondary" label="Load more" onPress={() => loadMore(20)} />}
+    </Screen>
   )
 }
