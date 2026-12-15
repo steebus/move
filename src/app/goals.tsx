@@ -10,7 +10,7 @@ import { Field } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
 import { weekStart } from '@/lib/week'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 /** Habit goals (workouts a week) and lift goals (a weight on one exercise), checked against what you've logged. */
 export default function Goals() {
@@ -36,7 +36,7 @@ export default function Goals() {
       ))}
 
       <View style={{ gap: theme.space.sm, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Workouts a week</Text>
+        <Text accessibilityRole="header" style={display(26)}>Workouts a week</Text>
         <View style={{ flexDirection: 'row', gap: theme.space.sm, alignItems: 'flex-end' }}>
           <View style={{ width: 110 }}><Field label="How many" value={perWeek} onChangeText={setPerWeek} keyboardType="number-pad" /></View>
           <Button kind={goals?.some(g => g.kind === 'habit') ? 'secondary' : 'next'} label="Set goal" disabled={!(n(perWeek) >= 1 && n(perWeek) <= 14)}
@@ -45,7 +45,7 @@ export default function Goals() {
       </View>
 
       <View style={{ gap: theme.space.sm, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Lift a weight</Text>
+        <Text accessibilityRole="header" style={display(26)}>Lift a weight</Text>
         <Button kind="secondary" label={exercise ? exercise.name : 'Choose exercise'} onPress={() => setPicking(true)} />
         <View style={{ flexDirection: 'row', gap: theme.space.sm, alignItems: 'flex-end' }}>
           <View style={{ width: 110 }}><Field label="Weight (kg)" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="100" /></View>

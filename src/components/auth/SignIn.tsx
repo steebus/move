@@ -5,9 +5,8 @@ import { useState } from 'react'
 import { Platform, View } from 'react-native'
 import { Text, AnimatedText } from '@/components/ui/Text'
 import { Button } from '@/components/ui/Button'
-import { Paper } from '@/components/ui/Paper'
 import { enter } from '@/motion'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 export function SignIn({ message }: { message?: string }) {
   const { signIn } = useAuthActions()
@@ -30,13 +29,15 @@ export function SignIn({ message }: { message?: string }) {
   }
 
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.space.lg, backgroundColor: theme.color.bg }}>
-      <Paper />
-      <AnimatedText entering={enter.item()} style={{ fontSize: 72, fontWeight: '700' }}>
-        Move
-      </AnimatedText>
-      {message ? <Text style={{ color: theme.color.red, fontSize: 17, textAlign: 'center', paddingHorizontal: theme.space.lg }}>{message}</Text> : null}
-      <Button size="lg" label="Sign in with Google" onPress={go} disabled={busy} />
+    <View style={{ flex: 1, justifyContent: 'center', padding: theme.space.xxl, gap: theme.space.xl, backgroundColor: theme.color.accent }}>
+      <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', gap: theme.space.lg }}>
+        <AnimatedText entering={enter.item()} accessibilityRole="header" style={[display(132), { color: theme.color.accentText, letterSpacing: 2 }]}>
+          Move
+        </AnimatedText>
+        <Text style={{ color: theme.color.accentText, opacity: 0.85, fontSize: 19, maxWidth: 360 }}>Your lifts, circuits, runs and climbs, in one log.</Text>
+        {message ? <Text style={{ color: theme.color.highlight, fontSize: 17, fontWeight: '700' }}>{message}</Text> : null}
+        <Button kind="next" size="lg" label={busy ? 'Signing in…' : 'Sign in with Google'} onPress={go} disabled={busy} style={{ alignSelf: 'flex-start', marginTop: theme.space.md }} />
+      </View>
     </View>
   )
 }

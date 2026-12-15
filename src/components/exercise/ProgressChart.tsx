@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import Svg, { Circle, Line, Polyline } from 'react-native-svg'
 import { Text } from '@/components/ui/Text'
 import { METRIC_LABEL, type Metric } from '@/lib/progress'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 const H = 200
 const PAD = { l: 44, r: 12, t: 14, b: 26 }
@@ -37,7 +37,7 @@ export function ProgressChart({ metric, points, label: labelOverride, unit: unit
   return (
     <View style={{ gap: theme.space.sm }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: theme.space.sm }}>
-        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>{label}</Text>
+        <Text accessibilityRole="header" style={display(26)}>{label}</Text>
         <Text style={{ fontSize: 16 }}>
           {change >= 0 ? '+' : ''}{change}{unit && ` ${unit}`} over {points.length} {ringBest ? 'sessions' : 'entries'}
         </Text>
@@ -51,9 +51,9 @@ export function ProgressChart({ metric, points, label: labelOverride, unit: unit
           <Svg width={w} height={H} style={{ position: 'absolute', top: -theme.rule, left: -theme.rule }}>
             {ticks.map(t => <Line key={t} x1={PAD.l} x2={w - PAD.r} y1={y(t)} y2={y(t)} stroke={theme.color.grid} strokeWidth={1} />)}
             {sel !== null && <Line x1={x(p.at)} x2={x(p.at)} y1={PAD.t} y2={H - PAD.b} stroke={theme.color.muted} strokeWidth={1} strokeDasharray="3 3" />}
-            <Polyline points={points.map(q => `${x(q.at)},${y(q.value)}`).join(' ')} fill="none" stroke={theme.color.text} strokeWidth={2} strokeLinejoin="round" />
+            <Polyline points={points.map(q => `${x(q.at)},${y(q.value)}`).join(' ')} fill="none" stroke={theme.color.accent} strokeWidth={2} strokeLinejoin="round" />
             {points.map((q, i) => (
-              <Circle key={q.at} cx={x(q.at)} cy={y(q.value)} r={i === shown ? 6 : 4} fill={i === shown ? theme.color.highlight : theme.color.text} stroke={theme.color.text} strokeWidth={i === shown ? 2 : 0} />
+              <Circle key={q.at} cx={x(q.at)} cy={y(q.value)} r={i === shown ? 6 : 4} fill={i === shown ? theme.color.highlight : theme.color.accent} stroke={theme.color.text} strokeWidth={i === shown ? 2 : 0} />
             ))}
             {ringBest && <Circle cx={x(points[best].at)} cy={y(hi)} r={11} fill="none" stroke={theme.color.red} strokeWidth={2} />}
           </Svg>

@@ -28,3 +28,8 @@ export function planStatus(plan: { date: string; workoutId: string }, sessions: 
   if (sessions.some(s => s.day === plan.date && s.workoutId === plan.workoutId)) return 'done'
   return plan.date < today ? 'missed' : 'planned'
 }
+
+/** The sickness covering a day, if any: started on or before it and not yet over (resolved on or after it). */
+export function sickOn<T extends { kind?: string; startedOn: string; resolvedOn?: string }>(rows: T[], day: string, today: string): T | undefined {
+  return rows.find(r => r.kind === 'sickness' && r.startedOn <= day && day <= (r.resolvedOn ?? today))
+}

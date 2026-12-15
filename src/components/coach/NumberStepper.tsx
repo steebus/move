@@ -28,7 +28,7 @@ export function NumberStepper({ label, value, step, unit, onChange, big, size: s
       onPress={() => bump(d)}
       style={({ pressed }) => ({
         flex: 1, minHeight: big ? 64 : 52, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: pressed ? theme.color.highlight : 'transparent',
+        backgroundColor: pressed ? theme.color.soft : 'transparent',
         borderLeftWidth: d > 0 ? theme.rule : 0, borderColor: theme.color.line,
       })}>
       <Text style={{ fontSize: big ? 40 : 30, fontWeight: '500', lineHeight: big ? 44 : 34 }}>{sign}</Text>

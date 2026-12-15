@@ -83,3 +83,15 @@ test('logging to a deleted session is rejected', async () => {
   await me.mutation(api.sessions.remove, { id: sessionId })
   await expect(me.mutation(api.sessions.logSet, setArgs(sessionId, exerciseId, 'late', 2100))).rejects.toThrow('session not found')
 })
+
+test('logPast writes a finished session with sets from the workout targets', async () => {
+  const { me, exerciseId } = await withSession()
+  const workoutId = await me.mutation(api.workouts.create, { name: 'Push', notes: '', goal: null, blocks: [
+    { kind: 'standard', rounds: 2, restBetweenSec: 60, restAfterRoundSec: 60, exercises: [{ exerciseId, targets: { reps: { kind: 'value', value: 5 }, weight: { kind: 'value', value: 80 } } }] },
+  ] })
+  const id = await me.mutation(api.sessions.logPast, { workoutId, startedAt: 10_000, durationMin: 30 })
+  const got = (await me.query(api.sessions.get, { id }))!
+  expect(got.session.endedAt).toBe(10_000 + 30 * 60_000)
+  expect(got.sets.map(s => [s.reps, s.weight])).toEqual([[5, 80], [5, 80]])
+  expect(got.sets.every(s => s.completedAt > 10_000 && s.completedAt < got.session.endedAt!)).toBe(true)
+})

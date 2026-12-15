@@ -29,7 +29,7 @@ import { isLastRound, nextStep, type Position, type Step, timerAlerts } from '@/
 import { cancelIntervalAlerts, cancelRestNotification, clearOngoing, notifyRestAt, scheduleIntervalAlerts, showOngoing } from '@/platform'
 import { useLayout } from '@/layout'
 import { enter, exit } from '@/motion'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 const card = { borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.lg, gap: theme.space.sm } as const
 
@@ -339,7 +339,7 @@ function SetStep({ exercise, targets, at, startedAt, thisSession, hint, onDone }
   return (
     <View style={{ gap: theme.space.lg }}>
       <View accessibilityLabel={`Round ${at.round}, ${exercise.name}`}>
-        <Text accessibilityRole="header" style={{ fontSize: 52, fontWeight: '700', lineHeight: 58 }}>{exercise.name}</Text>
+        <Text accessibilityRole="header" style={display(60)}>{exercise.name}</Text>
         {target ? <Text style={{ fontSize: 20, fontWeight: '500' }}>Target {target}</Text> : null}
         {hint ? (
           <AnimatedText entering={enter.fade} style={{ color: theme.color.red, fontWeight: '700', fontSize: 18, marginTop: theme.space.xs }}>

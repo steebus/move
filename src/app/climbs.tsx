@@ -8,7 +8,7 @@ import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
 import { CLIMB_TRAINING as TRAINING, colourOf, pyramid, summary } from '@/lib/climb'
 import { minutes } from '@/lib/format'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 
 const Swatch = ({ hex }: { hex: string }) => <View style={{ width: 16, height: 16, backgroundColor: hex, borderWidth: 1.5, borderColor: theme.color.line }} />
@@ -48,17 +48,17 @@ export default function Climbs() {
       )}
       {rows.length > 0 && (
         <View style={{ gap: 6 }} accessibilityLabel={`Tops on green and up, last 90 days: ${rows.map(r => `${r.colour} ${r.first} first, ${r.repeat} repeat`).join('; ')}`}>
-          <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Tops · 90 days</Text>
+          <Text accessibilityRole="header" style={display(26)}>Tops · 90 days</Text>
           <View style={{ flexDirection: 'row', gap: theme.space.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 16, height: 12, backgroundColor: theme.color.text }} /><Text style={{ fontSize: 14 }}>First top</Text></View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 16, height: 12, borderWidth: 1.5, borderColor: theme.color.text }} /><Text style={{ fontSize: 14 }}>Repeat</Text></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 16, height: 12, backgroundColor: theme.color.accent }} /><Text style={{ fontSize: 14 }}>First top</Text></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 16, height: 12, borderWidth: 1.5, borderColor: theme.color.accent }} /><Text style={{ fontSize: 14 }}>Repeat</Text></View>
           </View>
           {rows.map(r => (
             <View key={r.colour} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
               <View style={{ width: 84, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Swatch hex={colourOf(r.colour)!.hex} /><Text style={{ fontSize: 16, fontWeight: '700' }}>{colourOf(r.colour)!.label}</Text></View>
               <View style={{ flex: 1, height: 20, flexDirection: 'row', gap: 2 }}>
-                {r.first > 0 && <View style={{ width: `${(r.first / most) * 100}%`, backgroundColor: theme.color.text, borderRadius: 2 }} />}
-                {r.repeat > 0 && <View style={{ width: `${(r.repeat / most) * 100}%`, borderWidth: 1.5, borderColor: theme.color.text, borderRadius: 2 }} />}
+                {r.first > 0 && <View style={{ width: `${(r.first / most) * 100}%`, backgroundColor: theme.color.accent, borderRadius: 2 }} />}
+                {r.repeat > 0 && <View style={{ width: `${(r.repeat / most) * 100}%`, borderWidth: 1.5, borderColor: theme.color.accent, borderRadius: 2 }} />}
               </View>
               <Text style={{ width: 64, fontSize: 15, fontVariant: ['tabular-nums'], textAlign: 'right' }}>{r.first} / {r.repeat}</Text>
             </View>
@@ -67,7 +67,7 @@ export default function Climbs() {
       )}
 
       <View style={{ gap: theme.space.sm, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Training</Text>
+        <Text accessibilityRole="header" style={display(26)}>Training</Text>
         <Text style={{ fontSize: 15, color: theme.color.muted }}>Runs in the workout coach with its timer and beeps. Edit them in Workouts like any other.</Text>
         {TRAINING.map(([kind, name, detail]) => (
           <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, borderTopWidth: theme.rule / 2, borderColor: theme.color.line }}>

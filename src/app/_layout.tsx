@@ -4,6 +4,7 @@ import {
   AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_600SemiBold,
   AtkinsonHyperlegibleNext_700Bold, AtkinsonHyperlegibleNext_800ExtraBold, useFonts,
 } from '@expo-google-fonts/atkinson-hyperlegible-next'
+import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import * as SecureStore from 'expo-secure-store'
@@ -26,7 +27,7 @@ const secureStorage = {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_600SemiBold,
-    AtkinsonHyperlegibleNext_700Bold, AtkinsonHyperlegibleNext_800ExtraBold,
+    AtkinsonHyperlegibleNext_700Bold, AtkinsonHyperlegibleNext_800ExtraBold, BarlowCondensed_600SemiBold, BarlowCondensed_700Bold,
   })
   // A font that fails falls back to the system face. On the web the page draws at once and the face swaps in.
   const ready = fontsLoaded || !!fontError || Platform.OS === 'web'

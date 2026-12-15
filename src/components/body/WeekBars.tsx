@@ -29,7 +29,7 @@ export function WeekBars({ title, unit = '', weeks }: { title: string; unit?: st
             style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
             <View style={{
               height: `${Math.max(x.value ? 3 : 0, (x.value / max) * 100)}%`, borderTopLeftRadius: 2, borderTopRightRadius: 2,
-              backgroundColor: i === shown ? theme.color.highlight : theme.color.text, borderWidth: i === shown ? theme.rule : 0, borderColor: theme.color.line,
+              backgroundColor: i === shown ? theme.color.highlight : theme.color.accent, borderWidth: i === shown ? theme.rule : 0, borderColor: theme.color.line,
             }} />
           </Pressable>
         ))}

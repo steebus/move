@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dayKey, monthGrid, planStatus } from './calendar'
+import { dayKey, monthGrid, planStatus, sickOn } from './calendar'
 
 describe('dayKey', () => {
   test('local date as YYYY-MM-DD', () => expect(dayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05'))
@@ -25,4 +25,14 @@ describe('planStatus', () => {
     expect(planStatus(plan, [], '2026-12-10')).toBe('planned')
     expect(planStatus(plan, [], '2026-12-01')).toBe('planned')
   })
+})
+
+describe('sickOn', () => {
+  const rows = [{ kind: 'sickness', startedOn: '2026-12-03', resolvedOn: '2026-12-05' }, { kind: 'sickness', startedOn: '2026-12-10' }, { kind: 'injury', startedOn: '2026-12-01' }]
+  test('inside a resolved sickness, inclusive', () => expect(sickOn(rows, '2026-12-05', '2026-12-15')).toBe(rows[0]))
+  test('an open sickness runs to today, not past it', () => {
+    expect(sickOn(rows, '2026-12-15', '2026-12-15')).toBe(rows[1])
+    expect(sickOn(rows, '2026-12-16', '2026-12-15')).toBeUndefined()
+  })
+  test('injuries are not sickness', () => expect(sickOn(rows, '2026-12-01', '2026-12-15')).toBeUndefined())
 })

@@ -14,7 +14,7 @@ import { bests } from '@/lib/rules'
 import { progress } from '@/lib/progress'
 import { ProgressChart } from '@/components/exercise/ProgressChart'
 import { enter } from '@/motion'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 const BEST_LABELS = [['weight', 'Heaviest', 'kg'], ['reps', 'Most reps', ''], ['seconds', 'Longest', 's'], ['distance', 'Furthest', 'm'], ['e1rm', 'Est. 1RM', 'kg']] as const
 
@@ -62,7 +62,7 @@ export default function ExercisePage() {
 
   const log = (
     <View style={{ gap: theme.space.lg }}>
-      <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700' }}>History</Text>
+      <Text accessibilityRole="header" style={display(32)}>History</Text>
       {history === undefined && <Text style={{ color: theme.color.muted, fontSize: 17 }}>Reading your log…</Text>}
       {history?.length === 0 && <Text style={{ color: theme.color.muted, fontSize: 17 }}>Not logged yet.</Text>}
       {[...sessions.values()].map(sets => (

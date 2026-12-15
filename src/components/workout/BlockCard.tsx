@@ -57,7 +57,7 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: selected ? theme.color.highlight : theme.color.shade, borderBottomWidth: open ? theme.rule : 0, borderColor: theme.color.line }}>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} accessibilityLabel={`Select block ${letter}`} onPress={onToggleSelect}
           style={{ width: 52, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 24, height: 24, borderWidth: 2, borderColor: theme.color.line, backgroundColor: selected ? theme.color.text : theme.color.field, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 24, height: 24, borderWidth: 2, borderColor: theme.color.line, backgroundColor: selected ? theme.color.accent : theme.color.field, alignItems: 'center', justifyContent: 'center' }}>
             {selected && <Tick size={16} color={theme.color.accentText} />}
           </View>
         </Pressable>
@@ -107,7 +107,7 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
                 <Animated.View key={`${be.exerciseId}-${ei}`} layout={layout} entering={enter.item()} exiting={exit.fade}
                   style={{ borderLeftWidth: 5, borderColor: theme.color.line, backgroundColor: exOpen ? theme.color.field : 'transparent' }}>
                   <Pressable accessibilityRole="button" accessibilityState={{ expanded: exOpen }} accessibilityLabel={`${ex?.name ?? 'Exercise'}, ${targetSummary(be.targets, tracks)}`} onPress={() => toggleEx(ei)}
-                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, paddingHorizontal: theme.space.sm, backgroundColor: pressed ? theme.color.highlight : 'transparent' })}>
+                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, paddingHorizontal: theme.space.sm, backgroundColor: pressed ? theme.color.soft : 'transparent' })}>
                     <Text style={{ fontSize: 14, fontWeight: '800', color: theme.color.muted, width: 26 }}>{letter}{ei + 1}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 17, fontWeight: '700' }}>{ex?.name ?? '…'}</Text>

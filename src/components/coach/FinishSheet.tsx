@@ -20,7 +20,7 @@ export function FinishSheet({ open, onClose, onFinish }: { open: boolean; onClos
           const on = feeling === i + 1
           return (
             <Pressable key={f} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Feeling ${i + 1} of 5`} onPress={() => setFeeling(i + 1)}
-              style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, backgroundColor: on ? theme.color.text : pressed ? theme.color.highlight : 'transparent' })}>
+              style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, backgroundColor: on ? theme.color.text : pressed ? theme.color.soft : 'transparent' })}>
               <Text style={{ fontSize: 30, lineHeight: 38, textAlign: 'center' }}>{f}</Text>
             </Pressable>
           )

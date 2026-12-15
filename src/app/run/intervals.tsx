@@ -9,7 +9,7 @@ import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
 import { clock, intervalPlan, position, type Segment } from '@/lib/run'
 import { cancelIntervalAlerts, haptic, scheduleIntervalAlerts } from '@/platform'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 const NAME: Record<Segment['kind'], string> = { warmup: 'Warm up', work: 'Run hard', rest: 'Easy', cooldown: 'Cool down' }
 
@@ -48,13 +48,13 @@ function Running({ plan, onStop }: { plan: Segment[]; onStop: (elapsedSec: numbe
   return (
     <Screen title="Intervals" edges={['bottom']}>
       <View style={{ alignItems: 'center', gap: theme.space.md, paddingVertical: theme.space.xl, backgroundColor: work ? theme.color.highlight : 'transparent', borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <Text accessibilityRole="header" style={{ fontSize: 34, fontWeight: '700' }}>{pos.done ? 'Done' : NAME[seg.kind]}</Text>
+        <Text accessibilityRole="header" style={display(38)}>{pos.done ? 'Done' : NAME[seg.kind]}</Text>
         <Text accessibilityLiveRegion="polite" style={{ fontSize: 96, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{clock(pos.done ? 0 : left)}</Text>
         {seg.round > 0 && !pos.done && <Text style={{ fontSize: 22 }}>Round {seg.round} of {rounds}</Text>}
         {!pos.done && plan[pos.index + 1] && <Text style={{ fontSize: 18, color: theme.color.muted }}>Next: {NAME[plan[pos.index + 1].kind]} {clock(plan[pos.index + 1].sec)}</Text>}
       </View>
       <View style={{ height: 14, borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <View style={{ width: `${Math.min(100, (elapsed / total) * 100)}%`, height: '100%', backgroundColor: theme.color.text }} />
+        <View style={{ width: `${Math.min(100, (elapsed / total) * 100)}%`, height: '100%', backgroundColor: theme.color.accent }} />
       </View>
       <Text style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{clock(Math.min(elapsed, total))} of {clock(total)}</Text>
       <Button size="xl" kind={pos.done ? 'primary' : 'secondary'} label={pos.done ? 'Log this run' : 'Stop and log'} onPress={() => onStop(Math.min(elapsed, total), startedAt)} />

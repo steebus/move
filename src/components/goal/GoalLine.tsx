@@ -17,7 +17,7 @@ export function GoalLine({ goal: g }: { goal: Goal }) {
         <Text style={{ fontSize: 16, fontVariant: ['tabular-nums'] }}>{Math.round(g.current * 10) / 10}{unit} / {g.target}{unit}</Text>
       </View>
       <View style={{ height: 12, borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: g.done ? theme.color.highlight : theme.color.text }} />
+        <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: g.done ? theme.color.highlight : theme.color.accent }} />
       </View>
     </View>
   )

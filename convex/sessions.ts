@@ -6,6 +6,7 @@ import { ConvexError } from 'convex/values'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { newBests } from '../src/lib/rules'
 import { summary as climbSummary } from '../src/lib/climb'
+import { setsFromBlocks } from '../src/lib/pastLog'
 import { block, setValues } from './schema'
 
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
@@ -22,6 +23,25 @@ async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
 export const start = ownerMutation({
   args: { workoutId: v.optional(v.id('workouts')), blocks: v.array(block), startedAt: v.number() },
   handler: (ctx, args) => ctx.db.insert('sessions', { type: 'strength', ...args }),
+})
+
+/** A workout done on a past day, logged after the fact: a finished session with the sets its targets describe. */
+export const logPast = ownerMutation({
+  args: { workoutId: v.id('workouts'), startedAt: v.number(), durationMin: v.number() },
+  handler: async (ctx, { workoutId, startedAt, durationMin }) => {
+    const w = await ctx.db.get(workoutId)
+    if (!w) throw new ConvexError('workout not found')
+    const endedAt = startedAt + durationMin * 60_000
+    const id = await ctx.db.insert('sessions', { type: 'strength', workoutId, blocks: w.blocks, startedAt, endedAt })
+    const sets = setsFromBlocks(w.blocks)
+    for (const [i, s] of sets.entries()) {
+      await ctx.db.insert('sets', {
+        ...s, exerciseId: s.exerciseId as Id<'exercises'>, sessionId: id, clientId: `past-${id}-${i}`,
+        completedAt: startedAt + Math.round(((i + 1) / sets.length) * (endedAt - startedAt - 1)),
+      })
+    }
+    return id
+  },
 })
 
 /** Idempotent on clientId, so a retried write after a dropped connection can't duplicate a set. */

@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/Text'
 import { COLOURS, isHard, summary } from '@/lib/climb'
 import { clock } from '@/lib/run'
 import { haptic } from '@/platform'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 const Swatch = ({ hex, size = 18 }: { hex: string; size?: number }) => (
   <View style={{ width: size, height: size, backgroundColor: hex, borderWidth: 1.5, borderColor: theme.color.line }} />
@@ -21,7 +21,7 @@ const Swatch = ({ hex, size = 18 }: { hex: string; size?: number }) => (
 function Tally({ label, count, onPress, hex, strong }: { label: string; count: number; onPress: () => void; hex?: string; strong?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${count} so far`} onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm, paddingHorizontal: theme.space.md, borderWidth: theme.rule, borderColor: theme.color.line, backgroundColor: pressed ? theme.color.highlight : strong ? theme.color.shade : 'transparent' })}>
+      style={({ pressed }) => ({ flex: 1, minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm, paddingHorizontal: theme.space.md, borderWidth: theme.rule, borderColor: theme.color.line, backgroundColor: pressed ? theme.color.soft : strong ? theme.color.shade : 'transparent' })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, flexShrink: 1 }}>
         {hex && <Swatch hex={hex} />}
         <Text style={{ fontSize: 19, fontWeight: '700', flexShrink: 1 }}>{label}</Text>
@@ -72,12 +72,12 @@ export default function ClimbSession() {
         ))}
       </View>
 
-      <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Warm-up</Text>
+      <Text accessibilityRole="header" style={display(26)}>Warm-up</Text>
       <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
         {COLOURS.filter(c => !isHard(c.key)).map(c => <Tally key={c.key} label={c.label} hex={c.hex} count={count(c.key)} onPress={() => top(c.key)} />)}
       </View>
 
-      <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Boulders</Text>
+      <Text accessibilityRole="header" style={display(26)}>Boulders</Text>
       {COLOURS.filter(c => isHard(c.key)).map(c => (
         <View key={c.key} style={{ flexDirection: 'row', gap: theme.space.sm }}>
           <Tally label={`${c.label} first top`} hex={c.hex} strong count={count(c.key, true)} onPress={() => top(c.key, true)} />
@@ -85,7 +85,7 @@ export default function ClimbSession() {
         </View>
       ))}
 
-      <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>Circuit wall</Text>
+      <Text accessibilityRole="header" style={display(26)}>Circuit wall</Text>
       <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
         <Tally label="+ Lap" count={active.laps} onPress={() => { haptic('light'); void lap({ id, delta: 1 }) }} />
         <Button kind="secondary" label="− Lap" disabled={!active.laps} onPress={() => void lap({ id, delta: -1 })} />

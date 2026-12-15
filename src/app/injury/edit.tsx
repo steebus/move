@@ -17,13 +17,13 @@ import { theme } from '@/theme'
 const SIDES = [['left', 'Left'], ['right', 'Right'], ['both', 'Both / middle']] as const
 
 export default function EditInjury() {
-  const { id } = useLocalSearchParams<{ id?: string }>()
+  const { id, kind, date } = useLocalSearchParams<{ id?: string; kind?: 'sickness'; date?: string }>()
   const all = useQuery(api.injuries.list, id ? {} : 'skip')
   const existing = all?.find(i => i._id === id)
   const create = useMutation(api.injuries.create)
   const update = useMutation(api.injuries.update)
   const remove = useMutation(api.injuries.remove)
-  const [f, setF] = useState({ kind: 'injury' as 'injury' | 'sickness', muscle: '' as Area | '', side: 'both' as 'left' | 'right' | 'both', severity: 1, startedOn: dayKey(new Date()), resolvedOn: undefined as string | undefined, note: '' })
+  const [f, setF] = useState({ kind: (kind ?? 'injury') as 'injury' | 'sickness', muscle: '' as Area | '', side: 'both' as 'left' | 'right' | 'both', severity: 1, startedOn: date ?? dayKey(new Date()), resolvedOn: undefined as string | undefined, note: '' })
   const [confirmDelete, setConfirmDelete] = useState(false)
   useEffect(() => {
     if (existing) { const { _id, _creationTime, ...rest } = existing; setF({ kind: 'injury', ...rest } as typeof f) }

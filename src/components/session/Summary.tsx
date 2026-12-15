@@ -9,7 +9,7 @@ import { Paper } from '@/components/ui/Paper'
 import { AnimatedText, Text } from '@/components/ui/Text'
 import { enter, springs } from '@/motion'
 import { haptic } from '@/platform'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 const LABEL = { weight: 'heaviest weight', reps: 'most reps', seconds: 'longest time', distance: 'longest distance', e1rm: 'best estimated 1RM' } as const
 
@@ -48,12 +48,12 @@ export function Summary({ sessionId, onDone }: { sessionId: Id<'sessions'>; onDo
     <View style={{ flex: 1, justifyContent: 'center', padding: theme.space.xl, gap: theme.space.xl }}>
       <Paper />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AnimatedText accessibilityRole="header" entering={enter.item()} style={{ fontSize: 44, fontWeight: '700' }}>
+        <AnimatedText accessibilityRole="header" entering={enter.item()} style={display(56)}>
           Workout done
         </AnimatedText>
         {summary.bests.length > 0 && (
           <Animated.View
-            entering={enter.fade.delay(250)}
+            entering={enter.fade?.delay(250)}
             style={{ borderWidth: 3, borderColor: theme.color.red, paddingHorizontal: 10, paddingVertical: 2, transform: [{ rotate: '-8deg' }] }}>
             <Text style={{ fontSize: 22, fontWeight: '700', color: theme.color.red, letterSpacing: 2 }}>BEST</Text>
           </Animated.View>

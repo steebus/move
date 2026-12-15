@@ -5,14 +5,14 @@ import { bodyBack } from 'react-native-body-highlighter/dist/assets/bodyBack'
 import { bodyFront } from 'react-native-body-highlighter/dist/assets/bodyFront'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import Svg, { G, Path } from 'react-native-svg'
-import { HatchDefs, hatch } from '@/components/ui/Hatch'
+import { hatch } from '@/components/ui/Hatch'
 import type { Level } from '@/lib/heat'
 import { type Muscle, MUSCLE_LABELS, MUSCLES } from '@/lib/muscles'
 import { durations, useMotion } from '@/motion'
 import { theme } from '@/theme'
 
 export type Hurt = { muscle: string; side: 'left' | 'right' | 'both' }
-type Common = { scale?: number; injured?: Hurt[] }
+type Common = { scale?: number; injured?: Hurt[]; sick?: boolean }
 type HeatProps = Common & { mode: 'heat'; levels: Partial<Record<string, Level>> }
 type PickProps = {
   mode: 'pick'
@@ -29,8 +29,8 @@ const SIDES = [
 ] as const
 
 /**
- * Front and back figures drawn in pencil. Heat: muscles hatched lighter to heavier with the sets done.
- * Pick/show: primary muscles hatched heavy, secondary light. Injuries are ringed in red ballpoint on top.
+ * Front and back figures. Heat: muscles filled lighter to heavier cobalt with the sets done. Sick: the whole body tints amber.
+ * Pick/show: primary muscles hatched heavy, secondary light. Injuries are outlined in red on top.
  */
 export function BodyMap(props: HeatProps | PickProps | ShowProps) {
   const { reduce } = useMotion()
@@ -62,7 +62,7 @@ export function BodyMap(props: HeatProps | PickProps | ShowProps) {
     const by = (l: number) => MUSCLES.filter(m => levelOf(m) === l).map(m => MUSCLE_LABELS[m])
     if (props.mode === 'heat') {
       const parts = [[3, 'heavy'], [2, 'medium'], [1, 'light']].map(([l, w]) => by(l as number).length ? `${w}: ${by(l as number).join(', ')}` : '').filter(Boolean)
-      const hurt = props.injured?.length ? `. Injured: ${props.injured.map(i => i.muscle).join(', ')}` : ''
+      const hurt = (props.injured?.length ? `. Injured: ${props.injured.map(i => i.muscle).join(', ')}` : '') + (props.sick ? '. Currently sick' : '')
       return (parts.length ? `Muscles trained, ${parts.join('; ')}` : 'No muscles trained yet') + hurt
     }
     return `Primary: ${by(3).join(', ') || 'none'}. Secondary: ${by(1).join(', ') || 'none'}`
@@ -77,16 +77,15 @@ export function BodyMap(props: HeatProps | PickProps | ShowProps) {
       {SIDES.map(({ side, parts, viewBox }) => (
         <View key={side}>
           <Svg viewBox={viewBox} width={200 * scale} height={400 * scale}>
-            {/* The figure's viewBox is ~4× its drawn size, so the hatch is scaled up to stay pencil-weight. */}
-            <HatchDefs scale={724 / (200 * scale)} />
+            
             {parts.filter(p => p.slug !== 'hair').map(p => {
               const level = isMuscle(p.slug) ? levelOf(p.slug) : 0
-              const fill = level ? hatch(level) : theme.color.bg
+              const fill = level ? hatch(level) : props.sick ? theme.color.sickSoft : theme.color.surface
               const paths = [...(p.path?.common ?? []), ...(p.path?.left ?? []), ...(p.path?.right ?? [])]
               return (
                 <G key={p.slug} onPress={props.mode === 'pick' && isMuscle(p.slug) ? () => press(p.slug!) : undefined}>
                   {paths.map((d, i) => (
-                    <Path key={i} d={d} fill={fill} stroke={theme.color.text} strokeWidth={0.9 * (724 / (200 * scale))} strokeLinejoin="round" />
+                    <Path key={i} d={d} fill={fill} stroke={props.sick ? theme.color.sick : '#9AA2B4'} strokeWidth={(props.sick ? 1.1 : 0.8) * (724 / (200 * scale))} strokeLinejoin="round" />
                   ))}
                 </G>
               )

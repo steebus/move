@@ -11,7 +11,7 @@ import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
 import { WorkoutGlance } from '@/components/workout/WorkoutGlance'
 import { CLIMB_TRAINING } from '@/lib/climb'
 import { enter } from '@/motion'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 const describe = (b: Block) =>
   b.kind === 'timed'
@@ -32,21 +32,23 @@ export default function WorkoutsScreen() {
       <Columns>
         {(workouts ?? []).map((w, i) => (
           <Animated.View key={w._id} entering={enter.item(i)}>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/workout/edit', params: { id: w._id } })} style={({ pressed }) => [cardStyle, { gap: theme.space.md, backgroundColor: pressed ? theme.color.highlight : 'transparent' }]}>
+            <View style={[cardStyle, { flex: 1, gap: theme.space.md }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${w.name}`} onPress={() => router.push({ pathname: '/workout/edit', params: { id: w._id } })} style={({ pressed }) => ({ flex: 1, gap: theme.space.md, opacity: pressed ? 0.6 : 1 })}>
               <View>
                 <Text style={{ fontSize: 20, fontWeight: '700', color: theme.color.text }}>{w.name}</Text>
                 {w.goal && <Text style={{ color: theme.color.accent, fontWeight: '700' }}>{w.goal}</Text>}
               </View>
               {w.blocks.map((b, j) => <Text key={j} style={{ color: theme.color.muted }}>{describe(b)}</Text>)}
               {all && <WorkoutGlance blocks={w.blocks} exercises={exercises} small />}
+              </Pressable>
               <Button label="Start" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: w._id } })} />
-            </Pressable>
+            </View>
           </Animated.View>
         ))}
       </Columns>
 
       <View style={{ gap: theme.space.sm }}>
-        <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: '700' }}>Climbing & running</Text>
+        <Text accessibilityRole="header" style={display(28)}>Climbing & running</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
           <Button kind={climbing ? 'next' : 'secondary'} label={climbing ? 'Back to climbing' : 'Climbing session'} onPress={() => router.push('/climb/session')} style={{ flexGrow: 1 }} />
           <Button kind="secondary" label="Log a run" onPress={() => router.push('/run/log')} style={{ flexGrow: 1 }} />
