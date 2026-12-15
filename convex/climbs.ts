@@ -19,6 +19,13 @@ export const start = ownerMutation({
   handler: (ctx, { startedAt, place }) => ctx.db.insert('sessions', { type: 'climb', blocks: [], startedAt, climb: { place, problems: [], laps: 0 } }),
 })
 
+/** A climbing session on a past day, logged after the fact: how long, and how many tops if you counted. */
+export const logPast = ownerMutation({
+  args: { startedAt: v.number(), durationMin: v.number(), place: v.optional(v.string()) },
+  handler: (ctx, { startedAt, durationMin, place }) =>
+    ctx.db.insert('sessions', { type: 'climb', blocks: [], startedAt, endedAt: startedAt + Math.max(1, durationMin) * 60_000, climb: { place, problems: [], laps: 0 } }),
+})
+
 /** The climbing session still open, if any. */
 export const active = ownerQuery({
   args: {},
@@ -93,6 +100,6 @@ export const trainingWorkout = ownerMutation({
       ?? await ctx.db.insert('exercises', { ...t.ex, archived: false })
     const targets = 'targets' in t ? t.targets : {}
     const block = { ...t.block, exercises: [{ exerciseId: ex, targets }] } as Block
-    return ctx.db.insert('workouts', { name: t.name, notes: 'Climbing training.', goal: null, blocks: [block] })
+    return ctx.db.insert('workouts', { name: t.name, notes: 'Climbing training.', goal: null, blocks: [block], kind: 'climb' })
   },
 })

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
+import { ACTIVITY, exerciseKind } from '@/lib/activity'
 import { MUSCLE_LABELS, type Muscle } from '@/lib/muscles'
 import { theme } from '@/theme'
 
@@ -26,12 +27,13 @@ export default function EditExercise() {
   const [f, setF] = useState({
     name: '', notes: '', equipment: '', tracks: ['reps', 'weight'] as Track[], primaryMuscles: [] as string[],
     secondaryMuscles: [] as string[], type: 'compound' as 'compound' | 'isolation', pattern: 'push' as Pattern,
+    activity: undefined as 'workout' | 'run' | 'climb' | undefined,
   })
   const [confirmDelete, setConfirmDelete] = useState(false)
   useEffect(() => {
     if (existing) {
-      const { _id, _creationTime, archived: _archived, ...fields } = existing
-      setF(fields)
+      const { _id, _creationTime, archived: _archived, favourite: _favourite, ...fields } = existing
+      setF({ ...fields, activity: fields.activity })
     }
   }, [existing])
 
@@ -48,6 +50,15 @@ export default function EditExercise() {
     <Screen title={id ? 'Edit exercise' : 'New exercise'} edges={['bottom']}>
       <Field label="Name" value={f.name} onChangeText={name => setF({ ...f, name })} placeholder="e.g. Bench press" />
       <Field label="Equipment" value={f.equipment} onChangeText={equipment => setF({ ...f, equipment })} placeholder="Barbell, dumbbells, bodyweight…" />
+      <View style={{ gap: theme.space.sm }}>
+        <Label>Activity</Label>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+          {(['workout', 'run', 'climb'] as const).map(k => (
+            <Chip key={k} label={ACTIVITY[k].label} selected={exerciseKind(f) === k} onPress={() => setF({ ...f, activity: k })} />
+          ))}
+        </View>
+        <Text style={{ color: theme.color.muted }}>Decides which activities offer it. A mixed activity offers everything.</Text>
+      </View>
       <View style={{ gap: theme.space.sm }}>
         <Label>Tracks</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>

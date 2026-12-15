@@ -17,8 +17,11 @@ import { WorkoutGlance } from '@/components/workout/WorkoutGlance'
 import { move, superset } from '@/lib/blocks'
 import { type Last, suggestTargets } from '@/lib/load'
 import { goalDefaults } from '@/lib/rules'
+import { ACTIVITY, ACTIVITY_KINDS, type ActivityKind, offers } from '@/lib/activity'
+import { Segmented } from '@/components/ui/Segmented'
 import { theme } from '@/theme'
 
+const PLACEHOLDER: Record<ActivityKind, string> = { workout: 'e.g. Upper/lower circuit', run: 'e.g. Tuesday tempo', climb: 'e.g. Fingers and boulders', mixed: 'e.g. Lift then run' }
 const GOALS: [Goal, string][] = [[null, 'None'], ['strength', 'Strength'], ['hypertrophy', 'Muscle'], ['endurance', 'Endurance']]
 
 type Item = { key: number; block: Block; open: boolean; selected: boolean }
@@ -47,7 +50,7 @@ function goalSummary(goal: Goal) {
 }
 
 export default function EditWorkout() {
-  const { id } = useLocalSearchParams<{ id?: string }>()
+  const { id, kind: kindParam } = useLocalSearchParams<{ id?: string; kind?: string }>()
   const existing = useQuery(api.workouts.get, id ? { id: id as Id<'workouts'> } : 'skip')
   const all = useQuery(api.exercises.list)
   const create = useMutation(api.workouts.create)
@@ -56,6 +59,7 @@ export default function EditWorkout() {
   const [name, setName] = useState('')
   const [notes, setNotes] = useState('')
   const [goal, setGoal] = useState<Goal>(null)
+  const [kind, setKind] = useState<ActivityKind>(ACTIVITY_KINDS.find(k => k === kindParam) ?? 'workout')
   const [items, setItems] = useState<Item[]>([])
   const { toast, show } = useToast()
   const blocks = items.map(i => i.block)
@@ -65,10 +69,12 @@ export default function EditWorkout() {
   const ids = useMemo(() => [...new Set(items.flatMap(i => i.block.exercises.map(e => e.exerciseId)))], [items])
   const referenced = useQuery(api.exercises.many, ids.length ? { ids } : 'skip')
   const exercises = useMemo(() => new Map([...(all ?? []), ...(referenced ?? [])].map(e => [e._id as string, e])), [all, referenced])
+  // Exercises already in that the kind wouldn't offer: kept, but said, so a kind change is never silent.
+  const strays = [...new Set(ids.map(i => exercises.get(i)).filter(e => e && !offers(kind, e)).map(e => e!.name))]
 
   useEffect(() => {
     if (!existing) return
-    setName(existing.name); setNotes(existing.notes); setGoal(existing.goal); setItems(existing.blocks.map(b => item(b, existing.blocks.length <= 2)))
+    setName(existing.name); setNotes(existing.notes); setGoal(existing.goal); setKind(existing.kind); setItems(existing.blocks.map(b => item(b, existing.blocks.length <= 2)))
   }, [existing])
 
   const newBlock = (): Block => {
@@ -78,7 +84,7 @@ export default function EditWorkout() {
   const patch = (i: number, p: Partial<Item>) => setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x)))
   const selectedCount = items.filter(i => i.selected).length
   const save = async () => {
-    const w = { name: name.trim() || 'Workout', notes, goal, blocks: blocks.filter(b => b.exercises.length > 0) }
+    const w = { name: name.trim() || ACTIVITY[kind].label, notes, goal, kind, blocks: blocks.filter(b => b.exercises.length > 0) }
     if (id) { await update({ id: id as Id<'workouts'>, ...w }); return id as Id<'workouts'> }
     return create(w)
   }
@@ -86,8 +92,17 @@ export default function EditWorkout() {
   return (
     <Screen edges={['bottom']} overlay={toast}>
       {/* The title sits in the header beside the back arrow, so the page starts with the work. */}
-      <Stack.Screen options={{ headerTitle: id ? 'Edit workout' : 'New workout', headerTitleStyle: { fontFamily: theme.family.bold, fontSize: 24 } }} />
-      <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Upper/lower circuit" />
+      <Stack.Screen options={{ headerTitle: `${id ? 'Edit' : 'New'} ${kind === 'mixed' ? 'mixed session' : ACTIVITY[kind].label.toLowerCase()}`, headerTitleStyle: { fontFamily: theme.family.bold, fontSize: 24 } }} />
+      <Field label="Name" value={name} onChangeText={setName} placeholder={PLACEHOLDER[kind]} />
+      <View style={{ gap: theme.space.sm }}>
+        <Label>Kind</Label>
+        <Segmented label="Kind" value={kind} onChange={setKind} options={ACTIVITY_KINDS.map(k => [k, ACTIVITY[k].label] as const)} />
+        {strays.length > 0 && (
+          <Text style={{ color: theme.color.red }}>
+            {strays.join(', ')} {strays.length === 1 ? "isn't" : "aren't"} {kind === 'climb' ? 'climbing' : `a ${ACTIVITY[kind].label.toLowerCase()}`} exercise. They stay, but new ones come only from {ACTIVITY[kind].label.toLowerCase()} exercises{kind === 'workout' ? '' : ', or pick Mixed'}.
+          </Text>
+        )}
+      </View>
       <View style={{ gap: theme.space.sm }}>
         <Label>Goal</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
@@ -162,15 +177,16 @@ export default function EditWorkout() {
         }} />
       </View>
       {id && (
-        <Button kind={confirmDelete ? 'danger' : 'ghost'} label={confirmDelete ? 'Tap again to delete' : 'Delete workout'} onPress={async () => {
+        <Button kind={confirmDelete ? 'danger' : 'ghost'} label={confirmDelete ? 'Tap again to delete' : 'Delete'} onPress={async () => {
           if (!confirmDelete) return setConfirmDelete(true)
           await remove({ id: id as Id<'workouts'> })
-          router.replace('/workouts')
+          router.replace('/activity')
         }} />
       )}
       <ExercisePicker
         open={picking !== null}
         onClose={() => setPicking(null)}
+        kind={kind}
         onPick={eid => {
           if (picking === null) return
           const ex = all?.find(e => e._id === eid)

@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/Button'
 import { Segmented } from '@/components/ui/Segmented'
 import { hatch, Tick } from '@/components/ui/Hatch'
 import { Row } from '@/components/ui/Row'
-import { Sheet } from '@/components/ui/Sheet'
 import { cardStyle, Screen } from '@/components/ui/Screen'
 import { useLayout } from '@/layout'
 import { type Active, load } from '@/lib/activeSession'
@@ -20,6 +19,9 @@ import { reminders } from '@/lib/reminders'
 import { weekStart } from '@/lib/week'
 import { syncReminders } from '@/platform'
 import { GoalLine } from '@/components/goal/GoalLine'
+import { ActivitySheet } from '@/components/activity/ActivitySheet'
+import { startActions } from '@/components/activity/actions'
+import { ACTIVITY, ACTIVITY_KINDS, type ActivityKind } from '@/lib/activity'
 import { heatLevel, type Level, muscleSets, type Window, windowRange } from '@/lib/heat'
 import { enter } from '@/motion'
 import { display, theme } from '@/theme'
@@ -30,7 +32,7 @@ const LEGEND = ['Not trained', 'Under 10 sets', '10–20 sets', 'Over 20']
 export default function Home() {
   const [win, setWin] = useState<Window>('week')
   const [active, setActive] = useState<Active | null | undefined>(undefined) // undefined until storage has answered
-  const [choosing, setChoosing] = useState(false)
+  const [choosing, setChoosing] = useState<false | 'any' | ActivityKind>(false)
   const { wide } = useLayout()
   useFocusEffect(useCallback(() => { void load().then(setActive) }, []))
 
@@ -38,7 +40,6 @@ export default function Home() {
   const sets = useQuery(api.sessions.setsSince, { from: range.from })
   const ids = useMemo(() => [...new Set((sets ?? []).map(s => s.exerciseId))], [sets])
   const exercises = useQuery(api.exercises.many, ids.length ? { ids } : 'skip')
-  const workouts = useQuery(api.workouts.list, choosing ? {} : 'skip')
   const injuries = useQuery(api.injuries.list, {})
   const current = useMemo(() => (injuries ?? []).filter(i => !i.resolvedOn), [injuries])
   const hurt = useMemo(() => current.filter(i => i.kind !== 'sickness'), [current])
@@ -81,22 +82,22 @@ export default function Home() {
     <Text style={{ fontSize: 17, color: theme.color.sickText }}>Off sick since {new Date(sickness.startedOn + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}{sickness.note ? ` · ${sickness.note}` : ''}</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
       <Button label="I'm better" onPress={() => router.push({ pathname: '/injury/edit', params: { id: sickness._id } })} />
-      <Button kind="secondary" label="Train anyway" onPress={() => setChoosing(true)} />
+      <Button kind="secondary" label="Train anyway" onPress={() => setChoosing('any')} />
     </View>
   </>) : next?.date === today ? hero(theme.color.accent, <>
     <Text style={[{ fontSize: 15, fontWeight: '700', opacity: 0.8 }, onCobalt]}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
     <Text style={[display(44), onCobalt]}>{next.workoutName}</Text>
     <Button kind="next" size="xl" label="Start it" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
-    <Pressable accessibilityRole="button" onPress={() => setChoosing(true)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+    <Pressable accessibilityRole="button" onPress={() => setChoosing('any')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
       <Text style={[{ fontWeight: '700', textDecorationLine: 'underline' }, onCobalt]}>Start something else</Text>
     </Pressable>
   </>) : hero(theme.color.accent, <>
     <Text style={[display(44), onCobalt]}>Ready when you are</Text>
-    <Button kind="next" size="xl" label="Start workout" onPress={() => setChoosing(true)} />
+    <Button kind="next" size="xl" label="Start" onPress={() => setChoosing('any')} />
     <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
-      {([['Freestyle', () => router.push({ pathname: '/session/coach', params: { empty: '1' } })], ['Run', () => router.push('/runs')], ['Climb', () => router.push('/climbs')]] as const).map(([l, go]) => (
-        <Pressable key={l} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: theme.radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.onAccentPress : theme.color.onAccentHover })}>
-          <Text style={[{ fontWeight: '700', fontSize: 16 }, onCobalt]}>{l}</Text>
+      {ACTIVITY_KINDS.map(k => (
+        <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Start: ${ACTIVITY[k].label}`} onPress={() => setChoosing(k)} style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: theme.radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.onAccentPress : theme.color.onAccentHover })}>
+          <Text style={[{ fontWeight: '700', fontSize: 15 }, onCobalt]}>{ACTIVITY[k].label}</Text>
         </Pressable>
       ))}
     </View>
@@ -167,7 +168,7 @@ export default function Home() {
       <View style={cardStyle}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text accessibilityRole="header" style={display(24)}>This week</Text>
-          {week > 0 && <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.accent }}>{week} {week === 1 ? 'workout' : 'workouts'}</Text>}
+          {week > 0 && <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.accent }}>{week} {week === 1 ? 'activity' : 'activities'}</Text>}
         </View>
         {recent?.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Nothing logged yet this week.</Text>}
         {[...(recent ?? [])].reverse().map(r => (
@@ -202,16 +203,9 @@ export default function Home() {
       ) : (
         <>{start}{sickBanner}{heat}{side}</>
       )}
-      <Sheet open={choosing} onClose={() => setChoosing(false)} title="Start a workout">
-        {workouts?.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts yet. Build one in the Workouts tab.</Text>}
-        {(workouts ?? []).map(w => (
-          <Pressable key={w._id} accessibilityRole="button" onPress={() => { setChoosing(false); router.push({ pathname: '/session/coach', params: { workoutId: w._id } }) }}
-            style={({ pressed }) => ({ paddingVertical: theme.space.md, paddingHorizontal: theme.space.sm, minHeight: 56, borderBottomWidth: 1, borderColor: theme.color.line, backgroundColor: pressed ? theme.color.soft : 'transparent' })}>
-            <Text style={{ fontSize: 19, fontWeight: '700' }}>{w.name}</Text>
-            <Text style={{ color: theme.color.muted, fontSize: 15 }}>{w.blocks.length} {w.blocks.length === 1 ? 'block' : 'blocks'}</Text>
-          </Pressable>
-        ))}
-      </Sheet>
+      <ActivitySheet open={!!choosing} onClose={() => setChoosing(false)} title="Start" kind={choosing && choosing !== 'any' ? choosing : undefined}
+        actions={startActions} listTitle="Your activities" pickIcon="play"
+        onPickWorkout={w => router.push({ pathname: '/session/coach', params: { workoutId: w._id } })} />
     </Screen>
   )
 }

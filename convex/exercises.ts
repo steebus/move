@@ -22,6 +22,11 @@ export const update = ownerMutation({
   handler: async (ctx, { id, ...fields }) => ctx.db.patch(id, fields),
 })
 
+export const setFavourite = ownerMutation({
+  args: { id: v.id('exercises'), favourite: v.boolean() },
+  handler: (ctx, { id, favourite }) => ctx.db.patch(id, { favourite }),
+})
+
 const usesExercise = (blocks: Block[], id: Id<'exercises'>) => blocks.some(b => b.exercises.some(e => e.exerciseId === id))
 
 /** Deletes an unused exercise. One with logged sets, or in a workout or a session, is archived so nothing breaks. */

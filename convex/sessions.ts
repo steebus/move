@@ -3,11 +3,12 @@ import { v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
 import { ConvexError } from 'convex/values'
+import { kinds } from './lib/activity'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { newBests } from '../src/lib/rules'
 import { summary as climbSummary } from '../src/lib/climb'
 import { setsFromBlocks } from '../src/lib/pastLog'
-import { block, setValues } from './schema'
+import { activityKind, block, setValues } from './schema'
 
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
 async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
@@ -110,20 +111,26 @@ export const remove = ownerMutation({
   },
 })
 
+/**
+ * Finished sessions, newest first, each with its activity kind. With `kind`, only that kind: filtered within each
+ * page, so a page can come back short. ponytail: fine for one person's log; store the kind on sessions if it drags.
+ */
 export const list = ownerQuery({
-  args: { paginationOpts: paginationOptsValidator },
-  handler: async (ctx, { paginationOpts }) => {
+  args: { paginationOpts: paginationOptsValidator, kind: v.optional(activityKind) },
+  handler: async (ctx, { paginationOpts, kind }) => {
     const page = await ctx.db.query('sessions').withIndex('by_startedAt').order('desc')
       .filter(q => q.neq(q.field('endedAt'), undefined)) // workouts in progress live in the coach, not history
       .paginate(paginationOpts)
+    const { ofSession } = await kinds(ctx)
     const rows = await Promise.all(
       page.page.map(async s => ({
         ...s,
+        kind: await ofSession(s),
         workoutName: await nameOf(ctx, s),
         setCount: (await setsOf(ctx, s._id)).length,
       })),
     )
-    return { ...page, page: rows }
+    return { ...page, page: kind ? rows.filter(r => r.kind === kind) : rows }
   },
 })
 
@@ -132,9 +139,10 @@ export const inRange = ownerQuery({
   args: { from: v.number(), to: v.number() },
   handler: async (ctx, { from, to }) => {
     const rows = await ctx.db.query('sessions').withIndex('by_startedAt', q => q.gte('startedAt', from).lte('startedAt', to)).collect()
+    const { ofSession } = await kinds(ctx)
     return Promise.all(rows.filter(s => s.endedAt !== undefined).map(async s => ({
       _id: s._id, startedAt: s.startedAt, endedAt: s.endedAt, workoutId: s.workoutId, feeling: s.feeling,
-      type: s.type, workoutName: await nameOf(ctx, s),
+      type: s.type, kind: await ofSession(s), workoutName: await nameOf(ctx, s),
     })))
   },
 })

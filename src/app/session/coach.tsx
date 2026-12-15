@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button'
 import { Tick } from '@/components/ui/Hatch'
 import { Paper } from '@/components/ui/Paper'
 import { Sheet } from '@/components/ui/Sheet'
+import { ACTIVITY_KINDS } from '@/lib/activity'
 import { restRemaining } from '@/lib/activeSession'
 import { circuitGrid, shortSet } from '@/lib/circuit'
 import { isLastRound, nextStep, type Position, type Step, timerAlerts } from '@/lib/coach'
@@ -42,8 +43,11 @@ function elapsed(ms: number) {
 
 export default function CoachScreen() {
   useKeepAwake()
-  const params = useLocalSearchParams<{ workoutId?: string; empty?: string }>()
-  const coachParams = useMemo(() => ({ workoutId: params.workoutId, empty: params.empty === '1' }), [params.workoutId, params.empty])
+  const params = useLocalSearchParams<{ workoutId?: string; empty?: string; kind?: string }>()
+  const coachParams = useMemo(() => ({
+    workoutId: params.workoutId, empty: params.empty === '1',
+    kind: ACTIVITY_KINDS.find(k => k === params.kind),
+  }), [params.workoutId, params.empty, params.kind])
   const sounds = {
     tick: useAudioPlayer(require('@/assets/sounds/tick.wav')),
     go: useAudioPlayer(require('@/assets/sounds/go.wav')),
@@ -303,7 +307,7 @@ export default function CoachScreen() {
           </Animated.View>
         </View>
       )}
-      <ExercisePicker open={picker} onClose={() => setPicker(false)} onPick={coach.addExercise} />
+      <ExercisePicker open={picker} onClose={() => setPicker(false)} onPick={coach.addExercise} kind={active.kind ?? 'mixed'} />
       <Sheet open={setsOpen} onClose={() => setSetsOpen(false)} title="Logged sets">
         <LoggedSets sessionId={active.sessionId as Id<'sessions'>} />
       </Sheet>

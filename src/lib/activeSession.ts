@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { FunctionArgs } from 'convex/server'
 import type { api } from '../../convex/_generated/api'
 import type { Block, Goal } from '../../convex/schema'
+import type { ActivityKind } from './activity'
 import type { Step } from './coach'
 import type { SetValues } from './rules'
 
@@ -12,6 +13,7 @@ export type Active = {
   sessionId: string
   workoutId: string | null
   goal: Goal
+  kind?: ActivityKind // gates what Add exercise offers; missing on sessions saved before activities
   blocks: Block[]
   step: Step
   startedAt: number

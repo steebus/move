@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
+import { ActivitySheet } from '@/components/activity/ActivitySheet'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Tick } from '@/components/ui/Hatch'
@@ -12,7 +13,6 @@ import { Row } from '@/components/ui/Row'
 import { cardStyle, Screen } from '@/components/ui/Screen'
 import { Segmented } from '@/components/ui/Segmented'
 import { useToast } from '@/components/ui/Toast'
-import { Sheet } from '@/components/ui/Sheet'
 import { Text } from '@/components/ui/Text'
 import { dayKey, monthGrid, planStatus, sickOn } from '@/lib/calendar'
 import { useLayout } from '@/layout'
@@ -39,11 +39,12 @@ export default function Calendar() {
   const plans = useQuery(api.plans.inRange, { from, to })
   const sessions = useQuery(api.sessions.inRange, { from: parseKey(from).getTime(), to: parseKey(to).getTime() + 86_400_000 - 1 })
   const injuries = useQuery(api.injuries.list, {})
-  const workouts = useQuery(api.workouts.list, sheet ? {} : 'skip')
   const create = useMutation(api.plans.create)
   const remove = useMutation(api.plans.remove)
   const logPast = useMutation(api.sessions.logPast)
+  const logClimb = useMutation(api.climbs.logPast)
   const removeSession = useMutation(api.sessions.remove)
+  const removeClimb = useMutation(api.climbs.remove)
   const { toast, show } = useToast()
 
   const days = useMemo(() => (sessions ?? []).map(s => ({ ...s, day: dayKey(new Date(s.startedAt)) })), [sessions])
@@ -157,22 +158,25 @@ export default function Calendar() {
         </View>
       ))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm, marginTop: theme.space.xs }}>
-        {isPast && <Button label="Log a workout" onPress={() => setSheet('log')} style={{ flexGrow: 1 }} />}
-        {canPlan && <Button kind={isPast ? 'secondary' : 'primary'} label="Plan a workout" onPress={() => setSheet('plan')} style={{ flexGrow: 1 }} />}
+        {isPast && <Button label="Log activity" onPress={() => setSheet('log')} style={{ flexGrow: 1 }} />}
+        {canPlan && <Button kind={isPast ? 'secondary' : 'primary'} label="Plan activity" onPress={() => setSheet('plan')} style={{ flexGrow: 1 }} />}
         {isPast && !sel.sick && <Button kind="secondary" label="Log sickness" onPress={() => router.push({ pathname: '/injury/edit', params: { kind: 'sickness', date: selected } })} style={{ flexGrow: 1 }} />}
       </View>
     </View>
   )
 
+  // Logged at the typed time, else midday, so it lands on the right day in every timezone.
+  const startAt = () => {
+    const [h, m] = /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim().split(':').map(Number) : [12, 0]
+    const at = parseKey(selected); at.setHours(h, m)
+    return at.getTime()
+  }
   const pick = async (workoutId: Id<'workouts'>, name: string) => {
     if (sheet === 'plan') {
       const id = await create({ date: selected, workoutId, time: /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim() : undefined })
       show(`Planned ${name} for ${short}`, () => void remove({ id }))
     } else {
-      // Logged at the typed time, else midday, so it lands on the right day in every timezone.
-      const [h, m] = /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim().split(':').map(Number) : [12, 0]
-      const at = parseKey(selected); at.setHours(h, m)
-      const id = await logPast({ workoutId, startedAt: at.getTime(), durationMin: Math.max(1, Number(minutes) || 45) })
+      const id = await logPast({ workoutId, startedAt: startAt(), durationMin: Math.max(1, Number(minutes) || 45) })
       if (detail === 'sets') router.push({ pathname: '/session/[id]', params: { id } })
       else show(`Logged ${name} on ${short}`, () => void removeSession({ id }))
     }
@@ -188,28 +192,34 @@ export default function Calendar() {
           <View style={{ flex: 3, minWidth: 0 }}>{panel}</View>
         </View>
       ) : <>{grid}{panel}</>}
-      <Sheet open={!!sheet} onClose={() => setSheet(null)} title={sheet === 'log' ? `Log for ${short}` : `Plan for ${short}`}>
-        <View style={{ gap: theme.space.md, marginBottom: theme.space.md }}>
-          {sheet === 'log' && <>
-            <Segmented label="How much detail" value={detail} onChange={setDetail} options={[['done', 'Just mark it done'], ['sets', 'Enter my sets']]} />
-            <Text style={{ fontSize: 14, color: theme.color.muted }}>
-              {detail === 'done' ? 'Logs the workout as written, so it counts on the calendar and the body map.' : 'Logs it as written, then opens it so you can correct each set.'}
-            </Text>
-          </>}
-          <View style={{ flexDirection: 'row', gap: theme.space.md }}>
-            <View style={{ flex: 1 }}><Field label={sheet === 'log' ? 'Start time (optional)' : 'Time (optional)'} value={time} onChangeText={setTime} placeholder="07:30" keyboardType="numbers-and-punctuation" /></View>
-            {sheet === 'log' && <View style={{ flex: 1 }}><Field label="Minutes" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" /></View>}
+      <ActivitySheet open={!!sheet} onClose={() => setSheet(null)} title={sheet === 'log' ? `Log ${short}` : `Plan ${short}`}
+        listTitle={sheet === 'log' ? 'Log one of yours, as written' : 'Plan one of yours'} pickIcon={sheet === 'log' ? 'chevron-right' : 'plus'}
+        onPickWorkout={w => void pick(w._id, w.name)}
+        header={k => (
+          <View style={{ gap: theme.space.md, marginBottom: theme.space.md }}>
+            {sheet === 'log' && k !== 'run' && <>
+              <Segmented label="How much detail" value={detail} onChange={setDetail} options={[['done', 'Just mark it done'], ['sets', 'Enter my sets']]} />
+              <Text style={{ fontSize: 14, color: theme.color.muted }}>
+                {detail === 'done' ? 'Logs it as written, so it counts on the calendar and the body map.' : 'Logs it as written, then opens it so you can correct each set.'}
+              </Text>
+            </>}
+            {!(sheet === 'log' && k === 'run') && (
+              <View style={{ flexDirection: 'row', gap: theme.space.md }}>
+                <View style={{ flex: 1 }}><Field label={sheet === 'log' ? 'Start time (optional)' : 'Time (optional)'} value={time} onChangeText={setTime} placeholder="07:30" keyboardType="numbers-and-punctuation" /></View>
+                {sheet === 'log' && <View style={{ flex: 1 }}><Field label="Minutes" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" /></View>}
+              </View>
+            )}
           </View>
-        </View>
-        {workouts?.length === 0 && <Text style={{ color: theme.color.muted, fontSize: 17 }}>No workouts yet. Build one in Workouts.</Text>}
-        {(workouts ?? []).map(w => (
-          <Row key={w._id} label={`${sheet === 'log' ? 'Log' : 'Plan'} ${w.name}`} onPress={() => void pick(w._id, w.name)}
-            style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: theme.color.line, borderRadius: 0, paddingHorizontal: theme.space.sm }}>
-            <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{w.name}</Text>
-            <Feather name={sheet === 'log' ? 'chevron-right' : 'plus'} size={20} color={theme.color.accent} />
-          </Row>
-        ))}
-      </Sheet>
+        )}
+        actions={k => sheet !== 'log' ? [] : k === 'run'
+          ? [{ label: 'Log a run on this day', hint: 'Distance, time, how it felt', icon: 'check', onPress: () => router.push({ pathname: '/run/log', params: { startedAt: String(startAt()) } }) }]
+          : k === 'climb'
+            ? [{ label: 'Log a climbing session', hint: 'Counts the day; tops are logged live at the wall', icon: 'check', onPress: async () => {
+                const id = await logClimb({ startedAt: startAt(), durationMin: Math.max(1, Number(minutes) || 90) })
+                setTime('')
+                show(`Logged climbing on ${short}`, () => void removeClimb({ id }))
+              } }]
+            : []} />
     </Screen>
   )
 }

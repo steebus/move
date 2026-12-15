@@ -4,7 +4,10 @@ import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
+import { KindTag } from '@/components/activity/KindPicker'
 import { FilterBar } from '@/components/exercise/FilterBar'
+import { Star } from '@/components/ui/Star'
+import { exerciseKind } from '@/lib/activity'
 import { Button } from '@/components/ui/Button'
 import { Row } from '@/components/ui/Row'
 import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
@@ -12,7 +15,7 @@ import { Text } from '@/components/ui/Text'
 import { type ExerciseFilter, filterExercises } from '@/lib/filter'
 import { MUSCLE_LABELS, type Muscle } from '@/lib/muscles'
 import { enter, layout } from '@/motion'
-import { display, theme } from '@/theme'
+import { theme } from '@/theme'
 
 export default function ExercisesScreen() {
   const exercises = useQuery(api.exercises.list)
@@ -22,6 +25,7 @@ export default function ExercisesScreen() {
   const hurt = new Set((injuries ?? []).filter(i => !i.resolvedOn).map(i => i.muscle))
   const shown = filterExercises(exercises ?? [], filter)
   const missing = useQuery(api.seed.missingStarters, {})
+  const favourite = useMutation(api.exercises.setFavourite)
   const addStarters = useMutation(api.seed.addMissingStarters)
   return (
     <Screen title="Exercises" right={<Button label="New exercise" onPress={() => router.push('/exercise/edit')} />}>
@@ -30,19 +34,6 @@ export default function ExercisesScreen() {
         <View style={[cardStyle, { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.space.sm }]}>
           <Text style={{ fontSize: 16, flexShrink: 1 }}>New in the starter library: {missing!.length} climbing and running exercises (circuit wall, boulders, hangboard, runs).</Text>
           <Button label="Add them" onPress={() => void addStarters({})} />
-        </View>
-      )}
-      {/* Climbing sessions and runs have logs of their own: they sit here with the exercises, not only on Home. */}
-      {!filter.q && !filter.muscle && !filter.equipment && (
-        <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
-          <Row onPress={() => router.push('/climbs')} style={[cardStyle, { flex: 1, gap: 2, backgroundColor: theme.color.soft, borderColor: theme.color.soft, boxShadow: undefined }]}>
-            <Text style={[display(24), { color: theme.color.accent }]}>Climbing</Text>
-            <Text style={{ fontSize: 14, color: theme.color.muted }}>Tops by colour, training</Text>
-          </Row>
-          <Row onPress={() => router.push('/runs')} style={[cardStyle, { flex: 1, gap: 2, backgroundColor: theme.color.soft, borderColor: theme.color.soft, boxShadow: undefined }]}>
-            <Text style={[display(24), { color: theme.color.accent }]}>Runs</Text>
-            <Text style={{ fontSize: 14, color: theme.color.muted }}>Distance, pace, intervals</Text>
-          </Row>
         </View>
       )}
       {exercises === undefined && <Text style={{ fontSize: 17, color: theme.color.muted }}>Reading your log…</Text>}
@@ -57,7 +48,11 @@ export default function ExercisesScreen() {
             <Animated.View key={e._id} entering={enter.item(i)} layout={layout}>
               <Row onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: e._id } })}
                 style={[cardStyle, { gap: 4, padding: theme.space.lg }]}>
-                <Text style={{ fontSize: 19, fontWeight: '700' }}>{e.name}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, marginVertical: -theme.space.sm }}>
+                  <Text style={{ fontSize: 19, fontWeight: '700', flex: 1 }}>{e.name}</Text>
+                  <KindTag kind={exerciseKind(e)} />
+                  <Star on={!!e.favourite} label={e.name} onChange={f => void favourite({ id: e._id, favourite: f })} />
+                </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.space.md }}>
                   {e.primaryMuscles.map(m => <Text key={m} style={{ fontSize: 15, color: theme.color.accent, fontWeight: '600' }}>{MUSCLE_LABELS[m as Muscle] ?? m}</Text>)}
                   <Text style={{ color: theme.color.muted, fontSize: 15 }}>{e.equipment}</Text>

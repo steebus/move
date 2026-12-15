@@ -61,7 +61,7 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="calendar" options={{ title: 'Calendar', tabBarIcon: icon('calendar') }} />
-      <Tabs.Screen name="workouts" options={{ title: 'Workouts', tabBarIcon: icon('zap') }} />
+      <Tabs.Screen name="activity" options={{ title: 'Activity', tabBarIcon: icon('zap') }} />
       <Tabs.Screen name="exercises" options={{ title: 'Exercises', tabBarIcon: icon('list') }} />
       <Tabs.Screen name="history" options={{ title: 'History', tabBarIcon: icon('clock') }} />
     </Tabs>

@@ -15,6 +15,7 @@ import type * as exercises from "../exercises.js";
 import type * as goals from "../goals.js";
 import type * as http from "../http.js";
 import type * as injuries from "../injuries.js";
+import type * as lib_activity from "../lib/activity.js";
 import type * as lib_owner from "../lib/owner.js";
 import type * as lib_redirects from "../lib/redirects.js";
 import type * as ping from "../ping.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   goals: typeof goals;
   http: typeof http;
   injuries: typeof injuries;
+  "lib/activity": typeof lib_activity;
   "lib/owner": typeof lib_owner;
   "lib/redirects": typeof lib_redirects;
   ping: typeof ping;

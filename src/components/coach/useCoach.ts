@@ -5,6 +5,7 @@ import { AppState } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import type { Block } from '../../../convex/schema'
+import type { ActivityKind } from '@/lib/activity'
 import { ack, type Active, clear, enqueue, isOther, load, type PendingSet, remember, save } from '@/lib/activeSession'
 import { type Choice, firstStep, nextStep, type Position, type Step } from '@/lib/coach'
 import { cancelRestNotification, haptic, notifyRestAt, prepareNotifications } from '@/platform'
@@ -24,7 +25,7 @@ const clientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).
  * The live coach's state. Every change is saved on the phone before any network call, and logged sets wait in an
  * outbox until Convex confirms them, so a crash, a reload or a dropped signal never loses a set.
  */
-export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue: (c: Cue) => void) {
+export function useCoach(params: { workoutId?: string; empty?: boolean; kind?: ActivityKind }, onCue: (c: Cue) => void) {
   const convex = useConvex()
   const [active, setActive] = useState<Active | null>(null)
   const [missing, setMissing] = useState(false)
@@ -68,20 +69,22 @@ export function useCoach(params: { workoutId?: string; empty?: boolean }, onCue:
   const start = useCallback(async (cancelled: () => boolean) => {
     let blocks: Block[] = []
     let goal: Active['goal'] = null
+    let kind = params.kind
     if (params.workoutId) {
       const w = await convex.query(api.workouts.get, { id: params.workoutId as Id<'workouts'> })
       if (!w) { setMissing(true); return }
       blocks = w.blocks
       goal = w.goal
+      kind = w.kind
     } else if (!params.empty) { setMissing(true); return }
     const startedAt = Date.now()
     const sessionId = await convex.mutation(api.sessions.start, {
       workoutId: params.workoutId as Id<'workouts'> | undefined, blocks, startedAt,
     })
     if (cancelled()) return
-    const first = enterStep({ sessionId, workoutId: params.workoutId ?? null, goal, blocks, step: { kind: 'done' }, startedAt, restEndsAt: null, pending: [] }, firstStep(blocks))
+    const first = enterStep({ sessionId, workoutId: params.workoutId ?? null, goal, kind, blocks, step: { kind: 'done' }, startedAt, restEndsAt: null, pending: [] }, firstStep(blocks))
     commit(first)
-  }, [convex, commit, params.workoutId, params.empty])
+  }, [convex, commit, params.workoutId, params.empty, params.kind])
 
   // Start or resume. A saved workout that isn't the one asked for waits for a choice instead of silently resuming.
   useEffect(() => {

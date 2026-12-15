@@ -204,6 +204,25 @@ suggestion if one applies, otherwise last time's numbers. Phase 6 builds workout
    muscles trained in the last 48 hours, with sets, reps, load and rest taken from the goal table. The result is an
    ordinary workout that can be edited.
 
+## Activities (December 2026)
+
+Everything you do is an **activity** of one kind: Workout, Run, Climb or Mixed (`src/lib/activity.ts`). The kind is
+picked first wherever something begins: New, Generate, Start on Home, Log and Plan on the calendar. A two-step sheet
+(`src/components/activity/ActivitySheet.tsx`) asks "What kind?", then offers that kind's own tools (log a run, a
+climbing session, freestyle) and your saved activities of that kind, favourites first.
+
+- **Gating.** Exercises belong to workout, run or climb: set in the exercise editor, else worked out from the
+  equipment (Running → run; wall, hangboard, campus board → climb). A climb also offers the wall-side bar and
+  bodyweight work; Mixed offers everything. The exercise picker, the editor and the coach's Add exercise follow it.
+- **Stored.** `workouts.kind` is optional: rows from before are worked out from their exercises. Sessions don't store
+  it; queries work it out (runs and climbs by type, coached sessions by their workout).
+- **Favourites.** A star on workouts and exercises (`favourite` on both tables). Favourites sort first everywhere
+  and have their own filter.
+- **Activity tab** (was Workouts): one list, filtered by kind, favourites and name. Kind tools and the climbing
+  presets show only under their kind. History and Trends filter by kind too.
+- **Generator.** Run goals are Speed, Tempo and Distance; Mixed is lifts plus a short run finisher; Workout picks
+  only workout exercises, so a run or a boulder never stands in for a lift.
+
 ## Design direction
 
 Explored with the impeccable skill once phase 1 has real screens. Claymorphism is one candidate among several, shown

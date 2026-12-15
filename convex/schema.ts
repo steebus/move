@@ -37,6 +37,9 @@ export const pattern = v.union(
 )
 export const exerciseType = v.union(v.literal('compound'), v.literal('isolation'))
 export const sessionType = v.union(v.literal('strength'), v.literal('run'), v.literal('climb'))
+// What kind of activity a workout is (src/lib/activity.ts). Exercises are one of the first three; mixed takes any.
+export const exerciseActivity = v.union(v.literal('workout'), v.literal('run'), v.literal('climb'))
+export const activityKind = v.union(v.literal('workout'), v.literal('run'), v.literal('climb'), v.literal('mixed'))
 
 export type Track = Infer<typeof track>
 export type Target = Infer<typeof target>
@@ -55,6 +58,7 @@ export const exerciseFields = {
   secondaryMuscles: v.array(v.string()),
   type: exerciseType,
   pattern,
+  activity: v.optional(exerciseActivity), // missing = worked out from the equipment
 }
 
 export const injuryFields = {
@@ -86,9 +90,10 @@ export const setValues = {
 export default defineSchema({
   ...authTables,
 
-  exercises: defineTable({ ...exerciseFields, archived: v.boolean() }).index('by_name', ['name']),
+  exercises: defineTable({ ...exerciseFields, archived: v.boolean(), favourite: v.optional(v.boolean()) }).index('by_name', ['name']),
 
-  workouts: defineTable({ name: v.string(), notes: v.string(), goal, blocks: v.array(block) }),
+  // kind missing = a workout saved before activities: worked out from its exercises.
+  workouts: defineTable({ name: v.string(), notes: v.string(), goal, blocks: v.array(block), kind: v.optional(activityKind), favourite: v.optional(v.boolean()) }),
 
   sessions: defineTable({
     type: sessionType,
