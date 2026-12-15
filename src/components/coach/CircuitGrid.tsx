@@ -62,7 +62,7 @@ export function CircuitGrid({ grid, names, big, currentLabel }: { grid: Grid; na
                   {now ? (
                     <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={`Current set${currentLabel ? `, ${currentLabel}` : ''}`}>
                       <Wash />
-                      <Text numberOfLines={1} style={{ fontSize: fs - 2, fontWeight: '700' }}>[{c ?? currentLabel ?? '·'}]</Text>
+                      <Text numberOfLines={1} style={{ fontSize: fs - 2, fontWeight: '700', color: theme.color.ink }}>[{c ?? currentLabel ?? '·'}]</Text>
                     </View>
                   ) : c ? (
                     <View accessibilityLabel={`Done, ${c}`} style={{ paddingHorizontal: 2 }}>

@@ -250,7 +250,7 @@ export default function CoachScreen() {
           flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm,
           paddingHorizontal: theme.space.lg, paddingVertical: theme.space.xs, borderBottomWidth: theme.rule, borderColor: theme.color.line,
         }}>
-        <Text style={{ fontSize: 26, fontWeight: '700', minWidth: 100 }}>{at ? `Round ${at.round}` : 'Workout'}</Text>
+        <Text style={[display(30), { minWidth: 100 }]}>{at ? `Round ${at.round}` : 'Workout'}</Text>
         <View style={{ alignItems: 'center' }}>
           <Text style={{ fontSize: 26, fontWeight: '600', fontVariant: ['tabular-nums'] }} accessibilityLabel={`Elapsed ${elapsed(now - active.startedAt)}`}>
             {elapsed(now - active.startedAt)}
@@ -348,7 +348,7 @@ function SetStep({ exercise, targets, at, startedAt, thisSession, hint, onDone }
         ) : null}
       </View>
       <SetInputs exercise={exercise} values={values} onChange={setValues} />
-      <Button size="xl" label="Done set" onPress={() => onDone(values)} style={{ alignSelf: 'stretch', minHeight: 84 }} />
+      <Button size="xl" kind="next" label="Done set" onPress={() => onDone(values)} style={{ alignSelf: 'stretch', minHeight: 84 }} />
     </View>
   )
 }

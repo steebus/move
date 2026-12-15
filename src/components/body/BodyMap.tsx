@@ -85,7 +85,7 @@ export function BodyMap(props: HeatProps | PickProps | ShowProps) {
               return (
                 <G key={p.slug} onPress={props.mode === 'pick' && isMuscle(p.slug) ? () => press(p.slug!) : undefined}>
                   {paths.map((d, i) => (
-                    <Path key={i} d={d} fill={fill} stroke={props.sick ? theme.color.sick : '#9AA2B4'} strokeWidth={(props.sick ? 1.1 : 0.8) * (724 / (200 * scale))} strokeLinejoin="round" />
+                    <Path key={i} d={d} fill={fill} stroke={props.sick ? theme.color.sick : theme.color.outline} strokeWidth={(props.sick ? 1.1 : 0.8) * (724 / (200 * scale))} strokeLinejoin="round" />
                   ))}
                 </G>
               )

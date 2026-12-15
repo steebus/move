@@ -24,8 +24,8 @@ export const blockSummary = (b: Block) => b.kind === 'timed'
 const targetSummary = (t: Targets, tracks: Track[]) =>
   ORDER.filter(k => tracks.includes(k) && t[k]).map(k => describeTarget(t[k], k === 'reps' ? ' reps' : ` ${TRACK[k][1]}`)).join(' · ') || 'No targets'
 
-function Chevron({ open }: { open: boolean }) {
-  return <Text style={{ fontSize: 20, width: 24, textAlign: 'center', transform: [{ rotate: open ? '90deg' : '0deg' }] }}>›</Text>
+function Chevron({ open, color }: { open: boolean; color?: string }) {
+  return <Text style={{ color: color ?? theme.color.text, fontSize: 20, width: 24, textAlign: 'center', transform: [{ rotate: open ? '90deg' : '0deg' }] }}>›</Text>
 }
 
 /**
@@ -64,10 +64,10 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`Block ${letter}, ${kindName(block)}, ${open ? 'fold' : 'unfold'}`} onPress={onToggleOpen}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingVertical: theme.space.md, paddingRight: theme.space.md }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontSize: 20, fontWeight: '800' }}>{letter} <Text style={{ fontSize: 16, fontWeight: '600' }}>· {kindName(block)}</Text></Text>
-            <Text numberOfLines={1} style={{ fontSize: 14, color: theme.color.muted }}>{open ? blockSummary(block) : `${blockSummary(block)} · ${names || 'empty'}`}</Text>
+            <Text style={{ fontSize: 20, fontWeight: '800', color: selected ? theme.color.ink : theme.color.text }}>{letter} <Text style={{ fontSize: 16, fontWeight: '600', color: selected ? theme.color.ink : theme.color.text }}>· {kindName(block)}</Text></Text>
+            <Text numberOfLines={1} style={{ fontSize: 14, color: selected ? theme.color.ink : theme.color.muted }}>{open ? blockSummary(block) : `${blockSummary(block)} · ${names || 'empty'}`}</Text>
           </View>
-          <Chevron open={open} />
+          <Chevron open={open} color={selected ? theme.color.ink : undefined} />
         </Pressable>
       </View>
 

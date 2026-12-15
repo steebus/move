@@ -15,7 +15,7 @@ const icon = (name: ComponentProps<typeof Feather>['name']) => ({ color, size }:
 function TopBar({ state, descriptors, navigateToTab }: BarProps) {
   const { maxContent } = useLayout()
   return (
-    <View accessibilityRole="tablist" style={{ backgroundColor: theme.color.accent }}>
+    <View accessibilityRole="tablist" style={{ backgroundColor: theme.color.bar }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.xl, width: '100%', maxWidth: maxContent, alignSelf: 'center', paddingHorizontal: theme.space.xxl, height: 64 }}>
         <Text style={[display(30), { color: theme.color.accentText, letterSpacing: 1.5 }]}>Move</Text>
         <View style={{ flexDirection: 'row', gap: theme.space.xs, flex: 1 }}>
@@ -30,7 +30,7 @@ function TopTab({ label, on, onPress }: { label: string; on: boolean; onPress: (
   const [hover, setHover] = useState(false)
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}
-      style={{ height: 40, paddingHorizontal: 16, justifyContent: 'center', borderRadius: theme.radius.pill, backgroundColor: on ? theme.color.accentText : hover ? 'rgba(255,255,255,0.14)' : 'transparent' }}>
+      style={{ height: 40, paddingHorizontal: 16, justifyContent: 'center', borderRadius: theme.radius.pill, backgroundColor: on ? theme.color.accentText : hover ? theme.color.onAccentHover : 'transparent' }}>
       <Text style={{ fontSize: 16, fontWeight: '700', color: on ? theme.color.accent : theme.color.accentText }}>{label}</Text>
     </Pressable>
   )

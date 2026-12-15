@@ -56,6 +56,7 @@ export default function EditWorkout() {
   const [notes, setNotes] = useState('')
   const [goal, setGoal] = useState<Goal>(null)
   const [items, setItems] = useState<Item[]>([])
+  const [undoGoal, setUndoGoal] = useState<{ goal: Goal; items: Item[] } | null>(null) // one step back after a goal rewrites targets
   const blocks = items.map(i => i.block)
   const last = useQuery(api.exercises.lastRecords, {})
   const [picking, setPicking] = useState<number | null>(null)
@@ -91,6 +92,7 @@ export default function EditWorkout() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
           {GOALS.map(([g, label]) => (
             <Chip key={label} label={label} selected={goal === g} onPress={() => {
+              setUndoGoal({ goal, items })
               setGoal(g)
               const nb = applyGoal(blocks, g, eid => exercises.get(eid), last ?? {})
               setItems(items.map((x, j) => ({ ...x, block: nb[j] })))
@@ -98,6 +100,12 @@ export default function EditWorkout() {
           ))}
         </View>
         {goal && <Text style={{ color: theme.color.muted }}>{goalSummary(goal)}</Text>}
+        {undoGoal && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
+            <Text style={{ color: theme.color.muted, flexShrink: 1 }}>Reps, rests and loads reset for the new goal.</Text>
+            <Button kind="ghost" label="Undo" onPress={() => { setGoal(undoGoal.goal); setItems(undoGoal.items); setUndoGoal(null) }} />
+          </View>
+        )}
       </View>
       {blocks.some(b => b.exercises.length) && (
         <View style={{ borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.md }}>
@@ -106,7 +114,7 @@ export default function EditWorkout() {
       )}
       {selectedCount > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm, padding: theme.space.sm, backgroundColor: theme.color.highlight, borderWidth: theme.rule, borderColor: theme.color.line }}>
-          <Text style={{ fontSize: 16, fontWeight: '700', marginHorizontal: theme.space.xs }}>{selectedCount} selected</Text>
+          <Text style={{ fontSize: 16, fontWeight: '700', marginHorizontal: theme.space.xs, color: theme.color.ink }}>{selectedCount} selected</Text>
           <Button kind="primary" label="Superset" disabled={selectedCount < 2} onPress={() => {
             const chosen = items.filter(i => i.selected)
             const at = items.findIndex(i => i.selected)
@@ -116,7 +124,7 @@ export default function EditWorkout() {
           }} />
           <Button kind="secondary" label="Duplicate" onPress={() => setItems(items.flatMap(i => (i.selected ? [{ ...i, selected: false }, item(i.block, false)] : [i])))} />
           <Button kind="secondary" label="Delete" onPress={() => setItems(items.filter(i => !i.selected))} />
-          <Button kind="ghost" label="Clear" onPress={() => setItems(items.map(i => ({ ...i, selected: false })))} />
+          <Button kind="secondary" label="Clear" onPress={() => setItems(items.map(i => ({ ...i, selected: false })))} />
         </View>
       )}
       {items.length > 1 && (

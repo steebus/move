@@ -31,10 +31,10 @@ export default function WorkoutsScreen() {
   const made = new Set((workouts ?? []).map(w => w.name))
   const glance = (blocks: Block[]) => {
     const st = workoutStats(blocks, id => exercises.get(id))
-    return `${st.open ? '≈ ' : '~'}${durationLabel(st.seconds)} · ${st.exercises} ${st.exercises === 1 ? 'exercise' : 'exercises'} · ${st.sets} sets`
+    return `${st.open ? '≈ ' : '~'}${durationLabel(st.seconds)} · ${st.exercises} ${st.exercises === 1 ? 'exercise' : 'exercises'} · ${st.sets} ${st.sets === 1 ? 'set' : 'sets'}`
   }
   return (
-    <Screen title="Workouts" right={<View style={{ flexDirection: 'row', gap: theme.space.sm }}><Button kind="next" label="Generate" onPress={() => router.push('/workout/generate')} /><Button label="New" onPress={() => router.push('/workout/edit')} /></View>}>
+    <Screen title="Workouts" right={<View style={{ flexDirection: 'row', gap: theme.space.sm }}><Button kind="secondary" label="Generate" onPress={() => router.push('/workout/generate')} /><Button label="New" onPress={() => router.push('/workout/edit')} /></View>}>
       {workouts?.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts yet. Build one from blocks: straight sets, supersets, circuits or Tabata.</Text>}
       <Columns>
         {(workouts ?? []).map((w, i) => (
@@ -49,7 +49,7 @@ export default function WorkoutsScreen() {
                 </View>
                 {all && columns > 1 && <BodyMap mode="heat" levels={workoutStats(w.blocks, id => exercises.get(id)).levels} scale={0.12} />}
               </Pressable>
-              <Button label="Start" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: w._id } })} />
+              <Button kind="secondary" label="Start" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: w._id } })} />
             </View>
           </Animated.View>
         ))}

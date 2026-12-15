@@ -29,7 +29,7 @@ export default function ExercisesScreen() {
       {(missing ?? []).length > 0 && (
         <View style={[cardStyle, { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.space.sm }]}>
           <Text style={{ fontSize: 16, flexShrink: 1 }}>New in the starter library: {missing!.length} climbing and running exercises (circuit wall, boulders, hangboard, runs).</Text>
-          <Button kind="next" label="Add them" onPress={() => void addStarters({})} />
+          <Button label="Add them" onPress={() => void addStarters({})} />
         </View>
       )}
       {/* Climbing sessions and runs have logs of their own: they sit here with the exercises, not only on Home. */}

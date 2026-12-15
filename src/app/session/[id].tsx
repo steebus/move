@@ -26,7 +26,7 @@ export default function SessionView() {
   const s = data.session
   return (
     <Screen title={new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} edges={['bottom']}>
-      <Text style={{ color: theme.color.muted }}>{minutes(s.startedAt, s.endedAt)} · {data.sets.length} sets</Text>
+      <Text style={{ color: theme.color.muted }}>{minutes(s.startedAt, s.endedAt)} · {data.sets.length} {data.sets.length === 1 ? 'set' : 'sets'}</Text>
       <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
         {[1, 2, 3, 4, 5].map(f => (
           <Button key={f} kind={s.feeling === f ? 'primary' : 'secondary'} onPress={() => update({ id: sessionId, feeling: f })} accessibilityLabel={`Feeling ${f} of 5`}>

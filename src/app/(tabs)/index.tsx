@@ -71,11 +71,18 @@ export default function Home() {
   )
   const onCobalt = { color: theme.color.accentText }
   const start = active === undefined ? <View style={{ height: 180 }} /> : active ? hero(theme.color.highlight, <>
-    <Text style={display(34)}>Workout in progress</Text>
+    <Text style={[display(34), { color: theme.color.ink }]}>Workout in progress</Text>
     <Button size="xl" label="Resume" onPress={() => router.push('/session/coach')} />
   </>) : climbing ? hero(theme.color.highlight, <>
-    <Text style={display(34)}>Climbing session in progress</Text>
+    <Text style={[display(34), { color: theme.color.ink }]}>Climbing session in progress</Text>
     <Button size="xl" label="Back to it" onPress={() => router.push('/climb/session')} />
+  </>) : sickness ? hero(theme.color.sickSoft, <>
+    <Text style={[display(40), { color: theme.color.sickText }]}>Rest day</Text>
+    <Text style={{ fontSize: 17, color: theme.color.sickText }}>Off sick since {new Date(sickness.startedOn + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}{sickness.note ? ` · ${sickness.note}` : ''}</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+      <Button label="I'm better" onPress={() => router.push({ pathname: '/injury/edit', params: { id: sickness._id } })} />
+      <Button kind="secondary" label="Train anyway" onPress={() => setChoosing(true)} />
+    </View>
   </>) : next?.date === today ? hero(theme.color.accent, <>
     <Text style={[{ fontSize: 15, fontWeight: '700', opacity: 0.8 }, onCobalt]}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
     <Text style={[display(44), onCobalt]}>{next.workoutName}</Text>
@@ -88,20 +95,21 @@ export default function Home() {
     <Button kind="next" size="xl" label="Start workout" onPress={() => setChoosing(true)} />
     <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
       {([['Freestyle', () => router.push({ pathname: '/session/coach', params: { empty: '1' } })], ['Run', () => router.push('/runs')], ['Climb', () => router.push('/climbs')]] as const).map(([l, go]) => (
-        <Pressable key={l} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: theme.radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.14)' })}>
+        <Pressable key={l} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: theme.radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.onAccentPress : theme.color.onAccentHover })}>
           <Text style={[{ fontWeight: '700', fontSize: 16 }, onCobalt]}>{l}</Text>
         </Pressable>
       ))}
     </View>
   </>)
 
-  const sickBanner = sickness && (
+  // The hero already says it when nothing is in progress.
+  const sickBanner = sickness && (active || climbing) && (
     <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/injury/edit', params: { id: sickness._id } })}
       style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.md, backgroundColor: theme.color.sickSoft, borderRadius: theme.radius.md, padding: theme.space.lg }}>
       <Feather name="thermometer" size={24} color={theme.color.sick} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 18, fontWeight: '700', color: '#8A5300' }}>Sick since {new Date(sickness.startedOn + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</Text>
-        <Text style={{ color: '#8A5300' }}>{sickness.note || 'Rest up. Tap to mark it over.'}</Text>
+        <Text style={{ fontSize: 18, fontWeight: '700', color: theme.color.sickText }}>Sick since {new Date(sickness.startedOn + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</Text>
+        <Text style={{ color: theme.color.sickText }}>{sickness.note || 'Rest up. Tap to mark it over.'}</Text>
       </View>
     </Pressable>
   )
@@ -111,7 +119,7 @@ export default function Home() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Text accessibilityRole="header" style={display(30)}>What you've trained</Text>
-          {!!sets?.length && <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.accent }}>{sets.length} sets</Text>}
+          {!!sets?.length && <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.accent }}>{sets.length} {sets.length === 1 ? 'set' : 'sets'}</Text>}
         </View>
         <Segmented label="Window" value={win} onChange={setWin} options={WINDOWS} />
       </View>
@@ -127,7 +135,7 @@ export default function Home() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md, justifyContent: 'center' }}>
         {(win === 'recent' ? ['Rested', '1–3 sets', '4–8 sets', '9+'] : LEGEND).map((l, i) => (
           <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: i ? hatch(i as 1 | 2 | 3) : theme.color.surface, borderWidth: i ? 0 : 1, borderColor: '#9AA2B4' }} />
+            <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: i ? hatch(i as 1 | 2 | 3) : theme.color.surface, borderWidth: i ? 0 : 1, borderColor: theme.color.outline }} />
             <Text style={{ fontSize: 14, color: theme.color.muted }}>{l}</Text>
           </View>
         ))}
@@ -140,7 +148,7 @@ export default function Home() {
         {sickness && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: theme.color.sickSoft, borderWidth: 1.5, borderColor: theme.color.sick }} />
-            <Text style={{ fontSize: 14, color: '#8A5300' }}>Sick</Text>
+            <Text style={{ fontSize: 14, color: theme.color.sickText }}>Sick</Text>
           </View>
         )}
       </View>

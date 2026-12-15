@@ -45,13 +45,14 @@ function Running({ plan, onStop }: { plan: Segment[]; onStop: (elapsedSec: numbe
   }, [pos.index, left, pos.done])
 
   const work = seg.kind === 'work' && !pos.done
+  const on = work ? theme.color.ink : theme.color.text
   return (
     <Screen title="Intervals" edges={['bottom']}>
       <View style={{ alignItems: 'center', gap: theme.space.md, paddingVertical: theme.space.xl, backgroundColor: work ? theme.color.highlight : 'transparent', borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <Text accessibilityRole="header" style={display(38)}>{pos.done ? 'Done' : NAME[seg.kind]}</Text>
-        <Text accessibilityLiveRegion="polite" style={{ fontSize: 96, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{clock(pos.done ? 0 : left)}</Text>
-        {seg.round > 0 && !pos.done && <Text style={{ fontSize: 22 }}>Round {seg.round} of {rounds}</Text>}
-        {!pos.done && plan[pos.index + 1] && <Text style={{ fontSize: 18, color: theme.color.muted }}>Next: {NAME[plan[pos.index + 1].kind]} {clock(plan[pos.index + 1].sec)}</Text>}
+        <Text accessibilityRole="header" style={[display(38), { color: on }]}>{pos.done ? 'Done' : NAME[seg.kind]}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: 96, fontWeight: '700', fontVariant: ['tabular-nums'], color: on }}>{clock(pos.done ? 0 : left)}</Text>
+        {seg.round > 0 && !pos.done && <Text style={{ fontSize: 22, color: on }}>Round {seg.round} of {rounds}</Text>}
+        {!pos.done && plan[pos.index + 1] && <Text style={{ fontSize: 18, color: on, opacity: 0.7 }}>Next: {NAME[plan[pos.index + 1].kind]} {clock(plan[pos.index + 1].sec)}</Text>}
       </View>
       <View style={{ height: 14, borderWidth: theme.rule, borderColor: theme.color.line }}>
         <View style={{ width: `${Math.min(100, (elapsed / total) * 100)}%`, height: '100%', backgroundColor: theme.color.accent }} />

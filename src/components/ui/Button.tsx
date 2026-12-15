@@ -19,11 +19,11 @@ type Props = {
 }
 
 const look = {
-  primary: { bg: theme.color.accent, hover: '#1A33CC', ink: theme.color.accentText, edge: undefined },
-  next: { bg: theme.color.highlight, hover: '#C8E83A', ink: theme.color.text, edge: undefined },
+  primary: { bg: theme.color.accent, hover: theme.color.accentPress, ink: theme.color.accentText, edge: undefined },
+  next: { bg: theme.color.highlight, hover: theme.color.highlightPress, ink: theme.color.ink, edge: undefined },
   secondary: { bg: theme.color.surface, hover: theme.color.soft, ink: theme.color.accent, edge: theme.color.line },
   ghost: { bg: 'transparent', hover: theme.color.soft, ink: theme.color.accent, edge: undefined },
-  danger: { bg: theme.color.surface, hover: '#FDECEB', ink: theme.color.red, edge: '#F3B8B5' },
+  danger: { bg: theme.color.surface, hover: theme.color.dangerSoft, ink: theme.color.red, edge: theme.color.dangerEdge },
 } as const
 
 /**

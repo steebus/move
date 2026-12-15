@@ -12,7 +12,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
         const on = v === value
         return (
           <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${label}: ${l}`} onPress={() => onChange(v)}
-            style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: theme.radius.sm, backgroundColor: on ? theme.color.surface : pressed ? theme.color.soft : 'transparent', boxShadow: on ? '0px 1px 3px rgba(14,18,32,0.12)' : undefined })}>
+            style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: theme.radius.sm, backgroundColor: on ? theme.color.surface : pressed ? theme.color.soft : 'transparent', boxShadow: on ? theme.nudge : undefined })}>
             <Text style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: on ? theme.color.accent : theme.color.muted }}>{l}</Text>
           </Pressable>
         )

@@ -123,8 +123,8 @@ export default function Calendar() {
           style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, backgroundColor: theme.color.sickSoft, borderRadius: theme.radius.sm, padding: theme.space.md }}>
           <Feather name="thermometer" size={20} color={theme.color.sick} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '700', color: '#8A5300' }}>Sick{sel.sick.resolvedOn ? '' : ' · ongoing'}</Text>
-            {!!sel.sick.note && <Text style={{ color: '#8A5300' }}>{sel.sick.note}</Text>}
+            <Text style={{ fontWeight: '700', color: theme.color.sickText }}>Sick{sel.sick.resolvedOn ? '' : ' · ongoing'}</Text>
+            {!!sel.sick.note && <Text style={{ color: theme.color.sickText }}>{sel.sick.note}</Text>}
           </View>
         </Pressable>
       )}

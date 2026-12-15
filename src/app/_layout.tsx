@@ -6,20 +6,21 @@ import {
 } from '@expo-google-fonts/atkinson-hyperlegible-next'
 import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed'
 import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
 import * as SecureStore from 'expo-secure-store'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AuthGate } from '@/components/auth/AuthGate'
-import { theme } from '@/theme'
+import { scheme, theme } from '@/theme'
 
 void SplashScreen.preventAutoHideAsync()
 
-// Web: keyboard focus rings in the palette instead of the browser's default.
+// Web: keyboard focus rings in the palette instead of the browser's default, and the page's light or dark scrollbars.
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const css = document.createElement('style')
-  css.textContent = `button:focus-visible,a:focus-visible,[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="radio"]:focus-visible{outline:2px solid ${theme.color.accent}!important;outline-offset:2px}`
+  css.textContent = `button:focus-visible,a:focus-visible,[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="radio"]:focus-visible{outline:2px solid ${theme.color.accent}!important;outline-offset:2px}html{color-scheme:${scheme};background:${theme.color.bg}}`
   document.head.appendChild(css)
 }
 
@@ -41,7 +42,8 @@ export default function RootLayout() {
   useEffect(() => { if (ready) void SplashScreen.hideAsync() }, [ready])
   if (!ready) return null
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.color.bg }}>
+      <StatusBar style="auto" />
       <ConvexAuthProvider client={convex} storage={Platform.OS === 'web' ? undefined : secureStorage}>
         <AuthGate>
           <Stack
