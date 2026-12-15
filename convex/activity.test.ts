@@ -49,3 +49,19 @@ test('history, the calendar and trends filter by kind', async () => {
   expect((await week('run'))[0]).toMatchObject({ workouts: 1, runKm: 5 })
   expect((await week('climb'))[0].workouts).toBe(1)
 })
+
+test('usage: last done, times done and best estimated 1RM, per exercise and per workout', async () => {
+  const { me } = await setup()
+  const b = await me.mutation(api.exercises.create, bench)
+  const w = await me.mutation(api.workouts.create, { name: 'Lift', notes: '', goal: null, blocks: one(b as never) })
+  for (const [i, at] of [1000, 5000].entries()) {
+    const s = await me.mutation(api.sessions.start, { workoutId: w, blocks: [], startedAt: at })
+    await me.mutation(api.sessions.logSet, { sessionId: s, exerciseId: b, clientId: `a${i}`, blockIndex: 0, round: 1, reps: 5, weight: 90 + i * 10, toFailure: false, completedAt: at + 10 })
+    await me.mutation(api.sessions.logSet, { sessionId: s, exerciseId: b, clientId: `b${i}`, blockIndex: 0, round: 2, reps: 1, weight: 100, toFailure: false, completedAt: at + 20 })
+    await me.mutation(api.sessions.finish, { id: s, endedAt: at + 30 })
+  }
+  const ex = (await me.query(api.exercises.usage, {}))[b]
+  expect(ex).toMatchObject({ last: 5020, times: 2 })
+  expect(ex.e1rm).toBeCloseTo(100 * (1 + 5 / 30))
+  expect((await me.query(api.workouts.usage, {}))[w]).toEqual({ last: 5000, times: 2 })
+})

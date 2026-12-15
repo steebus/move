@@ -6,7 +6,9 @@ import Animated from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import { KindTag } from '@/components/activity/KindPicker'
 import { FilterBar } from '@/components/exercise/FilterBar'
+import { SortBar } from '@/components/ui/SortBar'
 import { Star } from '@/components/ui/Star'
+import { DEFAULT_SORT, type Sort, sortItems, usageLabel } from '@/lib/sort'
 import { exerciseKind } from '@/lib/activity'
 import { Button } from '@/components/ui/Button'
 import { Row } from '@/components/ui/Row'
@@ -23,13 +25,17 @@ export default function ExercisesScreen() {
   const [filter, setFilter] = useState<ExerciseFilter>({})
   const equipment = useMemo(() => [...new Set((exercises ?? []).map(e => e.equipment).filter(Boolean))], [exercises])
   const hurt = new Set((injuries ?? []).filter(i => !i.resolvedOn).map(i => i.muscle))
-  const shown = filterExercises(exercises ?? [], filter)
+  const usage = useQuery(api.exercises.usage, {})
+  const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
+  const now = Date.now()
+  const shown = sortItems(filterExercises(exercises ?? [], filter), sort, id => usage?.[id], now)
   const missing = useQuery(api.seed.missingStarters, {})
   const favourite = useMutation(api.exercises.setFavourite)
   const addStarters = useMutation(api.seed.addMissingStarters)
   return (
     <Screen title="Exercises" right={<Button label="New exercise" onPress={() => router.push('/exercise/edit')} />}>
       <FilterBar value={filter} onChange={setFilter} equipment={equipment} />
+      <SortBar value={sort} onChange={setSort} />
       {(missing ?? []).length > 0 && (
         <View style={[cardStyle, { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.space.sm }]}>
           <Text style={{ fontSize: 16, flexShrink: 1 }}>New in the starter library: {missing!.length} climbing and running exercises (circuit wall, boulders, hangboard, runs).</Text>
@@ -50,6 +56,7 @@ export default function ExercisesScreen() {
                 style={[cardStyle, { gap: 4, padding: theme.space.lg }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, marginVertical: -theme.space.sm }}>
                   <Text style={{ fontSize: 19, fontWeight: '700', flex: 1 }}>{e.name}</Text>
+                  {!!usageLabel(sort.key, usage?.[e._id], now) && <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.accent, fontVariant: ['tabular-nums'] }}>{usageLabel(sort.key, usage?.[e._id], now)}</Text>}
                   <KindTag kind={exerciseKind(e)} />
                   <Star on={!!e.favourite} label={e.name} onChange={f => void favourite({ id: e._id, favourite: f })} />
                 </View>

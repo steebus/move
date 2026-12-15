@@ -12,7 +12,9 @@ import { BodyMap } from '@/components/body/BodyMap'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
+import { SortBar } from '@/components/ui/SortBar'
 import { Star } from '@/components/ui/Star'
+import { DEFAULT_SORT, type Sort, sortItems, usageLabel, workoutUsage } from '@/lib/sort'
 import { Text, TextInput } from '@/components/ui/Text'
 import { useLayout } from '@/layout'
 import { ACTIVITY, ACTIVITY_KINDS, filterWorkouts, type WorkoutFilter } from '@/lib/activity'
@@ -41,7 +43,13 @@ export default function ActivityScreen() {
   const { columns } = useLayout()
   const [filter, setFilter] = useState<WorkoutFilter>({ kind: 'all', favourites: false, q: '' })
   const [creating, setCreating] = useState(false)
-  const shown = filterWorkouts(workouts ?? [], filter)
+  const exUsage = useQuery(api.exercises.usage, {})
+  const wUsage = useQuery(api.workouts.usage, {})
+  const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
+  const now = Date.now()
+  const usageOf = useMemo(() => new Map((workouts ?? []).map(w => [w._id as string,
+    workoutUsage(wUsage?.[w._id], w.blocks.flatMap(b => b.exercises.map(e => e.exerciseId)), id => exUsage?.[id])])), [workouts, wUsage, exUsage])
+  const shown = sortItems(filterWorkouts(workouts ?? [], filter), sort, id => usageOf.get(id), now)
   const made = new Set((workouts ?? []).map(w => w.name))
   const presets = CLIMB_TRAINING.filter(([, name]) => !made.has(name))
   const glance = (blocks: Block[]) => {
@@ -69,6 +77,7 @@ export default function ActivityScreen() {
           {ACTIVITY_KINDS.map(k => <Chip key={k} label={ACTIVITY[k].label} selected={filter.kind === k} onPress={() => setFilter({ ...filter, kind: filter.kind === k ? 'all' : k })} />)}
           <Chip label="★ Favourites" selected={filter.favourites} onPress={() => setFilter({ ...filter, favourites: !filter.favourites })} />
         </ScrollView>
+        <SortBar value={sort} onChange={setSort} />
         {(workouts?.length ?? 0) > 6 && (
           <TextInput value={filter.q} onChangeText={q => setFilter({ ...filter, q })} placeholder="Search by name" accessibilityLabel="Search activities"
             style={{ borderRadius: theme.radius.pill, paddingHorizontal: theme.space.lg + 4, fontSize: 17, minHeight: 48, borderWidth: 1, borderColor: theme.color.line, backgroundColor: theme.color.surface }} />
@@ -99,6 +108,7 @@ export default function ActivityScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
                     {filter.kind === 'all' && <KindTag kind={w.kind} />}
                     {w.goal && <Text style={{ fontSize: 13, fontWeight: '600', color: theme.color.muted }}>{w.goal}</Text>}
+                    {!!usageLabel(sort.key, usageOf.get(w._id), now) && <Text style={{ fontSize: 13, fontWeight: '700', color: theme.color.accent, fontVariant: ['tabular-nums'] }}>{usageLabel(sort.key, usageOf.get(w._id), now)}</Text>}
                   </View>
                   <Text numberOfLines={1} style={{ fontSize: 14, color: theme.color.muted }}>{w.blocks.map(describe).join(' + ')}</Text>
                   {all && <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{glance(w.blocks)}</Text>}

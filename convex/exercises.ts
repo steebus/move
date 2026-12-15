@@ -85,3 +85,23 @@ export const lastRecords = ownerQuery({
     return out
   },
 })
+
+/**
+ * Per exercise: when it was last done, in how many sessions, and its best estimated 1RM (Epley, over sets with a
+ * weight and reps). For sorting the library. ponytail: reads every set once; fine for one person.
+ */
+export const usage = ownerQuery({
+  args: {},
+  handler: async ctx => {
+    const out: Record<string, { last?: number; times: number; e1rm?: number }> = {}
+    const seen = new Set<string>()
+    for (const s of await ctx.db.query('sets').withIndex('by_completedAt').collect()) {
+      const u = (out[s.exerciseId] ??= { times: 0 })
+      u.last = Math.max(u.last ?? 0, s.completedAt)
+      if (!seen.has(`${s.exerciseId}|${s.sessionId}`)) { seen.add(`${s.exerciseId}|${s.sessionId}`); u.times++ }
+      const e = epley(s.weight ?? 0, s.reps ?? 0)
+      if (e !== null && e > (u.e1rm ?? 0)) u.e1rm = e
+    }
+    return out
+  },
+})

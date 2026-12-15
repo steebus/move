@@ -40,3 +40,18 @@ export const duplicate = ownerMutation({
     return ctx.db.insert('workouts', { name: `${w.name} (copy)`, notes: w.notes, goal: w.goal, blocks: w.blocks, kind: w.kind })
   },
 })
+
+/** Per workout: when it was last done and how many times (finished sessions started from it). */
+export const usage = ownerQuery({
+  args: {},
+  handler: async ctx => {
+    const out: Record<string, { last?: number; times: number }> = {}
+    for (const s of await ctx.db.query('sessions').withIndex('by_startedAt').collect()) {
+      if (!s.workoutId || s.endedAt === undefined) continue
+      const u = (out[s.workoutId] ??= { times: 0 })
+      u.times++
+      u.last = Math.max(u.last ?? 0, s.startedAt)
+    }
+    return out
+  },
+})
