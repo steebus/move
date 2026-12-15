@@ -8,6 +8,7 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import type { Block, Goal } from '../../../convex/schema'
 import { ExercisePicker } from '@/components/exercise/ExercisePicker'
 import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/Toast'
 import { Chip } from '@/components/ui/Chip'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
@@ -56,7 +57,7 @@ export default function EditWorkout() {
   const [notes, setNotes] = useState('')
   const [goal, setGoal] = useState<Goal>(null)
   const [items, setItems] = useState<Item[]>([])
-  const [undoGoal, setUndoGoal] = useState<{ goal: Goal; items: Item[] } | null>(null) // one step back after a goal rewrites targets
+  const { toast, show } = useToast()
   const blocks = items.map(i => i.block)
   const last = useQuery(api.exercises.lastRecords, {})
   const [picking, setPicking] = useState<number | null>(null)
@@ -83,7 +84,7 @@ export default function EditWorkout() {
   }
 
   return (
-    <Screen edges={['bottom']}>
+    <Screen edges={['bottom']} overlay={toast}>
       {/* The title sits in the header beside the back arrow, so the page starts with the work. */}
       <Stack.Screen options={{ headerTitle: id ? 'Edit workout' : 'New workout', headerTitleStyle: { fontFamily: theme.family.bold, fontSize: 24 } }} />
       <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Upper/lower circuit" />
@@ -92,20 +93,15 @@ export default function EditWorkout() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
           {GOALS.map(([g, label]) => (
             <Chip key={label} label={label} selected={goal === g} onPress={() => {
-              setUndoGoal({ goal, items })
+              const was = { goal, items }
               setGoal(g)
               const nb = applyGoal(blocks, g, eid => exercises.get(eid), last ?? {})
               setItems(items.map((x, j) => ({ ...x, block: nb[j] })))
+              if (items.length) show('Reps, rests and loads reset for the new goal', () => { setGoal(was.goal); setItems(was.items) })
             }} />
           ))}
         </View>
         {goal && <Text style={{ color: theme.color.muted }}>{goalSummary(goal)}</Text>}
-        {undoGoal && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
-            <Text style={{ color: theme.color.muted, flexShrink: 1 }}>Reps, rests and loads reset for the new goal.</Text>
-            <Button kind="ghost" label="Undo" onPress={() => { setGoal(undoGoal.goal); setItems(undoGoal.items); setUndoGoal(null) }} />
-          </View>
-        )}
       </View>
       {blocks.some(b => b.exercises.length) && (
         <View style={{ borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.md }}>
@@ -123,7 +119,11 @@ export default function EditWorkout() {
             setItems(rest)
           }} />
           <Button kind="secondary" label="Duplicate" onPress={() => setItems(items.flatMap(i => (i.selected ? [{ ...i, selected: false }, item(i.block, false)] : [i])))} />
-          <Button kind="secondary" label="Delete" onPress={() => setItems(items.filter(i => !i.selected))} />
+          <Button kind="secondary" label="Delete" onPress={() => {
+            const before = items
+            setItems(items.filter(i => !i.selected))
+            show(`Deleted ${selectedCount} ${selectedCount === 1 ? 'block' : 'blocks'}`, () => setItems(before))
+          }} />
           <Button kind="secondary" label="Clear" onPress={() => setItems(items.map(i => ({ ...i, selected: false })))} />
         </View>
       )}
@@ -148,7 +148,7 @@ export default function EditWorkout() {
           onToggleSelect={() => patch(i, { selected: !it.selected })}
           onMove={d => setItems(move(items, i, d))}
           onDuplicate={() => setItems([...items.slice(0, i + 1), item(it.block, false), ...items.slice(i + 1)])}
-          onRemove={() => setItems(items.filter((_, j) => j !== i))}
+          onRemove={() => { const before = items; setItems(items.filter((_, j) => j !== i)); show(`Removed block ${letterOf(i)}`, () => setItems(before)) }}
           onAddExercise={() => setPicking(i)}
         />
       ))}

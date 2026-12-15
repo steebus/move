@@ -9,8 +9,8 @@ import { enter } from '@/motion'
 import { display, theme } from '@/theme'
 
 /** Page shell: title row, scrolling body, content capped and centred on the unfolded screen. */
-export function Screen({ title, right, children, edges = ['top'] }: {
-  title?: string; right?: ReactNode; children: ReactNode; edges?: ('top' | 'bottom')[]
+export function Screen({ title, right, children, overlay, edges = ['top'] }: {
+  title?: string; right?: ReactNode; children: ReactNode; overlay?: ReactNode; edges?: ('top' | 'bottom')[]
 }) {
   const { maxContent, wide } = useLayout()
   return (
@@ -29,6 +29,7 @@ export function Screen({ title, right, children, edges = ['top'] }: {
         {children}
       </ScrollView>
       </KeyboardAvoidingView>
+      {overlay}
     </SafeAreaView>
   )
 }

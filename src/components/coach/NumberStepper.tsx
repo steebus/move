@@ -9,7 +9,7 @@ import { theme } from '@/theme'
 type Props = { label: string; value: number | undefined; step: number; unit?: string; onChange: (v: number | undefined) => void; big?: boolean; size?: number }
 
 /**
- * The label, the number in big pencil numerals (tap to type one), and a ruled − | + box beneath it.
+ * The label, the number in big scoreboard numerals (tap to type one), and a ruled − | + box beneath it.
  * The number gives a small pop when it changes; the input itself never remounts, so typing keeps focus.
  */
 export function NumberStepper({ label, value, step, unit, onChange, big, size: shared }: Props) {

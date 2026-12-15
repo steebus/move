@@ -298,8 +298,8 @@ export default function CoachScreen() {
             key={pop}
             entering={enter.fade}
             exiting={exit.fade}
-            style={{ width: 128, height: 128, backgroundColor: theme.color.highlight, borderWidth: 3, borderColor: theme.color.line, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] }}>
-            <Tick size={80} />
+            style={{ width: 128, height: 128, borderRadius: theme.radius.lg, backgroundColor: theme.color.highlight, alignItems: 'center', justifyContent: 'center', boxShadow: theme.lift }}>
+            <Tick size={80} color={theme.color.ink} />
           </Animated.View>
         </View>
       )}

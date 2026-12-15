@@ -11,6 +11,7 @@ import { Tick } from '@/components/ui/Hatch'
 import { Row } from '@/components/ui/Row'
 import { cardStyle, Screen } from '@/components/ui/Screen'
 import { Segmented } from '@/components/ui/Segmented'
+import { useToast } from '@/components/ui/Toast'
 import { Sheet } from '@/components/ui/Sheet'
 import { Text } from '@/components/ui/Text'
 import { dayKey, monthGrid, planStatus, sickOn } from '@/lib/calendar'
@@ -42,6 +43,8 @@ export default function Calendar() {
   const create = useMutation(api.plans.create)
   const remove = useMutation(api.plans.remove)
   const logPast = useMutation(api.sessions.logPast)
+  const removeSession = useMutation(api.sessions.remove)
+  const { toast, show } = useToast()
 
   const days = useMemo(() => (sessions ?? []).map(s => ({ ...s, day: dayKey(new Date(s.startedAt)) })), [sessions])
   const byDay = (k: string) => ({
@@ -147,7 +150,10 @@ export default function Calendar() {
           {p.status === 'planned' && selected === today && (
             <Button label="Start" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: p.workoutId } })} />
           )}
-          <Button kind="ghost" label="Remove" onPress={() => void remove({ id: p._id as Id<'plans'> })} />
+          <Button kind="ghost" label="Remove" onPress={async () => {
+            await remove({ id: p._id as Id<'plans'> })
+            show(`Removed ${p.workoutName}`, () => void create({ date: p.date, workoutId: p.workoutId as Id<'workouts'>, time: p.time }))
+          }} />
         </View>
       ))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm, marginTop: theme.space.xs }}>
@@ -158,22 +164,24 @@ export default function Calendar() {
     </View>
   )
 
-  const pick = async (workoutId: Id<'workouts'>) => {
+  const pick = async (workoutId: Id<'workouts'>, name: string) => {
     if (sheet === 'plan') {
-      void create({ date: selected, workoutId, time: /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim() : undefined })
+      const id = await create({ date: selected, workoutId, time: /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim() : undefined })
+      show(`Planned ${name} for ${short}`, () => void remove({ id }))
     } else {
       // Logged at the typed time, else midday, so it lands on the right day in every timezone.
       const [h, m] = /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim().split(':').map(Number) : [12, 0]
       const at = parseKey(selected); at.setHours(h, m)
       const id = await logPast({ workoutId, startedAt: at.getTime(), durationMin: Math.max(1, Number(minutes) || 45) })
       if (detail === 'sets') router.push({ pathname: '/session/[id]', params: { id } })
+      else show(`Logged ${name} on ${short}`, () => void removeSession({ id }))
     }
     setSheet(null); setTime('')
   }
   const short = parseKey(selected).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 
   return (
-    <Screen title="Calendar">
+    <Screen title="Calendar" overlay={toast}>
       {wide ? (
         <View style={{ flexDirection: 'row', gap: theme.space.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 5, minWidth: 0 }}>{grid}</View>
@@ -195,7 +203,7 @@ export default function Calendar() {
         </View>
         {workouts?.length === 0 && <Text style={{ color: theme.color.muted, fontSize: 17 }}>No workouts yet. Build one in Workouts.</Text>}
         {(workouts ?? []).map(w => (
-          <Row key={w._id} label={`${sheet === 'log' ? 'Log' : 'Plan'} ${w.name}`} onPress={() => void pick(w._id)}
+          <Row key={w._id} label={`${sheet === 'log' ? 'Log' : 'Plan'} ${w.name}`} onPress={() => void pick(w._id, w.name)}
             style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: theme.color.line, borderRadius: 0, paddingHorizontal: theme.space.sm }}>
             <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{w.name}</Text>
             <Feather name={sheet === 'log' ? 'chevron-right' : 'plus'} size={20} color={theme.color.accent} />
