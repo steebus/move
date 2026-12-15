@@ -16,6 +16,13 @@ import { theme } from '@/theme'
 
 void SplashScreen.preventAutoHideAsync()
 
+// Web: keyboard focus rings in the palette instead of the browser's default.
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const css = document.createElement('style')
+  css.textContent = `button:focus-visible,a:focus-visible,[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="radio"]:focus-visible{outline:2px solid ${theme.color.accent}!important;outline-offset:2px}`
+  document.head.appendChild(css)
+}
+
 const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!, { unsavedChangesWarning: false })
 
 const secureStorage = {

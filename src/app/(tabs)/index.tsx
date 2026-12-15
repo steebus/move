@@ -22,7 +22,7 @@ import { syncReminders } from '@/platform'
 import { GoalLine } from '@/components/goal/GoalLine'
 import { heatLevel, type Level, muscleSets, type Window, windowRange } from '@/lib/heat'
 import { enter } from '@/motion'
-import { display, numeral, theme } from '@/theme'
+import { display, theme } from '@/theme'
 
 const WINDOWS: [Window, string][] = [['week', 'This week'], ['month', '30 days'], ['recent', 'Last 72 h']]
 const LEGEND = ['Not trained', 'Under 10 sets', '10–20 sets', 'Over 20']
@@ -87,7 +87,7 @@ export default function Home() {
     <Text style={[display(44), onCobalt]}>Ready when you are</Text>
     <Button kind="next" size="xl" label="Start workout" onPress={() => setChoosing(true)} />
     <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
-      {([['Empty', () => router.push({ pathname: '/session/coach', params: { empty: '1' } })], ['Run', () => router.push('/runs')], ['Climb', () => router.push('/climbs')]] as const).map(([l, go]) => (
+      {([['Freestyle', () => router.push({ pathname: '/session/coach', params: { empty: '1' } })], ['Run', () => router.push('/runs')], ['Climb', () => router.push('/climbs')]] as const).map(([l, go]) => (
         <Pressable key={l} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: theme.radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.14)' })}>
           <Text style={[{ fontWeight: '700', fontSize: 16 }, onCobalt]}>{l}</Text>
         </Pressable>
@@ -109,7 +109,10 @@ export default function Home() {
   const heat = (
     <Animated.View entering={enter.item()} style={[cardStyle, { gap: theme.space.lg, padding: theme.space.xl }]}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md }}>
-        <Text accessibilityRole="header" style={display(30)}>What you've trained</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Text accessibilityRole="header" style={display(30)}>What you've trained</Text>
+          {!!sets?.length && <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.accent }}>{sets.length} sets</Text>}
+        </View>
         <Segmented label="Window" value={win} onChange={setWin} options={WINDOWS} />
       </View>
       {loaded ? (
@@ -147,14 +150,6 @@ export default function Home() {
   const week = (recent ?? []).length
   const side = (
     <View style={{ gap: theme.space.lg }}>
-      <View style={[cardStyle, { flexDirection: 'row', padding: 0, gap: 0 }]}>
-        {[[week, week === 1 ? 'workout this week' : 'workouts this week'], [(sets ?? []).length, `sets, ${WINDOWS.find(w => w[0] === win)![1].toLowerCase()}`]].map(([v, l], i) => (
-          <View key={String(l)} style={{ flex: 1, padding: theme.space.lg, borderLeftWidth: i ? theme.rule : 0, borderColor: theme.color.line }}>
-            <Text style={[numeral(48), { color: theme.color.accent }]}>{v}</Text>
-            <Text style={{ fontSize: 14, color: theme.color.muted }}>{l}</Text>
-          </View>
-        ))}
-      </View>
       {next && next.date !== today && (
         <Row onPress={() => router.push('/calendar')} style={[cardStyle, { padding: theme.space.lg }]}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: theme.color.muted }}>Next planned</Text>
@@ -162,7 +157,10 @@ export default function Home() {
         </Row>
       )}
       <View style={cardStyle}>
-        <Text accessibilityRole="header" style={display(24)}>This week</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Text accessibilityRole="header" style={display(24)}>This week</Text>
+          {week > 0 && <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.accent }}>{week} {week === 1 ? 'workout' : 'workouts'}</Text>}
+        </View>
         {recent?.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Nothing logged yet this week.</Text>}
         {[...(recent ?? [])].reverse().map(r => (
           <Row key={r._id} onPress={() => (r.type === 'run' ? router.push('/runs') : r.type === 'climb' ? router.push('/climbs') : router.push({ pathname: '/session/[id]', params: { id: r._id } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingHorizontal: theme.space.xs }}>

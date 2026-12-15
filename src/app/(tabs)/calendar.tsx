@@ -83,7 +83,7 @@ export default function Calendar() {
                     <View style={{ minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? theme.color.accent : 'transparent' }}>
                       <Text style={{ fontSize: 14, fontWeight: isToday ? '700' : '600', color: isToday ? theme.color.accentText : theme.color.text, fontVariant: ['tabular-nums'] }}>{c.day}</Text>
                     </View>
-                    {wide && sick && <Text style={{ fontSize: 11, fontWeight: '700', color: theme.color.sick }}>SICK</Text>}
+                    {sick && (wide ? <Text style={{ fontSize: 11, fontWeight: '700', color: theme.color.sick }}>SICK</Text> : <Feather name="thermometer" size={11} color={theme.color.sick} style={{ position: 'absolute', top: -2, right: -2 }} />)}
                   </View>
                   {wide ? <>
                     {s.slice(0, 2).map(x => <Text key={x._id} numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', backgroundColor: theme.color.accent, color: theme.color.accentText, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>{x.workoutName}</Text>)}
@@ -198,7 +198,7 @@ export default function Calendar() {
           <Row key={w._id} label={`${sheet === 'log' ? 'Log' : 'Plan'} ${w.name}`} onPress={() => void pick(w._id)}
             style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: theme.color.line, borderRadius: 0, paddingHorizontal: theme.space.sm }}>
             <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{w.name}</Text>
-            <Feather name={sheet === 'log' ? 'check' : 'plus'} size={20} color={theme.color.accent} />
+            <Feather name={sheet === 'log' ? 'chevron-right' : 'plus'} size={20} color={theme.color.accent} />
           </Row>
         ))}
       </Sheet>

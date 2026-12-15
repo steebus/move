@@ -12,7 +12,7 @@ export function FilterBar({ value, onChange, equipment, autoFocus }: {
   const toggle = (k: 'muscle' | 'equipment', v: string) => onChange({ ...value, [k]: value[k] === v ? undefined : v })
   const strip = (label: string, items: [string, string][], k: 'muscle' | 'equipment') => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
-      <Text style={{ fontSize: 13, fontWeight: '700', width: 84, color: theme.color.muted, textTransform: 'uppercase', letterSpacing: 0.8 }}>{label}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '600', width: 84, color: theme.color.muted }}>{label}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: theme.space.sm, paddingVertical: 2 }}>
         {items.map(([v, l]) => <Chip key={v} label={l} selected={value[k] === v} onPress={() => toggle(k, v)} />)}
       </ScrollView>

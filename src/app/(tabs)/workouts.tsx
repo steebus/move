@@ -8,7 +8,9 @@ import { api } from '../../../convex/_generated/api'
 import type { Block } from '../../../convex/schema'
 import { Button } from '@/components/ui/Button'
 import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
-import { WorkoutGlance } from '@/components/workout/WorkoutGlance'
+import { BodyMap } from '@/components/body/BodyMap'
+import { useLayout } from '@/layout'
+import { durationLabel, workoutStats } from '@/lib/workoutStats'
 import { CLIMB_TRAINING } from '@/lib/climb'
 import { enter } from '@/motion'
 import { display, theme } from '@/theme'
@@ -25,21 +27,27 @@ export default function WorkoutsScreen() {
   const climbing = useQuery(api.climbs.active, {})
   const training = useMutation(api.climbs.trainingWorkout)
   const exercises = useMemo(() => new Map((all ?? []).map(e => [e._id as string, e])), [all])
+  const { columns } = useLayout()
   const made = new Set((workouts ?? []).map(w => w.name))
+  const glance = (blocks: Block[]) => {
+    const st = workoutStats(blocks, id => exercises.get(id))
+    return `${st.open ? '≈ ' : '~'}${durationLabel(st.seconds)} · ${st.exercises} ${st.exercises === 1 ? 'exercise' : 'exercises'} · ${st.sets} sets`
+  }
   return (
     <Screen title="Workouts" right={<View style={{ flexDirection: 'row', gap: theme.space.sm }}><Button kind="next" label="Generate" onPress={() => router.push('/workout/generate')} /><Button label="New" onPress={() => router.push('/workout/edit')} /></View>}>
       {workouts?.length === 0 && <Text style={{ color: theme.color.muted }}>No workouts yet. Build one from blocks: straight sets, supersets, circuits or Tabata.</Text>}
       <Columns>
         {(workouts ?? []).map((w, i) => (
           <Animated.View key={w._id} entering={enter.item(i)}>
-            <View style={[cardStyle, { flex: 1, gap: theme.space.md }]}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${w.name}`} onPress={() => router.push({ pathname: '/workout/edit', params: { id: w._id } })} style={({ pressed }) => ({ flex: 1, gap: theme.space.md, opacity: pressed ? 0.6 : 1 })}>
-              <View>
-                <Text style={{ fontSize: 20, fontWeight: '700', color: theme.color.text }}>{w.name}</Text>
-                {w.goal && <Text style={{ color: theme.color.accent, fontWeight: '700' }}>{w.goal}</Text>}
-              </View>
-              {w.blocks.map((b, j) => <Text key={j} style={{ color: theme.color.muted }}>{describe(b)}</Text>)}
-              {all && <WorkoutGlance blocks={w.blocks} exercises={exercises} small />}
+            <View style={[cardStyle, { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: 14 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${w.name}`} onPress={() => router.push({ pathname: '/workout/edit', params: { id: w._id } })}
+                style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, opacity: pressed ? 0.6 : 1 })}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '700', color: theme.color.text }}>{w.name}{w.goal ? <Text style={{ fontSize: 14, color: theme.color.accent }}>  {w.goal}</Text> : null}</Text>
+                  <Text numberOfLines={1} style={{ fontSize: 14, color: theme.color.muted }}>{w.blocks.map(describe).join(' + ')}</Text>
+                  {all && <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{glance(w.blocks)}</Text>}
+                </View>
+                {all && columns > 1 && <BodyMap mode="heat" levels={workoutStats(w.blocks, id => exercises.get(id)).levels} scale={0.12} />}
               </Pressable>
               <Button label="Start" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: w._id } })} />
             </View>
