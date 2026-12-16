@@ -1,3 +1,4 @@
+import type { Id } from '../../../convex/_generated/dataModel'
 import { useQuery } from 'convex/react'
 import { useFocusEffect } from 'expo-router'
 import { go } from '@/components/ui/Wipe'
@@ -50,15 +51,17 @@ export default function Home() {
   const upcoming = useQuery(api.plans.inRange, { from: today, to: weekAhead })
   const recent = useQuery(api.sessions.inRange, { from: weekStart(), to: weekStart() + 7 * 86_400_000 - 1 })
   const doneToday = new Set((recent ?? []).filter(r => dayKey(new Date(r.startedAt)) === today).map(r => r.workoutId))
+  const climbedToday = (recent ?? []).some(r => r.type === 'climb' && dayKey(new Date(r.startedAt)) === today)
+  const isDone = (p: { date: string; workoutId?: Id<'workouts'>; type?: 'climb' }) => p.date === today && (p.type === 'climb' ? climbedToday : doneToday.has(p.workoutId))
   const climbing = useQuery(api.climbs.active, {})
   const goals = useQuery(api.goals.progress, { weekStart: weekStart() })
   // Re-plan the phone's reminders whenever plans or goals change. No-op on the web.
   useEffect(() => {
     if (!upcoming || !goals) return
-    void syncReminders(reminders(upcoming.map(p => ({ ...p, done: p.date === today && doneToday.has(p.workoutId) })), goals, Date.now()))
+    void syncReminders(reminders(upcoming.map(p => ({ ...p, done: isDone(p) })), goals, Date.now()))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [upcoming, goals])
-  const next = (upcoming ?? []).filter(p => !(p.date === today && doneToday.has(p.workoutId))).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))[0]
+  const next = (upcoming ?? []).filter(p => !isDone(p)).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))[0]
   const loaded = sets !== undefined && (ids.length === 0 || exercises !== undefined)
   const levels = useMemo(() => {
     const muscles = new Map((exercises ?? []).map(e => [e._id as string, { primary: e.primaryMuscles, secondary: e.secondaryMuscles }]))
@@ -88,7 +91,7 @@ export default function Home() {
   </>) : next?.date === today ? hero(theme.color.accent, <>
     <Text style={[{ fontSize: 15, fontWeight: '700', opacity: 0.8 }, onCobalt]}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
     <Text style={[display(44), onCobalt]}>{next.workoutName}</Text>
-    <Button kind="next" size="xl" label="Start it" onPress={() => go({ pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
+    <Button kind="next" size="xl" label="Start it" onPress={() => go(next.type === 'climb' ? '/climb/session' : { pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
     <Pressable accessibilityRole="button" onPress={() => setChoosing('any')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
       <Text style={[{ fontWeight: '700', textDecorationLine: 'underline' }, onCobalt]}>Start something else</Text>
     </Pressable>

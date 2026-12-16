@@ -25,6 +25,11 @@ describe('planStatus', () => {
     expect(planStatus(plan, [], '2026-12-10')).toBe('planned')
     expect(planStatus(plan, [], '2026-12-01')).toBe('planned')
   })
+  test('a planned climbing session is done by any climb that day', () => {
+    const climb = { date: '2026-12-10', type: 'climb' as const }
+    expect(planStatus(climb, [{ type: 'climb', day: '2026-12-10' }], '2026-12-11')).toBe('done')
+    expect(planStatus(climb, [{ type: 'strength', day: '2026-12-10' }], '2026-12-11')).toBe('missed')
+  })
 })
 
 describe('sickOn', () => {

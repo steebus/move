@@ -35,3 +35,10 @@ test('sessions in a time range, finished only, with names', async () => {
   await me.mutation(api.sessions.start, { blocks: [], startedAt: 1500 }) // still in progress
   expect(await me.query(api.sessions.inRange, { from: 0, to: 5000 })).toMatchObject([{ _id: s, workoutName: 'Push', workoutId: w }])
 })
+
+test('a climbing session can be planned without a workout, and a plan needs exactly one of the two', async () => {
+  const { me } = await setup()
+  await me.mutation(api.plans.create, { date: '2026-12-14', type: 'climb' })
+  expect((await me.query(api.plans.inRange, { from: '2026-12-14', to: '2026-12-14' }))[0].workoutName).toBe('Climbing session')
+  await expect(me.mutation(api.plans.create, { date: '2026-12-14' })).rejects.toThrow('plan a workout or a climbing session')
+})

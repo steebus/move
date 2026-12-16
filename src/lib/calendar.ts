@@ -23,9 +23,12 @@ export function monthGrid(year: number, month: number): Cell[][] {
 
 export type PlanStatus = 'done' | 'missed' | 'planned'
 
-/** A plan is done if a session that day used its workout, missed once its day has passed, otherwise planned. */
-export function planStatus(plan: { date: string; workoutId: string }, sessions: { workoutId?: string; day: string }[], today: string): PlanStatus {
-  if (sessions.some(s => s.day === plan.date && s.workoutId === plan.workoutId)) return 'done'
+/**
+ * A plan is done if a session that day used its workout (or, for a planned climbing session, was any climb), missed
+ * once its day has passed, otherwise planned.
+ */
+export function planStatus(plan: { date: string; workoutId?: string; type?: 'climb' }, sessions: { workoutId?: string; type?: string; day: string }[], today: string): PlanStatus {
+  if (sessions.some(s => s.day === plan.date && (plan.type === 'climb' ? s.type === 'climb' : s.workoutId === plan.workoutId))) return 'done'
   return plan.date < today ? 'missed' : 'planned'
 }
 

@@ -128,7 +128,8 @@ export default defineSchema({
     .index('by_clientId', ['clientId']),
 
   // A workout put on a day. Done / missed is worked out from sessions on that day, not stored.
-  plans: defineTable({ date: v.string(), time: v.optional(v.string()), workoutId: v.id('workouts') }).index('by_date', ['date']),
+  // A plan is a workout, or (type 'climb', no workout) a climbing session at the wall.
+  plans: defineTable({ date: v.string(), time: v.optional(v.string()), workoutId: v.optional(v.id('workouts')), type: v.optional(v.literal('climb')) }).index('by_date', ['date']),
 
   goals: defineTable({ goal: goalSpec }),
 

@@ -151,11 +151,11 @@ export default function Calendar() {
             <Text style={{ fontSize: 14, color: theme.color.muted }}>{p.status === 'done' ? 'Planned · done' : p.status === 'missed' ? 'Planned · missed' : `Planned${p.time ? ` for ${p.time}` : ''}`}</Text>
           </View>
           {p.status === 'planned' && selected === today && (
-            <Button label="Start" onPress={() => go({ pathname: '/session/coach', params: { workoutId: p.workoutId } })} />
+            <Button label="Start" onPress={() => go(p.type === 'climb' ? '/climb/session' : { pathname: '/session/coach', params: { workoutId: p.workoutId } })} />
           )}
           <Button kind="ghost" label="Remove" onPress={async () => {
             await remove({ id: p._id as Id<'plans'> })
-            show(`Removed ${p.workoutName}`, () => void create({ date: p.date, workoutId: p.workoutId as Id<'workouts'>, time: p.time }))
+            show(`Removed ${p.workoutName}`, () => void create({ date: p.date, workoutId: p.workoutId, type: p.type, time: p.time }))
           }} />
         </View>
       ))}
@@ -213,7 +213,13 @@ export default function Calendar() {
             )}
           </View>
         )}
-        actions={k => sheet !== 'log' ? [] : k === 'run'
+        actions={k => sheet !== 'log' ? (k === 'climb'
+          ? [{ label: 'Plan a climbing session', hint: 'A session at the wall, no set workout', icon: 'plus', onPress: async () => {
+              const id = await create({ date: selected, type: 'climb', time: /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim() : undefined })
+              setSheet(null); setTime('')
+              show(`Planned climbing for ${short}`, () => void remove({ id }))
+            } }]
+          : []) : k === 'run'
           ? [{ label: 'Log a run on this day', hint: 'Distance, time, how it felt', icon: 'check', onPress: () => go({ pathname: '/run/log', params: { startedAt: String(startAt()) } }) }]
           : k === 'climb'
             ? [{ label: 'Log a climbing session', hint: 'Counts the day; tops are logged live at the wall', icon: 'check', onPress: async () => {
