@@ -39,13 +39,15 @@ export default function HistoryScreen() {
           <Animated.View key={s._id} entering={enter.item(i)}>
             <Pressable accessibilityRole="button" onPress={() => go({ pathname: '/session/[id]', params: { id: s._id } }, s.kind)} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.soft : 'transparent' }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space.sm }}>
-                <Text style={{ fontWeight: '700', fontSize: 17, color: theme.color.text, flexShrink: 1 }}>{s.workoutName}</Text>
-                {!kind && <View style={{ flex: 1 }}><KindTag kind={s.kind} /></View>}
+                <Text style={{ fontWeight: '700', fontSize: 17, color: theme.color.text, flex: 1 }}>{s.workoutName}</Text>
                 <Text style={{ fontSize: 20 }}>{FEELING[s.feeling ?? 0]}</Text>
               </View>
-              <Text style={{ color: theme.color.muted }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm }}>
+              {!kind && <KindTag kind={s.kind} />}
+              <Text style={{ color: theme.color.muted, flexShrink: 1 }}>
                 {new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {s.type === 'climb' && s.climb ? `${minutes(s.startedAt, s.endedAt)} · ${s.climb.problems.length} tops` : s.type === 'run' && s.run ? `${clock(s.run.durationSec)} · ${pace(s.run.distanceM, s.run.durationSec)} /km` : `${minutes(s.startedAt, s.endedAt)} · ${s.setCount} ${s.setCount === 1 ? 'set' : 'sets'}`}
               </Text>
+              </View>
             </Pressable>
           </Animated.View>
         ))}

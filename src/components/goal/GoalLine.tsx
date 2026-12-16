@@ -3,12 +3,12 @@ import { Tick } from '@/components/ui/Hatch'
 import { Text } from '@/components/ui/Text'
 import { theme } from '@/theme'
 
-type Goal = { label: string; current: number; target: number; done: boolean; kind: string }
+type Goal = { label: string; current: number; target: number; done: boolean; unit: string }
 
 /** A goal as a ruled bar filled in pencil hatching up to where you are; ticked when done. */
 export function GoalLine({ goal: g }: { goal: Goal }) {
   const pct = Math.min(1, g.target ? g.current / g.target : 0)
-  const unit = g.kind === 'lift' ? ' kg' : ''
+  const unit = g.unit
   return (
     <View accessible accessibilityLabel={`${g.label}: ${g.current}${unit} of ${g.target}${unit}${g.done ? ', done' : ''}`} style={{ gap: 4, paddingVertical: theme.space.xs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>

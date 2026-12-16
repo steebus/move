@@ -3,26 +3,54 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import type { GoalSpec } from '../../convex/schema'
 import { ExercisePicker } from '@/components/exercise/ExercisePicker'
 import { GoalLine } from '@/components/goal/GoalLine'
 import { Button } from '@/components/ui/Button'
-import { Field } from '@/components/ui/Field'
+import { Chip } from '@/components/ui/Chip'
+import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
+import { Segmented } from '@/components/ui/Segmented'
 import { Text } from '@/components/ui/Text'
-import { weekStart } from '@/lib/week'
+import { ACTIVITY, ACTIVITY_KINDS, type ActivityKind } from '@/lib/activity'
+import { COLOURS } from '@/lib/climb'
+import { monthStart, weekStart } from '@/lib/week'
 import { display, theme } from '@/theme'
 
-/** Habit goals (workouts a week) and lift goals (a weight on one exercise), checked against what you've logged. */
+type Type = 'habit' | 'best' | 'total' | 'tops'
+const TYPES = [['habit', 'Sessions'], ['best', 'Best set'], ['total', 'Total'], ['tops', 'Tops']] as const
+const MEASURES = [['weight', 'Weight (kg)'], ['reps', 'Reps'], ['seconds', 'Hold (s)'], ['distance', 'Distance (m)']] as const
+const TOTALS = [['km', 'Run km'], ['minutes', 'Minutes'], ['volume', 'Kg moved']] as const
+const PERIODS = [['week', 'A week'], ['month', 'A month']] as const
+
+/** Goals of any kind you can measure from the log: sessions, a best set, a weekly or monthly total, tops by colour. */
 export default function Goals() {
-  const goals = useQuery(api.goals.progress, { weekStart: weekStart() })
+  const goals = useQuery(api.goals.progress, { weekStart: weekStart(), monthStart: monthStart() })
   const create = useMutation(api.goals.create)
   const remove = useMutation(api.goals.remove)
-  const [perWeek, setPerWeek] = useState('3')
-  const [weight, setWeight] = useState('')
+  const [type, setType] = useState<Type>('habit')
+  const [target, setTarget] = useState('')
+  const [activity, setActivity] = useState<ActivityKind>()
+  const [per, setPer] = useState<'week' | 'month'>('week')
+  const [measure, setMeasure] = useState<(typeof MEASURES)[number][0]>('weight')
+  const [total, setTotal] = useState<(typeof TOTALS)[number][0]>('km')
+  const [colour, setColour] = useState('green')
+  const [first, setFirst] = useState(false)
+  const [inSession, setInSession] = useState(false)
   const [exerciseId, setExerciseId] = useState<Id<'exercises'>>()
   const exercise = useQuery(api.exercises.get, exerciseId ? { id: exerciseId } : 'skip')
   const [picking, setPicking] = useState(false)
-  const n = (s: string) => Number(s.replace(',', '.'))
+  const n = Number(target.replace(',', '.'))
+
+  const spec = (): GoalSpec | null => {
+    if (!(n > 0)) return null
+    if (type === 'habit') return { kind: 'habit', perWeek: Math.round(n), activity, per }
+    if (type === 'best') return exerciseId ? { kind: 'best', exerciseId, measure, target: n } : null
+    if (type === 'total') return { kind: 'total', measure: total, per, target: n }
+    return { kind: 'tops', colour, first: first || undefined, per: inSession ? 'session' : per, target: Math.round(n) }
+  }
+  const goal = spec()
+  const unit = type === 'best' ? MEASURES.find(m => m[0] === measure)![1] : type === 'total' ? TOTALS.find(t => t[0] === total)![1] : 'How many'
 
   return (
     <Screen title="Goals" edges={['bottom']}>
@@ -35,24 +63,48 @@ export default function Goals() {
         </View>
       ))}
 
-      <View style={{ gap: theme.space.sm, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <Text accessibilityRole="header" style={display(26)}>Workouts a week</Text>
-        <View style={{ flexDirection: 'row', gap: theme.space.sm, alignItems: 'flex-end' }}>
-          <View style={{ width: 110 }}><Field label="How many" value={perWeek} onChangeText={setPerWeek} keyboardType="number-pad" /></View>
-          <Button kind={goals?.some(g => g.kind === 'habit') ? 'secondary' : 'next'} label="Set goal" disabled={!(n(perWeek) >= 1 && n(perWeek) <= 14)}
-            onPress={() => void create({ goal: { kind: 'habit', perWeek: Math.round(n(perWeek)) } })} />
-        </View>
-      </View>
+      <View style={{ gap: theme.space.md, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line }}>
+        <Text accessibilityRole="header" style={display(26)}>New goal</Text>
+        <Segmented label="Goal type" value={type} onChange={setType} options={TYPES} />
 
-      <View style={{ gap: theme.space.sm, backgroundColor: theme.color.shade, padding: theme.space.lg, borderWidth: theme.rule, borderColor: theme.color.line }}>
-        <Text accessibilityRole="header" style={display(26)}>Lift a weight</Text>
-        <Button kind="secondary" label={exercise ? exercise.name : 'Choose exercise'} onPress={() => setPicking(true)} />
+        {type === 'habit' && (
+          <View style={{ gap: theme.space.sm }}>
+            <Label>Activity</Label>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+              <Chip label="Any" selected={!activity} onPress={() => setActivity(undefined)} />
+              {ACTIVITY_KINDS.map(k => <Chip key={k} label={ACTIVITY[k].label} selected={activity === k} onPress={() => setActivity(k)} />)}
+            </View>
+          </View>
+        )}
+        {type === 'best' && (
+          <>
+            <Button kind="secondary" label={exercise ? exercise.name : 'Choose exercise'} onPress={() => setPicking(true)} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+              {MEASURES.map(([m, l]) => <Chip key={m} label={l} selected={measure === m} onPress={() => setMeasure(m)} />)}
+            </View>
+          </>
+        )}
+        {type === 'total' && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+            {TOTALS.map(([m, l]) => <Chip key={m} label={l} selected={total === m} onPress={() => setTotal(m)} />)}
+          </View>
+        )}
+        {type === 'tops' && (
+          <>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+              {COLOURS.map(c => <Chip key={c.key} label={c.label} selected={colour === c.key} onPress={() => setColour(c.key)} />)}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+              <Chip label="First tops only" selected={first} onPress={() => setFirst(!first)} />
+              <Chip label="In one session" selected={inSession} onPress={() => setInSession(!inSession)} />
+            </View>
+          </>
+        )}
+        {type !== 'best' && !(type === 'tops' && inSession) && <Segmented label="Period" value={per} onChange={setPer} options={PERIODS} />}
+
         <View style={{ flexDirection: 'row', gap: theme.space.sm, alignItems: 'flex-end' }}>
-          <View style={{ width: 110 }}><Field label="Weight (kg)" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="100" /></View>
-          <Button label="Set goal" disabled={!exerciseId || !(n(weight) > 0)} onPress={() => {
-            void create({ goal: { kind: 'lift', exerciseId: exerciseId!, weight: n(weight) } })
-            setWeight(''); setExerciseId(undefined)
-          }} />
+          <View style={{ width: 140 }}><Field label={unit} value={target} onChangeText={setTarget} keyboardType="decimal-pad" /></View>
+          <Button label="Set goal" disabled={!goal} onPress={() => { if (goal) { void create({ goal }); setTarget('') } }} />
         </View>
       </View>
       <ExercisePicker open={picking} onClose={() => setPicking(false)} onPick={setExerciseId} />

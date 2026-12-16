@@ -74,10 +74,17 @@ export const injuryFields = {
 }
 
 // Habit: N finished workouts a week. Lift: a set at or above this weight on one exercise.
+const period = v.union(v.literal('week'), v.literal('month'))
+// habit: how many sessions (perWeek is the count, per the period; old rows have neither and mean any, a week).
+// lift: old rows only; new ones are 'best' with measure 'weight'.
 export const goalSpec = v.union(
-  v.object({ kind: v.literal('habit'), perWeek: v.number() }),
+  v.object({ kind: v.literal('habit'), perWeek: v.number(), activity: v.optional(v.union(v.literal('workout'), v.literal('run'), v.literal('climb'), v.literal('mixed'))), per: v.optional(period) }),
   v.object({ kind: v.literal('lift'), exerciseId: v.id('exercises'), weight: v.number() }),
+  v.object({ kind: v.literal('best'), exerciseId: v.id('exercises'), measure: v.union(v.literal('weight'), v.literal('reps'), v.literal('seconds'), v.literal('distance')), target: v.number() }),
+  v.object({ kind: v.literal('total'), measure: v.union(v.literal('km'), v.literal('minutes'), v.literal('volume')), per: period, target: v.number() }),
+  v.object({ kind: v.literal('tops'), colour: v.string(), first: v.optional(v.boolean()), per: v.union(period, v.literal('session')), target: v.number() }),
 )
+export type GoalSpec = Infer<typeof goalSpec>
 
 // A top on a colour circuit. attempts/sent are from the brief V-grade version, kept so old rows still load.
 export const problem = v.object({ grade: v.string(), first: v.optional(v.boolean()), attempts: v.optional(v.number()), sent: v.optional(v.boolean()) })

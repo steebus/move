@@ -1,23 +1,33 @@
 import { v } from 'convex/values'
+import { goalProgress } from '../src/lib/goals'
+import { kinds } from './lib/activity'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { goalSpec } from './schema'
 
-/** Every goal with where you are against it. weekStart is the client's local Monday 00:00 (ms). */
+/**
+ * Every goal with where you are against it. weekStart/monthStart are the client's local Monday and 1st, 00:00 (ms).
+ * ponytail: reads every finished session and set each time; fine for one person's log, index by date if it drags.
+ */
 export const progress = ownerQuery({
-  args: { weekStart: v.number() },
-  handler: async (ctx, { weekStart }) => {
+  args: { weekStart: v.number(), monthStart: v.optional(v.number()) },
+  handler: async (ctx, { weekStart, monthStart }) => {
     const goals = await ctx.db.query('goals').collect()
-    return Promise.all(goals.map(async ({ _id, goal }) => {
-      if (goal.kind === 'habit') {
-        const week = await ctx.db.query('sessions').withIndex('by_startedAt', q => q.gte('startedAt', weekStart)).collect()
-        const current = week.filter(s => s.endedAt !== undefined).length
-        return { _id, kind: goal.kind, label: `${goal.perWeek} workouts a week`, current, target: goal.perWeek, done: current >= goal.perWeek }
-      }
-      const name = (await ctx.db.get(goal.exerciseId))?.name ?? 'Deleted exercise'
-      const sets = await ctx.db.query('sets').withIndex('by_exercise_completedAt', q => q.eq('exerciseId', goal.exerciseId)).collect()
-      const current = Math.max(0, ...sets.map(s => s.weight ?? 0))
-      return { _id, kind: goal.kind, label: `${name} ${goal.weight} kg`, current, target: goal.weight, done: current >= goal.weight }
-    }))
+    if (!goals.length) return []
+    const sets = await ctx.db.query('sets').collect()
+    const { ofSession } = await kinds(ctx)
+    const finished = (await ctx.db.query('sessions').collect()).filter(s => s.endedAt !== undefined)
+    const done = await Promise.all(finished.map(async s => ({
+      startedAt: s.startedAt,
+      kind: await ofSession(s),
+      minutes: Math.round((s.endedAt! - s.startedAt) / 60_000),
+      km: (s.run?.distanceM ?? 0) / 1000,
+      volume: sets.filter(x => x.sessionId === s._id).reduce((n, x) => n + (x.weight ?? 0) * (x.reps ?? 0), 0),
+      tops: s.climb?.problems ?? [],
+    })))
+    const names = new Map<string, string>()
+    for (const { goal } of goals) if ('exerciseId' in goal) names.set(goal.exerciseId, (await ctx.db.get(goal.exerciseId))?.name ?? 'Deleted exercise')
+    const from = { week: weekStart, month: monthStart ?? weekStart }
+    return goals.map(({ _id, goal }) => ({ _id, kind: goal.kind, ...goalProgress(goal, done, sets, from, id => names.get(id) ?? '') }))
   },
 })
 

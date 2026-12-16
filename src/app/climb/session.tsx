@@ -36,9 +36,19 @@ export default function ClimbSession() {
   useKeepAwake()
   const active = useQuery(api.climbs.active, {})
   const start = useMutation(api.climbs.start)
-  const addTop = useMutation(api.climbs.addTop)
-  const undo = useMutation(api.climbs.undoTop)
-  const lap = useMutation(api.climbs.addLap)
+  // Optimistic: the count changes on the tap; the server's answer replaces it a moment later.
+  const addTop = useMutation(api.climbs.addTop).withOptimisticUpdate((store, { colour, first }) => {
+    const a = store.getQuery(api.climbs.active, {})
+    if (a) store.setQuery(api.climbs.active, {}, { ...a, problems: [...a.problems, { grade: colour, first: !!first && isHard(colour) }] })
+  })
+  const undo = useMutation(api.climbs.undoTop).withOptimisticUpdate(store => {
+    const a = store.getQuery(api.climbs.active, {})
+    if (a) store.setQuery(api.climbs.active, {}, { ...a, problems: a.problems.slice(0, -1) })
+  })
+  const lap = useMutation(api.climbs.addLap).withOptimisticUpdate((store, { delta }) => {
+    const a = store.getQuery(api.climbs.active, {})
+    if (a) store.setQuery(api.climbs.active, {}, { ...a, laps: Math.max(0, a.laps + delta) })
+  })
   const finish = useMutation(api.climbs.finish)
   const [place, setPlace] = useState('')
   const [now, setNow] = useState(Date.now)

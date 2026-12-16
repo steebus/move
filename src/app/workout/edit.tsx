@@ -67,15 +67,15 @@ export default function EditWorkout() {
   const blocks = items.map(i => i.block)
   const last = useQuery(api.exercises.lastRecords, {})
   const bests = useQuery(api.exercises.bests, {})
-  // The block with the heaviest planned set, against your bests; only marked when two or more blocks can be scored.
-  const peaks = bests ? blocks.map(b => blockPeak({ ...b, exercises: b.exercises.map(e => ({ ...e, targets: tracked(e.targets, exercises.get(e.exerciseId)?.tracks ?? []) })) }, bests)) : []
-  const scored = peaks.filter(p => p !== null)
-  const hardest = scored.length > 1 ? peaks.indexOf(Math.max(...scored)) : -1
   const [picking, setPicking] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const ids = useMemo(() => [...new Set(items.flatMap(i => i.block.exercises.map(e => e.exerciseId)))], [items])
   const referenced = useQuery(api.exercises.many, ids.length ? { ids } : 'skip')
   const exercises = useMemo(() => new Map([...(all ?? []), ...(referenced ?? [])].map(e => [e._id as string, e])), [all, referenced])
+  // The block with the heaviest planned set, against your bests; only marked when two or more blocks can be scored.
+  const peaks = bests ? blocks.map(b => blockPeak({ ...b, exercises: b.exercises.map(e => ({ ...e, targets: tracked(e.targets, exercises.get(e.exerciseId)?.tracks ?? []) })) }, bests)) : []
+  const scored = peaks.filter(p => p !== null)
+  const hardest = scored.length > 1 ? peaks.indexOf(Math.max(...scored)) : -1
   // Exercises already in that the kind wouldn't offer: kept, but said, so a kind change is never silent.
   const strays = [...new Set(ids.map(i => exercises.get(i)).filter(e => e && !offers(kind, e)).map(e => e!.name))]
 

@@ -6,7 +6,7 @@ import { theme } from '@/theme'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const show = (mode: 'date' | 'time', v: string) =>
-  !v ? '' : mode === 'time' ? v : new Date(`${v}T12:00`).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  !v ? '' : mode === 'time' ? new Date(`2000-01-01T${v}`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true }) : new Date(`${v}T12:00`).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
 /**
  * A day ('YYYY-MM-DD') or a time of day ('HH:MM') picked with the phone's own date or clock picker.
@@ -22,7 +22,7 @@ export function WhenField({ label, mode, value, onChange, optional }: {
     const now = new Date()
     const at = !value ? now : mode === 'date' ? new Date(`${value}T12:00`) : new Date(now.getFullYear(), now.getMonth(), now.getDate(), ...value.split(':').map(Number) as [number, number])
     DateTimePickerAndroid.open({
-      mode, value: isNaN(at.getTime()) ? now : at, is24Hour: true,
+      mode, value: isNaN(at.getTime()) ? now : at, is24Hour: false,
       onChange: (e, d) => {
         if (e.type !== 'set' || !d) return
         onChange(mode === 'date' ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : `${pad(d.getHours())}:${pad(d.getMinutes())}`)

@@ -18,7 +18,7 @@ import { useLayout } from '@/layout'
 import { type Active, load } from '@/lib/activeSession'
 import { dayKey } from '@/lib/calendar'
 import { reminders } from '@/lib/reminders'
-import { weekStart } from '@/lib/week'
+import { weekStart, monthStart } from '@/lib/week'
 import { syncReminders } from '@/platform'
 import { GoalLine } from '@/components/goal/GoalLine'
 import { ActivitySheet } from '@/components/activity/ActivitySheet'
@@ -54,7 +54,7 @@ export default function Home() {
   const climbedToday = (recent ?? []).some(r => r.type === 'climb' && dayKey(new Date(r.startedAt)) === today)
   const isDone = (p: { date: string; workoutId?: Id<'workouts'>; type?: 'climb' }) => p.date === today && (p.type === 'climb' ? climbedToday : doneToday.has(p.workoutId))
   const climbing = useQuery(api.climbs.active, {})
-  const goals = useQuery(api.goals.progress, { weekStart: weekStart() })
+  const goals = useQuery(api.goals.progress, { weekStart: weekStart(), monthStart: monthStart() })
   // Re-plan the phone's reminders whenever plans or goals change. No-op on the web.
   useEffect(() => {
     if (!upcoming || !goals) return
