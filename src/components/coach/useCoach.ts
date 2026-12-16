@@ -6,7 +6,7 @@ import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import type { Block } from '../../../convex/schema'
 import type { ActivityKind } from '@/lib/activity'
-import { ack, type Active, clear, enqueue, isOther, load, type PendingSet, remember, save } from '@/lib/activeSession'
+import { ack, type Active, clear, enqueue, isOther, load, type PendingSet, onBeat, remember, save } from '@/lib/activeSession'
 import { type Choice, firstStep, nextStep, type Position, type Step, withBlockRest } from '@/lib/coach'
 import { cancelRestNotification, haptic, notifyRestAt, prepareNotifications } from '@/platform'
 import { goalDefaults } from '@/lib/rules'
@@ -134,12 +134,12 @@ export function useCoach(params: { workoutId?: string; empty?: boolean; kind?: A
     cancelRestNotification()
     const base = { ...a, step, pausedLeft: undefined }
     if (step.kind === 'rest') {
-      const endsAt = from + step.seconds * 1000
+      const endsAt = onBeat(a.startedAt, from + step.seconds * 1000) // on the workout clock's beat, so both tick together
       // Tabata-style rests are seconds long and beep on screen: no notification for those.
       if (step.next.kind !== 'work' && endsAt > Date.now()) void notifyRestAt(endsAt)
       return { ...base, restEndsAt: endsAt }
     }
-    if (step.kind === 'work') return { ...base, restEndsAt: from + step.seconds * 1000 }
+    if (step.kind === 'work') return { ...base, restEndsAt: onBeat(a.startedAt, from + step.seconds * 1000) }
     return { ...base, restEndsAt: null }
   }
 
@@ -238,7 +238,7 @@ export function useCoach(params: { workoutId?: string; empty?: boolean; kind?: A
   const resume = () => {
     const a = ref.current
     if (!a || a.pausedLeft === undefined) return
-    const endsAt = Date.now() + a.pausedLeft
+    const endsAt = onBeat(a.startedAt, Date.now() + a.pausedLeft)
     if (a.step.kind === 'rest' && a.step.next.kind !== 'work') void notifyRestAt(endsAt)
     commit({ ...a, restEndsAt: endsAt, pausedLeft: undefined })
   }

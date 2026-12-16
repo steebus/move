@@ -46,3 +46,8 @@ export async function load(): Promise<Active | null> {
 }
 export const save = (a: Active) => AsyncStorage.setItem(KEY, JSON.stringify(a))
 export const clear = () => AsyncStorage.removeItem(KEY)
+
+/** `at` snapped to the nearest whole second of the workout clock (counted from `startedAt`). */
+export const onBeat = (startedAt: number, at: number) => startedAt + Math.round((at - startedAt) / 1000) * 1000
+/** The workout clock's next whole second after `now`: when every clock on screen should change. */
+export const nextBeat = (startedAt: number, now: number) => startedAt + (Math.floor((now - startedAt) / 1000) + 1) * 1000

@@ -39,3 +39,11 @@ describe('isOther (a saved workout vs the one being started)', () => {
   test('an empty workout while a planned one is saved is another', () => expect(isOther(saved, { empty: true })).toBe(true))
   test('an empty workout while an empty one is saved is not', () => expect(isOther(base, { empty: true })).toBe(false))
 })
+
+test('onBeat snaps a time to the workout clock’s whole seconds, so timers and the clock tick together', async () => {
+  const { onBeat, nextBeat } = await import('./activeSession')
+  expect(onBeat(1_000_250, 1_030_800)).toBe(1_031_250)
+  expect(onBeat(1_000_250, 1_030_600)).toBe(1_030_250)
+  expect(nextBeat(1_000_250, 1_030_600)).toBe(1_031_250)
+  expect(nextBeat(1_000_250, 1_031_250)).toBe(1_032_250)
+})

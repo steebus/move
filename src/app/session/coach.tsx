@@ -23,7 +23,7 @@ import { Tick } from '@/components/ui/Hatch'
 import { Paper } from '@/components/ui/Paper'
 import { Sheet } from '@/components/ui/Sheet'
 import { ACTIVITY_KINDS } from '@/lib/activity'
-import { restRemaining } from '@/lib/activeSession'
+import { nextBeat, restRemaining } from '@/lib/activeSession'
 import { circuitGrid, shortSet } from '@/lib/circuit'
 import { isLastRound, type Position, timerAlerts } from '@/lib/coach'
 import { cancelIntervalAlerts, cancelRestNotification, clearOngoing, notifyRestAt, scheduleIntervalAlerts, showOngoing } from '@/platform'
@@ -81,10 +81,16 @@ export default function CoachScreen() {
 
   // Ticker: drives the clocks, the last-3-seconds ticks of timed blocks, and timers running out.
   const lastTick = useRef(-1)
+  // One beat for every clock: it fires on the workout clock's whole seconds, and countdowns end on those same
+  // seconds, so the elapsed clock and the timer always change together.
+  const beatFrom = active?.startedAt
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 200)
-    return () => clearInterval(t)
-  }, [])
+    if (beatFrom === undefined) return
+    let t: ReturnType<typeof setTimeout>
+    const tick = () => { const n = Date.now(); setNow(n); t = setTimeout(tick, nextBeat(beatFrom, n) - n + 5) }
+    tick()
+    return () => clearTimeout(t)
+  }, [beatFrom])
   const remaining = active ? (active.pausedLeft !== undefined ? Math.ceil(active.pausedLeft / 1000) : restRemaining(active, now)) : 0
 
   // Minimised: the phone keeps time. Every timer change still to come is scheduled as a notification (with its
