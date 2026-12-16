@@ -10,7 +10,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../../convex/_generated/api'
 import type { Doc, Id } from '../../../convex/_generated/dataModel'
 import type { Targets } from '../../../convex/schema'
-import { Feather } from '@expo/vector-icons'
 import { CircuitGrid } from '@/components/coach/CircuitGrid'
 import { FinishSheet } from '@/components/coach/FinishSheet'
 import { LoggedSets } from '@/components/coach/LoggedSets'
@@ -26,11 +25,12 @@ import { Sheet } from '@/components/ui/Sheet'
 import { ACTIVITY_KINDS } from '@/lib/activity'
 import { restRemaining } from '@/lib/activeSession'
 import { circuitGrid, shortSet } from '@/lib/circuit'
-import { isLastRound, nextStep, type Position, type Step, timerAlerts } from '@/lib/coach'
+import { isLastRound, type Position, timerAlerts } from '@/lib/coach'
 import { cancelIntervalAlerts, cancelRestNotification, clearOngoing, notifyRestAt, scheduleIntervalAlerts, showOngoing } from '@/platform'
 import { useLayout } from '@/layout'
 import { enter, exit } from '@/motion'
 import { display, theme } from '@/theme'
+import { Sequence } from '@/components/coach/Sequence'
 
 const card = { borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.lg, gap: theme.space.sm } as const
 
@@ -244,7 +244,7 @@ export default function CoachScreen() {
     </Animated.View>
   )
 
-  const upNext = <UpNext blocks={active.blocks} step={step} names={byId} />
+  const upNext = <Sequence blocks={active.blocks} step={step} names={byId} restBetween={i => { const b = active.blocks[i]; return b.restAfterBlockSec ?? (b.kind === 'standard' ? b.restAfterRoundSec : 0) }} />
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.color.bg }}>
@@ -357,26 +357,3 @@ function SetStep({ exercise, targets, at, startedAt, thisSession, hint, onDone }
   )
 }
 
-function UpNext({ blocks, step, names }: { blocks: Doc<'sessions'>['blocks']; step: Step; names: Map<string, Doc<'exercises'>> }) {
-  let next: Step | null = null
-  if (step.kind === 'rest') next = step.next
-  else if (step.kind === 'set' || step.kind === 'work') {
-    const n = nextStep(blocks, step.at)
-    next = n.kind === 'rest' ? n.next : n
-  }
-  const at = next && stepAt(next)
-  const name = at ? names.get(blocks[at.blockIndex].exercises[at.exerciseIndex].exerciseId)?.name : undefined
-  const text =
-    step.kind === 'roundEnd' ? 'Another round, or move on'
-    : next?.kind === 'roundEnd' ? 'End of round'
-    : next?.kind === 'done' ? 'Last one'
-    : name && at ? `${name} · round ${at.round}`
-    : null
-  if (!text) return null
-  return (
-    <Animated.View key={text} entering={enter.item()} style={[card, { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingVertical: theme.space.md }]}>
-      <Feather name="clock" size={24} color={theme.color.text} />
-      <Text style={{ fontSize: 19, fontWeight: '500', flexShrink: 1 }}>Up next: {text}</Text>
-    </Animated.View>
-  )
-}

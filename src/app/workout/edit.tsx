@@ -59,6 +59,7 @@ export default function EditWorkout() {
   const remove = useMutation(api.workouts.remove)
   const [name, setName] = useState('')
   const [notes, setNotes] = useState('')
+  const [restBetween, setRestBetween] = useState('') // workout-wide rest between blocks, seconds; blank = each block's round rest
   const [goal, setGoal] = useState<Goal>(null)
   const [kind, setKind] = useState<ActivityKind>(ACTIVITY_KINDS.find(k => k === kindParam) ?? 'workout')
   const [items, setItems] = useState<Item[]>([])
@@ -80,7 +81,7 @@ export default function EditWorkout() {
 
   useEffect(() => {
     if (!existing) return
-    setName(existing.name); setNotes(existing.notes); setGoal(existing.goal); setKind(existing.kind); setItems(existing.blocks.map(b => item(b, existing.blocks.length <= 2)))
+    setName(existing.name); setNotes(existing.notes); setRestBetween(existing.restBetweenBlocksSec === undefined ? '' : String(existing.restBetweenBlocksSec)); setGoal(existing.goal); setKind(existing.kind); setItems(existing.blocks.map(b => item(b, existing.blocks.length <= 2)))
   }, [existing])
 
   const newBlock = (): Block => {
@@ -90,7 +91,8 @@ export default function EditWorkout() {
   const patch = (i: number, p: Partial<Item>) => setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x)))
   const selectedCount = items.filter(i => i.selected).length
   const save = async () => {
-    const w = { name: name.trim() || ACTIVITY[kind].label, notes, goal, kind, blocks: blocks.filter(b => b.exercises.length > 0) }
+    const between = restBetween.trim() === '' ? undefined : Math.max(0, Math.round(Number(restBetween)) || 0)
+    const w = { name: name.trim() || ACTIVITY[kind].label, notes, goal, kind, restBetweenBlocksSec: between, blocks: blocks.filter(b => b.exercises.length > 0) }
     if (id) { await update({ id: id as Id<'workouts'>, ...w }); return id as Id<'workouts'> }
     return create(w)
   }
@@ -176,6 +178,7 @@ export default function EditWorkout() {
         />
       ))}
       <Button kind="secondary" size="lg" label="+ Add block" onPress={() => { setItems([...items, item(newBlock())]); setPicking(items.length) }} />
+      {items.length > 1 && <Field label="Rest between blocks (seconds)" value={restBetween} onChangeText={setRestBetween} keyboardType="number-pad" placeholder="Each block's round rest" />}
       <Field label="Notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 70 }} />
       <View style={{ flexDirection: 'row', gap: theme.space.md }}>
         <Button size="lg" kind="secondary" label="Save" style={{ flex: 1 }} onPress={async () => { await save(); router.back() }} />

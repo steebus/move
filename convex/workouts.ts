@@ -3,7 +3,7 @@ import { kinds } from './lib/activity'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { activityKind, block, goal } from './schema'
 
-const fields = { name: v.string(), notes: v.string(), goal, blocks: v.array(block), kind: v.optional(activityKind) }
+const fields = { name: v.string(), notes: v.string(), goal, blocks: v.array(block), kind: v.optional(activityKind), restBetweenBlocksSec: v.optional(v.number()) }
 
 /** Every workout with its kind (as saved, else worked out from its exercises), by name. */
 export const list = ownerQuery({

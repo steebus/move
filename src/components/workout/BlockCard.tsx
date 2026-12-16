@@ -18,11 +18,11 @@ import { TargetEditor } from './TargetEditor'
 const TRACK: Record<Track, [string, string]> = { reps: ['Reps', 'reps'], weight: ['Weight', 'kg'], time: ['Time', 's'], distance: ['Distance', 'm'] }
 const ORDER: Track[] = ['reps', 'weight', 'time', 'distance']
 
-const kindName = (b: Block) => (b.kind === 'timed' ? 'Tabata' : b.exercises.length > 1 ? 'Superset' : 'Sets')
+export const kindName = (b: Block) => (b.kind === 'timed' ? 'Tabata' : b.exercises.length > 1 ? 'Superset' : 'Sets')
 export const blockSummary = (b: Block) => b.kind === 'timed'
   ? `${b.rounds} × ${b.workSec}s on / ${b.restSec}s off`
   : `${b.rounds === null ? 'Open' : `${b.rounds} rounds`} · ${b.restAfterRoundSec}s rest`
-const targetSummary = (t: Targets, tracks: Track[]) =>
+export const targetSummary = (t: Targets, tracks: Track[]) =>
   ORDER.filter(k => tracks.includes(k) && t[k]).map(k => describeTarget(t[k], k === 'reps' ? ' reps' : ` ${TRACK[k][1]}`)).join(' · ') || 'No targets'
 
 function Chevron({ open, color }: { open: boolean; color?: string }) {
@@ -99,6 +99,17 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
               </>
             )}
           </View>
+
+          {!last && (
+            <View style={{ gap: 4 }}>
+              <Caption>Rest before the next block</Caption>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {block.restAfterBlockSec !== undefined && <NumberInput label="Rest before the next block" unit="s" value={block.restAfterBlockSec} onChange={restAfterBlockSec => onChange({ ...block, restAfterBlockSec })} />}
+                <Button kind="ghost" label={block.restAfterBlockSec === undefined ? 'Workout default ✓' : 'Workout default'} accessibilityLabel="Use the workout's rest between blocks"
+                  onPress={() => onChange({ ...block, restAfterBlockSec: block.restAfterBlockSec === undefined ? 120 : undefined })} />
+              </View>
+            </View>
+          )}
 
           <View style={{ gap: theme.space.sm }}>
             {block.exercises.map((be, ei) => {

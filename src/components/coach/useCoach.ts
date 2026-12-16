@@ -7,7 +7,7 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import type { Block } from '../../../convex/schema'
 import type { ActivityKind } from '@/lib/activity'
 import { ack, type Active, clear, enqueue, isOther, load, type PendingSet, remember, save } from '@/lib/activeSession'
-import { type Choice, firstStep, nextStep, type Position, type Step } from '@/lib/coach'
+import { type Choice, firstStep, nextStep, type Position, type Step, withBlockRest } from '@/lib/coach'
 import { cancelRestNotification, haptic, notifyRestAt, prepareNotifications } from '@/platform'
 import { goalDefaults } from '@/lib/rules'
 
@@ -73,7 +73,7 @@ export function useCoach(params: { workoutId?: string; empty?: boolean; kind?: A
     if (params.workoutId) {
       const w = await convex.query(api.workouts.get, { id: params.workoutId as Id<'workouts'> })
       if (!w) { setMissing(true); return }
-      blocks = w.blocks
+      blocks = withBlockRest(w.blocks, w.restBetweenBlocksSec)
       goal = w.goal
       kind = w.kind
     } else if (!params.empty) { setMissing(true); return }

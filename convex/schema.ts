@@ -22,6 +22,7 @@ export const block = v.union(
     rounds: v.union(v.number(), v.null()), // null = open: the coach asks after each round
     restBetweenSec: v.number(),
     restAfterRoundSec: v.number(),
+    restAfterBlockSec: v.optional(v.number()), // before the next block; unset = the workout's, else the round rest
   }),
   v.object({
     kind: v.literal('timed'),
@@ -29,6 +30,7 @@ export const block = v.union(
     rounds: v.number(), // total work intervals
     workSec: v.number(),
     restSec: v.number(),
+    restAfterBlockSec: v.optional(v.number()),
   }),
 )
 export const goal = v.union(v.literal('strength'), v.literal('hypertrophy'), v.literal('endurance'), v.null())
@@ -93,7 +95,10 @@ export default defineSchema({
   exercises: defineTable({ ...exerciseFields, archived: v.boolean(), favourite: v.optional(v.boolean()) }).index('by_name', ['name']),
 
   // kind missing = a workout saved before activities: worked out from its exercises.
-  workouts: defineTable({ name: v.string(), notes: v.string(), goal, blocks: v.array(block), kind: v.optional(activityKind), favourite: v.optional(v.boolean()) }),
+  workouts: defineTable({
+    name: v.string(), notes: v.string(), goal, blocks: v.array(block), kind: v.optional(activityKind), favourite: v.optional(v.boolean()),
+    restBetweenBlocksSec: v.optional(v.number()), // workout-wide rest between blocks; a block's own overrides it
+  }),
 
   sessions: defineTable({
     type: sessionType,

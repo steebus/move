@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 import type { Block } from '../../convex/schema'
-import { firstStep, isLastRound, nextStep, type Position, timerAlerts } from './coach'
+import { firstStep, isLastRound, nextStep, type Position, timerAlerts, upNextAt, withBlockRest } from './coach'
 
 const ex = (n: number) => Array.from({ length: n }, (_, i) => ({ exerciseId: `e${i}` as never, targets: {} }))
 const std = (n: number, rounds: number | null, between = 30, after = 90): Block =>
@@ -71,4 +71,25 @@ describe('timerAlerts', () => {
     const step = nextStep(blocks, { blockIndex: 0, exerciseIndex: 0, round: 1 })
     expect(timerAlerts(blocks, step, 5_000, () => 'Curl')).toEqual([{ at: 5_000, title: 'Rest over: Curl', body: undefined }])
   })
+})
+
+test('upNextAt is the exercise after the current one, through rests; nothing after the last', () => {
+  const blocks = [std(2, 2, 30, 60)]
+  expect(upNextAt(blocks, set(0, 0, 1))).toEqual(at(0, 1, 1))
+  expect(upNextAt(blocks, { kind: 'rest', seconds: 30, next: set(0, 1, 1) })).toEqual(at(0, 1, 1))
+  expect(upNextAt(blocks, set(0, 1, 2))).toBeNull()
+})
+
+test('moving to the next block rests for the block rest when set, else the round rest', () => {
+  const a = { ...std(1, 1, 0, 90), restAfterBlockSec: 180 } as Block
+  expect(nextStep([a, std(1, 1)], at(0, 0, 1))).toEqual({ kind: 'rest', seconds: 180, next: set(1, 0, 1) })
+  expect(nextStep([std(1, 1, 0, 90), std(1, 1)], at(0, 0, 1))).toEqual({ kind: 'rest', seconds: 90, next: set(1, 0, 1) })
+  const t = { ...timed(1, 1), restAfterBlockSec: 60 } as Block
+  expect(nextStep([t, std(1, 1)], at(0, 0, 1))).toEqual({ kind: 'rest', seconds: 60, next: set(1, 0, 1) })
+})
+
+test('withBlockRest fills blocks without their own rest from the workout-wide one', () => {
+  const blocks = withBlockRest([std(1, 1), { ...std(1, 1), restAfterBlockSec: 30 } as Block], 120)
+  expect(blocks.map(b => b.restAfterBlockSec)).toEqual([120, 30])
+  expect(withBlockRest([std(1, 1)], undefined)[0].restAfterBlockSec).toBeUndefined()
 })
