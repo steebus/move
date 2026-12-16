@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { COLOURS, isHard } from '../src/lib/climb'
+import { COLOURS, isHard, withCount } from '../src/lib/climb'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import type { Block } from './schema'
 
@@ -66,6 +66,22 @@ export const addLap = ownerMutation({
     const c = await climbOf(ctx, id)
     await ctx.db.patch(id, { climb: { ...c, laps: Math.max(0, (c.laps ?? 0) + delta) } })
   },
+})
+
+/** Edits a logged session's tops against what's stored, so taps made before the last one comes back still count. */
+export const setTopCount = ownerMutation({
+  args: { id: v.id('sessions'), colour: v.string(), first: v.boolean(), delta: v.number() },
+  handler: async (ctx, { id, colour, first, delta }) => {
+    if (!COLOURS.some(c => c.key === colour)) throw new ConvexError(`unknown colour: ${colour}`)
+    const c = await climbOf(ctx, id)
+    const have = c.problems.filter(p => p.grade === colour && (!isHard(colour) || !!p.first === first)).length
+    await ctx.db.patch(id, { climb: { ...c, problems: withCount(c.problems, colour, first, Math.max(0, have + delta)) } })
+  },
+})
+
+export const setPlace = ownerMutation({
+  args: { id: v.id('sessions'), place: v.optional(v.string()) },
+  handler: async (ctx, { id, place }) => { const c = await climbOf(ctx, id); await ctx.db.patch(id, { climb: { ...c, place } }) },
 })
 
 export const finish = ownerMutation({

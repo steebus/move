@@ -53,3 +53,17 @@ test('remove deletes a climbing session', async () => {
   await me.mutation(api.climbs.remove, { id })
   expect(await me.query(api.climbs.list, {})).toEqual([])
 })
+
+test('setTopCount applies to the stored session, so quick taps add up', async () => {
+  const { me } = await setup()
+  const id = await me.mutation(api.climbs.logPast, { startedAt: 0, durationMin: 60 })
+  await me.mutation(api.climbs.setTopCount, { id, colour: 'green', first: true, delta: 1 })
+  await me.mutation(api.climbs.setTopCount, { id, colour: 'green', first: true, delta: 1 })
+  await me.mutation(api.climbs.setTopCount, { id, colour: 'blue', first: false, delta: 1 })
+  await me.mutation(api.climbs.setTopCount, { id, colour: 'green', first: true, delta: -1 })
+  await me.mutation(api.climbs.addLap, { id, delta: 3 })
+  await me.mutation(api.climbs.setPlace, { id, place: 'Northside' })
+  const [c] = await me.query(api.climbs.list, {})
+  expect(c.problems).toEqual([{ grade: 'green', first: true }, { grade: 'blue', first: false }])
+  expect([c.laps, c.place]).toEqual([3, 'Northside'])
+})

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dayKey, monthGrid, planStatus, sickOn } from './calendar'
+import { atLocal, dayKey, monthGrid, planStatus, sickOn } from './calendar'
 
 describe('dayKey', () => {
   test('local date as YYYY-MM-DD', () => expect(dayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05'))
@@ -35,4 +35,10 @@ describe('sickOn', () => {
     expect(sickOn(rows, '2026-12-16', '2026-12-15')).toBeUndefined()
   })
   test('injuries are not sickness', () => expect(sickOn(rows, '2026-12-01', '2026-12-15')).toBeUndefined())
+})
+
+test('atLocal reads a day and hh:mm as local time, and rejects bad input', () => {
+  expect(atLocal('2026-12-16', '07:05')).toBe(new Date(2026, 11, 16, 7, 5).getTime())
+  expect(atLocal('2026-12-16', '7:05')).toBe(new Date(2026, 11, 16, 7, 5).getTime())
+  expect([atLocal('2026-13-01', '07:00'), atLocal('2026-12-16', '25:00'), atLocal('16/12/2026', '07:00')].every(Number.isNaN)).toBe(true)
 })

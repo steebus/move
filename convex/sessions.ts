@@ -10,7 +10,7 @@ import { COLOURS, summary as climbSummary } from '../src/lib/climb'
 import { setsFromBlocks } from '../src/lib/pastLog'
 import { bestOf, climbRank, effort } from '../src/lib/effort'
 import { formatSet } from '../src/lib/format'
-import { activityKind, block, problem, setValues } from './schema'
+import { activityKind, block, setValues } from './schema'
 
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
 async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
@@ -91,7 +91,7 @@ export const finish = ownerMutation({
 
 /**
  * Edits a logged session. Moving `startedAt` moves its sets' times with it, so trends and bests follow the new day.
- * A run's end comes from its time; `run` and `climb` only apply to sessions of that type.
+ * A run's end comes from its time; `run` only applies to runs (climbs edit through convex/climbs.ts).
  */
 export const update = ownerMutation({
   args: {
@@ -101,12 +101,10 @@ export const update = ownerMutation({
     startedAt: v.optional(v.number()),
     endedAt: v.optional(v.number()),
     run: v.optional(v.object({ distanceM: v.number(), durationSec: v.number() })),
-    climb: v.optional(v.object({ place: v.optional(v.string()), problems: v.array(problem), laps: v.optional(v.number()) })),
   },
   handler: async (ctx, { id, ...patch }) => {
     const s = await mustExist(ctx, id)
     if (patch.run && s.type !== 'run') throw new ConvexError('not a run')
-    if (patch.climb && s.type !== 'climb') throw new ConvexError('not a climbing session')
     if (patch.run && !(patch.run.distanceM > 0 && patch.run.durationSec > 0)) throw new ConvexError('a run needs a distance and a time')
     const startedAt = patch.startedAt ?? s.startedAt
     const shift = startedAt - s.startedAt

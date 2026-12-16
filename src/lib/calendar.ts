@@ -33,3 +33,13 @@ export function planStatus(plan: { date: string; workoutId: string }, sessions: 
 export function sickOn<T extends { kind?: string; startedOn: string; resolvedOn?: string }>(rows: T[], day: string, today: string): T | undefined {
   return rows.find(r => r.kind === 'sickness' && r.startedOn <= day && day <= (r.resolvedOn ?? today))
 }
+
+/** A day key and "hh:mm" as a local time in ms; NaN if either is malformed. Built from parts, not a date string. */
+export function atLocal(day: string, time: string): number {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+  const t = /^(\d{1,2}):(\d{2})$/.exec(time.trim())
+  if (!d || !t) return NaN
+  const [y, mo, da, h, mi] = [d[1], d[2], d[3], t[1], t[2]].map(Number)
+  if (mo < 1 || mo > 12 || da < 1 || da > 31 || h > 23 || mi > 59) return NaN
+  return new Date(y, mo - 1, da, h, mi).getTime()
+}

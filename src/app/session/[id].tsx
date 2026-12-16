@@ -6,8 +6,8 @@ import { Text } from '@/components/ui/Text'
 import { api } from '../../../convex/_generated/api'
 import type { Doc, Id } from '../../../convex/_generated/dataModel'
 import { FEELING } from '@/lib/format'
-import { dayKey } from '@/lib/calendar'
-import { COLOURS, isHard, summary, withCount } from '@/lib/climb'
+import { atLocal, dayKey } from '@/lib/calendar'
+import { COLOURS, isHard, summary } from '@/lib/climb'
 import { clock, pace, parseClock } from '@/lib/run'
 import { LoggedSets } from '@/components/coach/LoggedSets'
 import { LoadBars } from '@/components/session/LoadBars'
@@ -39,20 +39,22 @@ export default function SessionView() {
   const stats = useQuery(api.sessions.stats, { id: sessionId })
   const update = useMutation(api.sessions.update)
   const remove = useMutation(api.sessions.remove)
+  const changeTops = useMutation(api.climbs.setTopCount)
+  const addLap = useMutation(api.climbs.addLap)
+  const setPlace = useMutation(api.climbs.setPlace)
   const [note, setNote] = useState('')
   const [form, setForm] = useState<ReturnType<typeof formOf>>()
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
   useEffect(() => { if (data) setNote(data.session.note ?? '') }, [data?.session.note])
-  useEffect(() => { if (data) setForm(formOf(data.session)) }, [data?.session._id, data?.session.startedAt, data?.session.endedAt, data?.session.run, data?.session.climb?.place])
+  useEffect(() => { if (data) setForm(formOf(data.session)) }, [data?.session._id, data?.session.startedAt, data?.session.endedAt, data?.session.run?.distanceM, data?.session.run?.durationSec, data?.session.climb?.place])
   if (data === null) return <Screen title="Not found"><Text>That activity was deleted.</Text></Screen>
   if (data === undefined || !form) return null
   const s = data.session
   const set = (k: keyof typeof form) => (v: string) => setForm({ ...form, [k]: v })
   const dirty = JSON.stringify(form) !== JSON.stringify(formOf(s))
 
-  const [h, m] = /^\d{1,2}:\d{2}$/.test(form.time.trim()) ? form.time.trim().split(':').map(Number) : [NaN, NaN]
-  const start = /^\d{4}-\d{2}-\d{2}$/.test(form.day) && h < 24 && m < 60 ? new Date(`${form.day}T${pad(h)}:${pad(m)}`).getTime() : NaN
+  const start = atLocal(form.day, form.time)
   const meters = Number(form.km.replace(',', '.')) * 1000
   const runSec = parseClock(form.runTime)
   const valid = !isNaN(start) && (s.type === 'run' ? meters > 0 && !!runSec : Number(form.min) > 0)
@@ -65,14 +67,15 @@ export default function SessionView() {
         ...(s.type === 'run'
           ? { run: { distanceM: meters, durationSec: runSec! } }
           : { endedAt: start + Number(form.min) * 60_000 }),
-        ...(s.climb && { climb: { ...s.climb, place: form.place.trim() || undefined } }),
       })
+      if (s.climb && form.place.trim() !== (s.climb.place ?? '')) await setPlace({ id: sessionId, place: form.place.trim() || undefined })
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
   const climb = s.climb
   const tops = (grade: string, first: boolean) => climb!.problems.filter(p => p.grade === grade && (!isHard(grade) || !!p.first === first)).length
+  // Sent as a change, applied to what's stored: quick taps before the last one comes back still add up.
   const setTops = (grade: string, first: boolean) => (n: number | undefined) =>
-    void update({ id: sessionId, climb: { ...climb!, problems: withCount(climb!.problems, grade, first, n ?? 0) } })
+    void changeTops({ id: sessionId, colour: grade, first, delta: (n ?? 0) - tops(grade, first) })
   const kind = s.type === 'run' ? 'run' : s.type === 'climb' ? 'climbing session' : 'workout'
 
   return (
@@ -145,7 +148,7 @@ export default function SessionView() {
               ))}
             </View>
           ))}
-          <NumberStepper label="Circuit laps" value={climb.laps ?? 0} step={1} onChange={laps => void update({ id: sessionId, climb: { ...climb, laps: laps ?? 0 } })} />
+          <NumberStepper label="Circuit laps" value={climb.laps ?? 0} step={1} onChange={laps => void addLap({ id: sessionId, delta: (laps ?? 0) - (climb.laps ?? 0) })} />
         </View>
       )}
       {s.type === 'strength' && <View style={cardStyle}><LoggedSets sessionId={sessionId} /></View>}
