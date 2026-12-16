@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'convex/react'
-import { router } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
 import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { api } from '../../convex/_generated/api'
@@ -29,7 +29,7 @@ export default function Climbs() {
 
   return (
     <Screen title="Climbing" edges={['bottom']} right={
-      <Button kind="next" label={active ? 'Back to session' : 'Start climbing'} onPress={() => router.push('/climb/session')} />
+      <Button kind="next" label={active ? 'Back to session' : 'Start climbing'} onPress={() => go('/climb/session')} />
     }>
       {climbs === undefined && <Text style={{ fontSize: 17, color: theme.color.muted }}>Reading your log…</Text>}
       {climbs?.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>No sessions yet. Start one at the gym and tap tops as you go.</Text>}
@@ -75,7 +75,7 @@ export default function Climbs() {
               <Text style={{ fontSize: 18, fontWeight: '600' }}>{name}</Text>
               <Text style={{ fontSize: 14, color: theme.color.muted }}>{detail}</Text>
             </View>
-            <Button kind="secondary" label="Start" onPress={async () => router.push({ pathname: '/session/coach', params: { workoutId: await training({ kind }) } })} />
+            <Button kind="secondary" label="Start" onPress={async () => go({ pathname: '/session/coach', params: { workoutId: await training({ kind }) } })} />
           </View>
         ))}
       </View>
@@ -86,7 +86,7 @@ export default function Climbs() {
           const s = summary(c.problems, c.laps)
           return (
             <View key={c._id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line }}>
-              <Pressable accessibilityRole="button" accessibilityHint="Open to edit" onPress={() => router.push({ pathname: '/session/[id]', params: { id: c._id } })} style={{ flex: 1, paddingVertical: theme.space.sm }}>
+              <Pressable accessibilityRole="button" accessibilityHint="Open to edit" onPress={() => go({ pathname: '/session/[id]', params: { id: c._id } })} style={{ flex: 1, paddingVertical: theme.space.sm }}>
                 <Text style={{ fontSize: 19, fontWeight: '700' }}>
                   {s.firsts} first {s.firsts === 1 ? 'top' : 'tops'}{s.hardest ? ` · hardest ${colourOf(s.hardest)!.label.toLowerCase()}` : ''}
                 </Text>

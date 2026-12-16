@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'convex/react'
-import { router } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -33,7 +33,7 @@ export default function ExercisesScreen() {
   const favourite = useMutation(api.exercises.setFavourite)
   const addStarters = useMutation(api.seed.addMissingStarters)
   return (
-    <Screen title="Exercises" right={<Button label="New exercise" onPress={() => router.push('/exercise/edit')} />}>
+    <Screen title="Exercises" right={<Button label="New exercise" onPress={() => go('/exercise/edit')} />}>
       <FilterBar value={filter} onChange={setFilter} equipment={equipment} />
       <SortBar value={sort} onChange={setSort} />
       {(missing ?? []).length > 0 && (
@@ -52,7 +52,7 @@ export default function ExercisesScreen() {
           const sore = [...e.primaryMuscles, ...e.secondaryMuscles].filter(m => hurt.has(m))
           return (
             <Animated.View key={e._id} entering={enter.item(i)} layout={layout}>
-              <Row onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: e._id } })}
+              <Row onPress={() => go({ pathname: '/exercise/[id]', params: { id: e._id } })}
                 style={[cardStyle, { gap: 4, padding: theme.space.lg }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, marginVertical: -theme.space.sm }}>
                   <Text style={{ fontSize: 19, fontWeight: '700', flex: 1 }}>{e.name}</Text>

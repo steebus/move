@@ -35,6 +35,10 @@ const light = {
   },
   /** Training load, light → heavy, as cobalt tints (body map, legends, rest ring). */
   load: ['transparent', '#C9D2FB', '#7C8FF2', cobalt] as readonly string[],
+  /** One colour per activity kind, [deep, bright], for page wipes and anything that says which kind it is. */
+  kind: {
+    workout: [cobalt, '#8FA0FF'], run: ['#FF5A36', '#FFB199'], climb: ['#0F9F7C', '#7FE0C4'], mixed: ['#7C4DFF', '#C7A8FF'],
+  } as Record<'workout' | 'run' | 'climb' | 'mixed', readonly [string, string]>,
   /** Soft two-layer lift for cards; RN 0.88 draws boxShadow on Android and web alike. */
   lift: '0px 1px 2px rgba(14,18,32,0.06), 0px 6px 20px rgba(14,18,32,0.05)',
   nudge: '0px 1px 3px rgba(14,18,32,0.12)', // the selected segment
@@ -72,6 +76,7 @@ const dark: typeof light = {
     outline: '#5E6780',
   },
   load: ['transparent', '#26316F', '#4057E0', '#93A3FF'],
+  kind: { workout: ['#3550F0', '#1B2A8F'], run: ['#F0532F', '#7A2A17'], climb: ['#14A784', '#0B4F3F'], mixed: ['#7C4DFF', '#3A2580'] },
   lift: '0px 1px 2px rgba(0,0,0,0.4)',
   nudge: '0px 1px 3px rgba(0,0,0,0.5)',
 }

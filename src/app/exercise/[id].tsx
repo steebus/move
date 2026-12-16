@@ -1,5 +1,6 @@
 import { useQuery } from 'convex/react'
-import { router, useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
 import { View } from 'react-native'
 import { Text } from '@/components/ui/Text'
 import Animated from 'react-native-reanimated'
@@ -82,7 +83,7 @@ export default function ExercisePage() {
   )
 
   return (
-    <Screen title={exercise.name} edges={['bottom']} right={<Button kind="secondary" label="Edit" onPress={() => router.push({ pathname: "/exercise/edit", params: { id: exercise._id } })} />}>
+    <Screen title={exercise.name} edges={['bottom']} right={<Button kind="secondary" label="Edit" onPress={() => go({ pathname: "/exercise/edit", params: { id: exercise._id } })} />}>
       {wide ? (
         <View style={{ flexDirection: 'row', gap: theme.space.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>{details}</View>

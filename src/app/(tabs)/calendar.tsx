@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons'
 import { useMutation, useQuery } from 'convex/react'
-import { router } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
+import type { ActivityKind } from '@/lib/activity'
 import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { api } from '../../../convex/_generated/api'
@@ -20,8 +21,8 @@ import { display, theme } from '@/theme'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const parseKey = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
-const openSession = (s: { _id: string; type?: string }) =>
-  router.push({ pathname: '/session/[id]', params: { id: s._id } })
+const openSession = (s: { _id: string; kind?: ActivityKind }) =>
+  go({ pathname: '/session/[id]', params: { id: s._id } }, s.kind)
 
 /** Sessions, plans and sick days on a month. Tap a day to see it, plan it, or log what you did. */
 export default function Calendar() {
@@ -123,7 +124,7 @@ export default function Calendar() {
         {parseKey(selected).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
       </Text>
       {sel.sick && (
-        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/injury/edit', params: { id: sel.sick!._id } })}
+        <Pressable accessibilityRole="button" onPress={() => go({ pathname: '/injury/edit', params: { id: sel.sick!._id } })}
           style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, backgroundColor: theme.color.sickSoft, borderRadius: theme.radius.sm, padding: theme.space.md }}>
           <Feather name="thermometer" size={20} color={theme.color.sick} />
           <View style={{ flex: 1 }}>
@@ -149,7 +150,7 @@ export default function Calendar() {
             <Text style={{ fontSize: 14, color: theme.color.muted }}>{p.status === 'done' ? 'Planned · done' : p.status === 'missed' ? 'Planned · missed' : `Planned${p.time ? ` for ${p.time}` : ''}`}</Text>
           </View>
           {p.status === 'planned' && selected === today && (
-            <Button label="Start" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: p.workoutId } })} />
+            <Button label="Start" onPress={() => go({ pathname: '/session/coach', params: { workoutId: p.workoutId } })} />
           )}
           <Button kind="ghost" label="Remove" onPress={async () => {
             await remove({ id: p._id as Id<'plans'> })
@@ -160,7 +161,7 @@ export default function Calendar() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm, marginTop: theme.space.xs }}>
         {isPast && <Button label="Log activity" onPress={() => setSheet('log')} style={{ flexGrow: 1 }} />}
         {canPlan && <Button kind={isPast ? 'secondary' : 'primary'} label="Plan activity" onPress={() => setSheet('plan')} style={{ flexGrow: 1 }} />}
-        {isPast && !sel.sick && <Button kind="secondary" label="Log sickness" onPress={() => router.push({ pathname: '/injury/edit', params: { kind: 'sickness', date: selected } })} style={{ flexGrow: 1 }} />}
+        {isPast && !sel.sick && <Button kind="secondary" label="Log sickness" onPress={() => go({ pathname: '/injury/edit', params: { kind: 'sickness', date: selected } })} style={{ flexGrow: 1 }} />}
       </View>
     </View>
   )
@@ -177,7 +178,7 @@ export default function Calendar() {
       show(`Planned ${name} for ${short}`, () => void remove({ id }))
     } else {
       const id = await logPast({ workoutId, startedAt: startAt(), durationMin: Math.max(1, Number(minutes) || 45) })
-      if (detail === 'sets') router.push({ pathname: '/session/[id]', params: { id } })
+      if (detail === 'sets') go({ pathname: '/session/[id]', params: { id } })
       else show(`Logged ${name} on ${short}`, () => void removeSession({ id }))
     }
     setSheet(null); setTime('')
@@ -212,7 +213,7 @@ export default function Calendar() {
           </View>
         )}
         actions={k => sheet !== 'log' ? [] : k === 'run'
-          ? [{ label: 'Log a run on this day', hint: 'Distance, time, how it felt', icon: 'check', onPress: () => router.push({ pathname: '/run/log', params: { startedAt: String(startAt()) } }) }]
+          ? [{ label: 'Log a run on this day', hint: 'Distance, time, how it felt', icon: 'check', onPress: () => go({ pathname: '/run/log', params: { startedAt: String(startAt()) } }) }]
           : k === 'climb'
             ? [{ label: 'Log a climbing session', hint: 'Counts the day; tops are logged live at the wall', icon: 'check', onPress: async () => {
                 const id = await logClimb({ startedAt: startAt(), durationMin: Math.max(1, Number(minutes) || 90) })

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'convex/react'
-import { router } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { api } from '../../convex/_generated/api'
@@ -25,8 +25,8 @@ export default function Runs() {
   return (
     <Screen title="Runs" edges={['bottom']} right={
       <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
-        <Button kind="secondary" label="Intervals" onPress={() => router.push('/run/intervals')} />
-        <Button kind="next" label="Log a run" onPress={() => router.push('/run/log')} />
+        <Button kind="secondary" label="Intervals" onPress={() => go('/run/intervals')} />
+        <Button kind="next" label="Log a run" onPress={() => go('/run/log')} />
       </View>
     }>
       {runs === undefined && <Text style={{ fontSize: 17, color: theme.color.muted }}>Reading your log…</Text>}
@@ -35,7 +35,7 @@ export default function Runs() {
       <View>
         {runs?.map(r => (
           <View key={r._id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line }}>
-            <Pressable accessibilityRole="button" accessibilityHint="Open to edit" onPress={() => router.push({ pathname: '/session/[id]', params: { id: r._id } })} style={{ flex: 1, paddingVertical: theme.space.sm }}>
+            <Pressable accessibilityRole="button" accessibilityHint="Open to edit" onPress={() => go({ pathname: '/session/[id]', params: { id: r._id } })} style={{ flex: 1, paddingVertical: theme.space.sm }}>
               <Text style={{ fontSize: 19, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
                 {Math.round(r.distanceM / 10) / 100} km · {clock(r.durationSec)} · {pace(r.distanceM, r.durationSec)} /km
                 {r._id === fastest && runs.length > 1 ? <Text style={{ color: theme.color.red }}>  fastest</Text> : null}

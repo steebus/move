@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import { Text } from '@/components/ui/Text'
 import Animated from 'react-native-reanimated'
@@ -26,7 +26,8 @@ export function Screen({ title, right, children, overlay, edges = ['top'] }: {
             {right}
           </Animated.View>
         )}
-        {children}
+        {/* The page's pieces flow in one after another, under and after the wipe. */}
+        {Children.toArray(children).map((c, i) => <Animated.View key={(c as { key?: string }).key ?? i} entering={enter.item(i + 1)} style={{ gap: theme.space.xl }}>{c}</Animated.View>)}
       </ScrollView>
       </KeyboardAvoidingView>
       {overlay}

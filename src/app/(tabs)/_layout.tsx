@@ -1,15 +1,31 @@
 import { Feather } from '@expo/vector-icons'
 import { Tabs } from 'expo-router'
-import { type ComponentProps, useState } from 'react'
+import { type ComponentProps, useEffect, useState } from 'react'
 import { Platform, Pressable, View } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { Text } from '@/components/ui/Text'
+import { durations, ease, useMotion } from '@/motion'
 import { useLayout } from '@/layout'
 import { display, theme } from '@/theme'
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
-const icon = (name: ComponentProps<typeof Feather>['name']) => ({ color, size }: { color: unknown; size: number }) =>
-  <Feather name={name} color={color as string} size={size} />
+/** The active tab's icon lifts a touch and a soft pill flows in behind it. */
+function TabIcon({ name, color, size, focused }: { name: ComponentProps<typeof Feather>['name']; color: string; size: number; focused: boolean }) {
+  const { reduce } = useMotion()
+  const on = useSharedValue(focused ? 1 : 0)
+  useEffect(() => { on.value = reduce ? (focused ? 1 : 0) : withTiming(focused ? 1 : 0, { duration: durations.normal, easing: ease }) }, [focused, reduce, on])
+  const pill = useAnimatedStyle(() => ({ opacity: on.value, transform: [{ scaleX: 0.5 + on.value * 0.5 }] }))
+  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: -2 * on.value }] }))
+  return (
+    <View style={{ width: 56, height: 30, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={[{ position: 'absolute', inset: 0, borderRadius: theme.radius.pill, backgroundColor: theme.color.soft }, pill]} />
+      <Animated.View style={lift}><Feather name={name} color={color} size={size} /></Animated.View>
+    </View>
+  )
+}
+const icon = (name: ComponentProps<typeof Feather>['name']) => ({ color, size, focused }: { color: unknown; size: number; focused: boolean }) =>
+  <TabIcon name={name} color={color as string} size={size} focused={focused} />
 
 /** Web, wide: a cobalt bar across the top with the wordmark and the sections, so pages get the full width back. */
 function TopBar({ state, descriptors, navigateToTab }: BarProps) {

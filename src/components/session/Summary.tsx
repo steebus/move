@@ -1,13 +1,14 @@
 import { useQuery } from 'convex/react'
 import { useEffect } from 'react'
 import { View } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { Button } from '@/components/ui/Button'
 import { Paper } from '@/components/ui/Paper'
 import { AnimatedText, Text } from '@/components/ui/Text'
-import { enter, springs } from '@/motion'
+import { CountUp } from '@/components/ui/CountUp'
+import { durations, ease, enter } from '@/motion'
 import { haptic } from '@/platform'
 import { display, theme } from '@/theme'
 
@@ -16,7 +17,7 @@ const LABEL = { weight: 'heaviest weight', reps: 'most reps', seconds: 'longest 
 /** A personal best, written in red ballpoint and underlined as the line draws in. */
 function Best({ name, keys, i }: { name: string; keys: (keyof typeof LABEL)[]; i: number }) {
   const line = useSharedValue(0)
-  useEffect(() => { line.value = withDelay(450 + i * 140, withSpring(1, springs.bouncy)) }, [i, line])
+  useEffect(() => { line.value = withDelay(450 + i * 140, withTiming(1, { duration: durations.slow, easing: ease })) }, [i, line])
   const lineStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: line.value }], transformOrigin: 'left' }))
   return (
     <Animated.View entering={enter.item(i + 1)} style={{ alignSelf: 'stretch' }}>
@@ -62,7 +63,7 @@ export function Summary({ sessionId, onDone }: { sessionId: Id<'sessions'>; onDo
       <Animated.View entering={enter.item(1)} style={{ flexDirection: 'row', borderWidth: theme.rule, borderColor: theme.color.line }}>
         {tally.map(([v, l], i) => (
           <View key={l} style={{ flex: 1, alignItems: 'center', paddingVertical: theme.space.md, borderLeftWidth: i ? theme.rule : 0, borderColor: theme.color.line }}>
-            <Text style={{ fontSize: 40, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{v}</Text>
+            <CountUp value={v} ms={900} format={n => Math.round(n).toLocaleString()} style={{ fontSize: 40, fontWeight: '700', fontVariant: ['tabular-nums'] }} />
             <Text style={{ fontSize: 16 }}>{l}</Text>
           </View>
         ))}

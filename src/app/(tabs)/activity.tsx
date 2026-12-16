@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from 'convex/react'
-import { router } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -57,18 +57,18 @@ export default function ActivityScreen() {
     return `${st.open ? '≈ ' : '~'}${durationLabel(st.seconds)} · ${st.exercises} ${st.exercises === 1 ? 'exercise' : 'exercises'} · ${st.sets} ${st.sets === 1 ? 'set' : 'sets'}`
   }
   const quick: SheetAction[] = filter.kind === 'run'
-    ? [{ label: 'Log a run', onPress: () => router.push('/run/log') }, { label: 'Interval timer', onPress: () => router.push('/run/intervals') }, { label: 'Runs log', onPress: () => router.push('/runs') }]
+    ? [{ label: 'Log a run', onPress: () => go('/run/log') }, { label: 'Interval timer', onPress: () => go('/run/intervals') }, { label: 'Runs log', onPress: () => go('/runs') }]
     : filter.kind === 'climb'
-      ? [{ label: climbing ? 'Back to climbing' : 'Climbing session', onPress: () => router.push('/climb/session') }, { label: 'Climbing log', onPress: () => router.push('/climbs') }]
+      ? [{ label: climbing ? 'Back to climbing' : 'Climbing session', onPress: () => go('/climb/session') }, { label: 'Climbing log', onPress: () => go('/climbs') }]
       : []
 
   return (
     <Screen title="Activity" right={<View style={{ flexDirection: 'row', gap: theme.space.sm }}>
-      <Button kind="secondary" label="Generate" onPress={() => router.push({ pathname: '/workout/generate', params: filter.kind === 'all' ? {} : { kind: filter.kind } })} />
+      <Button kind="secondary" label="Generate" onPress={() => go({ pathname: '/workout/generate', params: filter.kind === 'all' ? {} : { kind: filter.kind } })} />
       <Button label="New" onPress={() => setCreating(true)} />
     </View>}>
       {climbing && filter.kind !== 'climb' && (
-        <Button kind="next" label="Climbing session in progress · back to it" onPress={() => router.push('/climb/session')} />
+        <Button kind="next" label="Climbing session in progress · back to it" onPress={() => go('/climb/session')} />
       )}
 
       <View style={{ gap: theme.space.sm }}>
@@ -101,7 +101,7 @@ export default function ActivityScreen() {
           <Animated.View key={w._id} entering={enter.item(i)} layout={layout}>
             <View style={[cardStyle, { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, padding: 14, paddingLeft: 6 }]}>
               <Star on={!!w.favourite} label={w.name} onChange={f => void favourite({ id: w._id, favourite: f })} />
-              <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${w.name}`} onPress={() => router.push({ pathname: '/workout/edit', params: { id: w._id } })}
+              <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${w.name}`} onPress={() => go({ pathname: '/workout/edit', params: { id: w._id } })}
                 style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, opacity: pressed ? 0.6 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '700', color: theme.color.text }}>{w.name}</Text>
@@ -115,7 +115,7 @@ export default function ActivityScreen() {
                 </View>
                 {all && columns > 1 && <BodyMap mode="heat" levels={workoutStats(w.blocks, id => exercises.get(id)).levels} scale={0.12} />}
               </Pressable>
-              <Button kind="secondary" label="Start" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: w._id } })} />
+              <Button kind="secondary" label="Start" onPress={() => go({ pathname: '/session/coach', params: { workoutId: w._id } })} />
             </View>
           </Animated.View>
         ))}
@@ -130,7 +130,7 @@ export default function ActivityScreen() {
                 <Text style={{ fontSize: 18, fontWeight: '600' }}>{name}</Text>
                 <Text style={{ fontSize: 14, color: theme.color.muted }}>{detail}</Text>
               </View>
-              <Button kind="secondary" label="Start" onPress={async () => router.push({ pathname: '/session/coach', params: { workoutId: await training({ kind }) } })} />
+              <Button kind="secondary" label="Start" onPress={async () => go({ pathname: '/session/coach', params: { workoutId: await training({ kind }) } })} />
             </View>
           ))}
         </View>
@@ -139,7 +139,7 @@ export default function ActivityScreen() {
       <ActivitySheet open={creating} onClose={() => setCreating(false)} title="New"
         kind={filter.kind === 'all' ? undefined : filter.kind}
         actions={newActions} listTitle="Or start from a copy of one of yours" pickIcon="copy"
-        onPickWorkout={async w => router.push({ pathname: '/workout/edit', params: { id: await duplicate({ id: w._id }) } })} />
+        onPickWorkout={async w => go({ pathname: '/workout/edit', params: { id: await duplicate({ id: w._id }) } })} />
     </Screen>
   )
 }

@@ -1,5 +1,6 @@
 import { useQuery } from 'convex/react'
-import { router, useFocusEffect } from 'expo-router'
+import { useFocusEffect } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Text } from '@/components/ui/Text'
@@ -73,21 +74,21 @@ export default function Home() {
   const onCobalt = { color: theme.color.accentText }
   const start = active === undefined ? <View style={{ height: 180 }} /> : active ? hero(theme.color.highlight, <>
     <Text style={[display(34), { color: theme.color.ink }]}>Workout in progress</Text>
-    <Button size="xl" label="Resume" onPress={() => router.push('/session/coach')} />
+    <Button size="xl" label="Resume" onPress={() => go('/session/coach')} />
   </>) : climbing ? hero(theme.color.highlight, <>
     <Text style={[display(34), { color: theme.color.ink }]}>Climbing session in progress</Text>
-    <Button size="xl" label="Back to it" onPress={() => router.push('/climb/session')} />
+    <Button size="xl" label="Back to it" onPress={() => go('/climb/session')} />
   </>) : sickness ? hero(theme.color.sickSoft, <>
     <Text style={[display(40), { color: theme.color.sickText }]}>Rest day</Text>
     <Text style={{ fontSize: 17, color: theme.color.sickText }}>Off sick since {new Date(sickness.startedOn + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}{sickness.note ? ` · ${sickness.note}` : ''}</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
-      <Button label="I'm better" onPress={() => router.push({ pathname: '/injury/edit', params: { id: sickness._id } })} />
+      <Button label="I'm better" onPress={() => go({ pathname: '/injury/edit', params: { id: sickness._id } })} />
       <Button kind="secondary" label="Train anyway" onPress={() => setChoosing('any')} />
     </View>
   </>) : next?.date === today ? hero(theme.color.accent, <>
     <Text style={[{ fontSize: 15, fontWeight: '700', opacity: 0.8 }, onCobalt]}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
     <Text style={[display(44), onCobalt]}>{next.workoutName}</Text>
-    <Button kind="next" size="xl" label="Start it" onPress={() => router.push({ pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
+    <Button kind="next" size="xl" label="Start it" onPress={() => go({ pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
     <Pressable accessibilityRole="button" onPress={() => setChoosing('any')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
       <Text style={[{ fontWeight: '700', textDecorationLine: 'underline' }, onCobalt]}>Start something else</Text>
     </Pressable>
@@ -105,7 +106,7 @@ export default function Home() {
 
   // The hero already says it when nothing is in progress.
   const sickBanner = sickness && (active || climbing) && (
-    <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/injury/edit', params: { id: sickness._id } })}
+    <Pressable accessibilityRole="button" onPress={() => go({ pathname: '/injury/edit', params: { id: sickness._id } })}
       style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.md, backgroundColor: theme.color.sickSoft, borderRadius: theme.radius.md, padding: theme.space.lg }}>
       <Feather name="thermometer" size={24} color={theme.color.sick} />
       <View style={{ flex: 1 }}>
@@ -160,7 +161,7 @@ export default function Home() {
   const side = (
     <View style={{ gap: theme.space.lg }}>
       {next && next.date !== today && (
-        <Row onPress={() => router.push('/calendar')} style={[cardStyle, { padding: theme.space.lg }]}>
+        <Row onPress={() => go('/calendar')} style={[cardStyle, { padding: theme.space.lg }]}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: theme.color.muted }}>Next planned</Text>
           <Text style={{ fontSize: 20, fontWeight: '700' }}>{next.workoutName} · {new Date(next.date + 'T00:00').toLocaleDateString(undefined, { weekday: 'long' })}{next.time ? ` ${next.time}` : ''}</Text>
         </Row>
@@ -172,7 +173,7 @@ export default function Home() {
         </View>
         {recent?.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Nothing logged yet this week.</Text>}
         {[...(recent ?? [])].reverse().map(r => (
-          <Row key={r._id} onPress={() => (r.type === 'run' ? router.push('/runs') : r.type === 'climb' ? router.push('/climbs') : router.push({ pathname: '/session/[id]', params: { id: r._id } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingHorizontal: theme.space.xs }}>
+          <Row key={r._id} onPress={() => go({ pathname: '/session/[id]', params: { id: r._id } }, r.kind)} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingHorizontal: theme.space.xs }}>
             <Tick size={18} />
             <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{r.workoutName}</Text>
             <Text style={{ fontSize: 15, color: theme.color.muted }}>{new Date(r.startedAt).toLocaleDateString(undefined, { weekday: 'short' })}</Text>
@@ -182,9 +183,9 @@ export default function Home() {
       <View style={cardStyle}>
         <Text accessibilityRole="header" style={display(24)}>Goals</Text>
         {goals?.map(g => <GoalLine key={g._id} goal={g} />)}
-        <Button kind={goals?.length === 0 ? 'next' : 'ghost'} label={goals?.length ? 'Edit goals' : 'Set a goal'} onPress={() => router.push('/goals')} style={{ alignSelf: 'flex-start' }} />
+        <Button kind={goals?.length === 0 ? 'next' : 'ghost'} label={goals?.length ? 'Edit goals' : 'Set a goal'} onPress={() => go('/goals')} style={{ alignSelf: 'flex-start' }} />
       </View>
-      <Row onPress={() => router.push('/injuries')} style={[cardStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: theme.space.lg }]}>
+      <Row onPress={() => go('/injuries')} style={[cardStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: theme.space.lg }]}>
         <Text style={{ fontSize: 17, fontWeight: '600', color: hurt.length ? theme.color.red : theme.color.text, flexShrink: 1 }}>
           {current.length ? [hurt.length && `${hurt.length} ${hurt.length === 1 ? 'injury' : 'injuries'} healing`, sickness && 'Off sick'].filter(Boolean).join(' · ') : 'Injuries & sickness'}
         </Text>
@@ -205,7 +206,7 @@ export default function Home() {
       )}
       <ActivitySheet open={!!choosing} onClose={() => setChoosing(false)} title="Start" kind={choosing && choosing !== 'any' ? choosing : undefined}
         actions={startActions} listTitle="Your activities" pickIcon="play"
-        onPickWorkout={w => router.push({ pathname: '/session/coach', params: { workoutId: w._id } })} />
+        onPickWorkout={w => go({ pathname: '/session/coach', params: { workoutId: w._id } })} />
     </Screen>
   )
 }

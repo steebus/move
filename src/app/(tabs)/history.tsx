@@ -1,5 +1,5 @@
 import { usePaginatedQuery } from 'convex/react'
-import { router } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { Text } from '@/components/ui/Text'
@@ -23,21 +23,21 @@ export default function HistoryScreen() {
   return (
     <Screen title="History" right={
       <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
-        <Button kind="secondary" label="Trends" onPress={() => router.push({ pathname: '/trends', params: kind ? { kind } : {} })} />
-        <Button kind="secondary" label="Body" onPress={() => router.push('/body')} />
+        <Button kind="secondary" label="Trends" onPress={() => go({ pathname: '/trends', params: kind ? { kind } : {} })} />
+        <Button kind="secondary" label="Body" onPress={() => go('/body')} />
       </View>
     }>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.space.sm, paddingVertical: 2 }}>
         <Chip label="All" selected={!kind} onPress={() => setKind(undefined)} />
         {ACTIVITY_KINDS.map(k => <Chip key={k} label={ACTIVITY[k].label} selected={kind === k} onPress={() => setKind(kind === k ? undefined : k)} />)}
       </ScrollView>
-      {kind === 'run' && <Button kind="ghost" label="Runs log: distance and pace" onPress={() => router.push('/runs')} style={{ alignSelf: 'flex-start' }} />}
-      {kind === 'climb' && <Button kind="ghost" label="Climbing log: tops by colour" onPress={() => router.push('/climbs')} style={{ alignSelf: 'flex-start' }} />}
+      {kind === 'run' && <Button kind="ghost" label="Runs log: distance and pace" onPress={() => go('/runs')} style={{ alignSelf: 'flex-start' }} />}
+      {kind === 'climb' && <Button kind="ghost" label="Climbing log: tops by colour" onPress={() => go('/climbs')} style={{ alignSelf: 'flex-start' }} />}
       {status !== 'LoadingFirstPage' && results.length === 0 && <Text style={{ color: theme.color.muted }}>{kind ? `No ${ACTIVITY[kind].label.toLowerCase()} activities logged yet.` : 'Nothing logged yet.'}</Text>}
       <Columns>
         {results.map((s, i) => (
           <Animated.View key={s._id} entering={enter.item(i)}>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/session/[id]', params: { id: s._id } })} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.soft : 'transparent' }]}>
+            <Pressable accessibilityRole="button" onPress={() => go({ pathname: '/session/[id]', params: { id: s._id } }, s.kind)} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.soft : 'transparent' }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space.sm }}>
                 <Text style={{ fontWeight: '700', fontSize: 17, color: theme.color.text, flexShrink: 1 }}>{s.workoutName}</Text>
                 {!kind && <View style={{ flex: 1 }}><KindTag kind={s.kind} /></View>}

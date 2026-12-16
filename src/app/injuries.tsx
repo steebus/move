@@ -1,5 +1,5 @@
 import { useQuery } from 'convex/react'
-import { router } from 'expo-router'
+import { go } from '@/components/ui/Wipe'
 import { View } from 'react-native'
 import { api } from '../../convex/_generated/api'
 import { BodyMap } from '@/components/body/BodyMap'
@@ -17,7 +17,7 @@ export default function Injuries() {
   const hurt = active.filter(i => i.kind !== 'sickness')
   const healed = (all ?? []).filter(i => i.resolvedOn)
   const row = (i: NonNullable<typeof all>[number]) => (
-    <Row key={i._id} onPress={() => router.push({ pathname: '/injury/edit', params: { id: i._id } })} style={{ borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.sm }}>
+    <Row key={i._id} onPress={() => go({ pathname: '/injury/edit', params: { id: i._id } })} style={{ borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.sm }}>
       <Text style={{ fontSize: 19, fontWeight: '600', color: i.resolvedOn ? theme.color.text : theme.color.red }}>
         {i.kind === 'sickness' ? `Sick${i.note ? `: ${i.note}` : ''} · ${SICK_SEVERITY[i.severity]}` : `${AREA_LABELS[i.muscle as Area] ?? i.muscle}${i.side !== 'both' ? ` (${i.side})` : ''} · ${SEVERITY[i.severity]}`}
       </Text>
@@ -25,7 +25,7 @@ export default function Injuries() {
     </Row>
   )
   return (
-    <Screen title="Injuries & sickness" edges={['bottom']} right={<Button kind="next" label="Log one" onPress={() => router.push('/injury/edit')} />}>
+    <Screen title="Injuries & sickness" edges={['bottom']} right={<Button kind="next" label="Log one" onPress={() => go('/injury/edit')} />}>
       {all === undefined && <Text style={{ fontSize: 17, color: theme.color.muted }}>Reading your log…</Text>}
       {hurt.length > 0 && <BodyMap mode="show" primary={[]} secondary={[]} injured={hurt} scale={0.8} />}
       <View>

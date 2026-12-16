@@ -14,6 +14,7 @@ import { Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AuthGate } from '@/components/auth/AuthGate'
 import { scheme, theme } from '@/theme'
+import { WipeLayer } from '@/components/ui/Wipe'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -49,11 +50,12 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerTitle: '', headerShadowVisible: false, headerTintColor: theme.color.text, headerTitleStyle: { fontFamily: theme.family.bold },
-              headerStyle: { backgroundColor: theme.color.bg }, animation: 'slide_from_right', contentStyle: { backgroundColor: theme.color.bg },
+              headerStyle: { backgroundColor: theme.color.bg }, animation: 'fade', contentStyle: { backgroundColor: theme.color.bg },
             }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="session/coach" options={{ headerShown: false, gestureEnabled: false }} />
           </Stack>
+          <WipeLayer />
         </AuthGate>
       </ConvexAuthProvider>
     </GestureHandlerRootView>
