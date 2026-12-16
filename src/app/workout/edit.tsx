@@ -13,7 +13,7 @@ import { Chip } from '@/components/ui/Chip'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { BlockCard } from '@/components/workout/BlockCard'
-import { blockPeak } from '@/lib/effort'
+import { blockPeak, tracked } from '@/lib/effort'
 import { WorkoutGlance } from '@/components/workout/WorkoutGlance'
 import { move, superset } from '@/lib/blocks'
 import { type Last, suggestTargets } from '@/lib/load'
@@ -67,7 +67,7 @@ export default function EditWorkout() {
   const last = useQuery(api.exercises.lastRecords, {})
   const bests = useQuery(api.exercises.bests, {})
   // The block with the heaviest planned set, against your bests; only marked when two or more blocks can be scored.
-  const peaks = bests ? blocks.map(b => blockPeak(b, bests)) : []
+  const peaks = bests ? blocks.map(b => blockPeak({ ...b, exercises: b.exercises.map(e => ({ ...e, targets: tracked(e.targets, exercises.get(e.exerciseId)?.tracks ?? []) })) }, bests)) : []
   const scored = peaks.filter(p => p !== null)
   const hardest = scored.length > 1 ? peaks.indexOf(Math.max(...scored)) : -1
   const [picking, setPicking] = useState<number | null>(null)

@@ -49,3 +49,7 @@ export function blockPeak(block: Block, bests: Record<string, Best>): number | n
   const scores = block.exercises.map(e => effort(plannedSet(e.targets), bests[e.exerciseId] ?? {})).filter(x => x !== null)
   return scores.length ? Math.max(...scores) : null
 }
+
+/** Only the targets an exercise still tracks (a target can be left behind when its tracks change). */
+export const tracked = (t: Targets, tracks: readonly string[]): Targets =>
+  Object.fromEntries(Object.entries(t).filter(([k]) => tracks.includes(k))) as Targets

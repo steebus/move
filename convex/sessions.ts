@@ -71,6 +71,27 @@ export const updateSet = ownerMutation({
   handler: (ctx, { id, ...patch }) => ctx.db.patch(id, patch),
 })
 
+/** Adds a set to a logged session: the exercise's next round, copying its last set, or starting values from its tracks. */
+export const addSet = ownerMutation({
+  args: { sessionId: v.id('sessions'), exerciseId: v.id('exercises') },
+  handler: async (ctx, { sessionId, exerciseId }) => {
+    const session = await mustExist(ctx, sessionId)
+    const ex = await ctx.db.get(exerciseId)
+    if (!ex) throw new ConvexError('exercise not found')
+    const sets = (await setsOf(ctx, sessionId)).sort((a, b) => a.completedAt - b.completedAt)
+    const mine = sets.filter(s => s.exerciseId === exerciseId)
+    const last = mine.at(-1)
+    const start = { reps: 10, weight: 0, seconds: 30, distance: 100 }
+    const pick = <K extends keyof typeof start>(k: K, track: string) => (ex.tracks.includes(track as never) ? (last?.[k] ?? start[k]) : undefined)
+    return ctx.db.insert('sets', {
+      sessionId, exerciseId, clientId: `add-${sessionId}-${sets.length}-${Date.now()}`,
+      blockIndex: last?.blockIndex ?? 0, round: Math.max(0, ...mine.map(s => s.round)) + 1, toFailure: false,
+      reps: pick('reps', 'reps'), weight: pick('weight', 'weight'), seconds: pick('seconds', 'time'), distance: pick('distance', 'distance'),
+      completedAt: (sets.at(-1)?.completedAt ?? session.startedAt) + 1,
+    })
+  },
+})
+
 export const deleteSet = ownerMutation({ args: { id: v.id('sets') }, handler: (ctx, { id }) => ctx.db.delete(id) })
 
 export const updateBlocks = ownerMutation({

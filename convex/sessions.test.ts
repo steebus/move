@@ -185,3 +185,17 @@ test('climb tops ranked against the hardest earlier top', async () => {
   expect(s.bars.map(b => [b.label, b.pct])).toEqual([['Blue', 25], ['Red', 125]])
   expect(s.newBests).toEqual(['Red'])
 })
+
+test('addSet adds the next round of an exercise, copying its last set, or sensible starting values', async () => {
+  const { me } = await setup()
+  const ex = await me.mutation(api.exercises.create, bench)
+  const id = await strength(me, ex, 0, [], 30)
+  await me.mutation(api.sessions.addSet, { sessionId: id, exerciseId: ex })
+  let sets = (await me.query(api.sessions.get, { id }))!.sets
+  expect(sets.map(s => [s.round, s.reps, s.weight])).toEqual([[1, 10, 0]])
+  await me.mutation(api.sessions.updateSet, { id: sets[0]._id, reps: 5, weight: 80 })
+  await me.mutation(api.sessions.addSet, { sessionId: id, exerciseId: ex })
+  sets = (await me.query(api.sessions.get, { id }))!.sets
+  expect(sets.map(s => [s.round, s.reps, s.weight])).toEqual([[1, 5, 80], [2, 5, 80]])
+  expect(sets[1].completedAt).toBeGreaterThan(sets[0].completedAt)
+})

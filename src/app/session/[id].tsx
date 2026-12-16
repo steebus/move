@@ -53,21 +53,23 @@ export default function SessionView() {
   if (data === undefined || !form) return null
   const s = data.session
   const set = (k: keyof typeof form) => (v: string) => setForm({ ...form, [k]: v })
-  const dirty = JSON.stringify(form) !== JSON.stringify(formOf(s))
+  const was = formOf(s)
+  const dirty = JSON.stringify(form) !== JSON.stringify(was)
 
   const start = atLocal(form.day, form.time)
-  const meters = Number(form.km.replace(',', '.')) * 1000
+  const meters = Math.round(Number(form.km.replace(',', '.')) * 1000)
   const runSec = parseClock(form.runTime)
   const valid = !isNaN(start) && (s.type === 'run' ? meters > 0 && !!runSec : Number(form.min) > 0)
   const save = async () => {
     setError('')
     try {
+      // Only what changed is sent: moving just the day keeps the exact length, distance and set times.
+      const moved = form.day !== was.day || form.time !== was.time
       await update({
         id: sessionId,
-        startedAt: start,
-        ...(s.type === 'run'
-          ? { run: { distanceM: meters, durationSec: runSec! } }
-          : { endedAt: start + Number(form.min) * 60_000 }),
+        ...(moved && { startedAt: start }),
+        ...(s.type === 'run' && (form.km !== was.km || form.runTime !== was.runTime) && { run: { distanceM: meters, durationSec: runSec! } }),
+        ...(s.type !== 'run' && form.min !== was.min && { endedAt: start + Number(form.min) * 60_000 }),
       })
       if (s.climb && form.place.trim() !== (s.climb.place ?? '')) await setPlace({ id: sessionId, place: form.place.trim() || undefined })
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
@@ -152,7 +154,7 @@ export default function SessionView() {
           <NumberStepper label="Circuit laps" value={climb.laps ?? 0} step={1} onChange={laps => void addLap({ id: sessionId, delta: (laps ?? 0) - (climb.laps ?? 0) })} />
         </View>
       )}
-      {s.type === 'strength' && <View style={cardStyle}><LoggedSets sessionId={sessionId} /></View>}
+      {s.type === 'strength' && <View style={cardStyle}><LoggedSets sessionId={sessionId} canAdd /></View>}
 
       <Button kind={confirm ? 'danger' : 'ghost'} label={confirm ? `Tap again to delete this ${kind}` : `Delete ${kind}`} onPress={async () => {
         if (!confirm) return setConfirm(true)

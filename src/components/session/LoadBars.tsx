@@ -12,13 +12,17 @@ const HEIGHT = 140
 export function LoadBars({ bars }: { bars: Bar[] }) {
   const { reduce } = useMotion()
   const [picked, setPicked] = useState<number>()
+  useEffect(() => setPicked(undefined), [bars.length]) // an edit can shift which set an index points at
   const top = Math.max(110, ...bars.map(b => b.pct))
   const at = (p: number) => (p / top) * HEIGHT
   const sel = picked === undefined ? undefined : bars[picked]
   return (
-    <View style={{ gap: theme.space.sm }} accessibilityLabel={`Load by set: ${bars.map(b => `${b.label}, ${b.pct}%`).join('; ')}`}>
+    <View style={{ gap: theme.space.sm }}>
       <View style={{ height: HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: at(100), borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: theme.color.muted }} />
+        {/* Dashes drawn as views: Android won't dash a one-sided border. */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: at(100), height: 1.5, flexDirection: 'row', gap: 4, overflow: 'hidden' }}>
+          {Array.from({ length: 60 }, (_, i) => <View key={i} style={{ width: 6, height: 1.5, backgroundColor: theme.color.muted }} />)}
+        </View>
         {bars.map((b, i) => (
           <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${b.label}, ${b.pct}%`} onPress={() => setPicked(picked === i ? undefined : i)}
             hitSlop={{ top: 8, bottom: 8 }} style={{ flex: 1, maxWidth: 28, height: HEIGHT, justifyContent: 'flex-end' }}>

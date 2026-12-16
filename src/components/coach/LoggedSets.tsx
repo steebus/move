@@ -5,20 +5,28 @@ import { Text } from '@/components/ui/Text'
 import { api } from '../../../convex/_generated/api'
 import type { Doc, Id } from '../../../convex/_generated/dataModel'
 import { NumberStepper } from '@/components/coach/NumberStepper'
+import { ExercisePicker } from '@/components/exercise/ExercisePicker'
 import { Button } from '@/components/ui/Button'
 import { theme } from '@/theme'
 import { formatSet } from '@/lib/format'
 
 
 /** Every set logged in a session, each editable in place. Used by the coach and the history view. */
-export function LoggedSets({ sessionId }: { sessionId: Id<'sessions'> }) {
+export function LoggedSets({ sessionId, canAdd }: { sessionId: Id<'sessions'>; canAdd?: boolean }) {
   const data = useQuery(api.sessions.get, { id: sessionId })
   const update = useMutation(api.sessions.updateSet)
   const remove = useMutation(api.sessions.deleteSet)
-  const log = useMutation(api.sessions.logSet)
+  const add = useMutation(api.sessions.addSet)
+  const [picking, setPicking] = useState(false)
   const [editing, setEditing] = useState<Doc<'sets'> | null>(null)
   if (!data) return null
-  if (!data.sets.length) return <Text style={{ color: theme.color.muted }}>No sets yet.</Text>
+  const adder = canAdd && (
+    <>
+      <Button kind="secondary" label="+ Add a set" onPress={() => setPicking(true)} />
+      <ExercisePicker open={picking} onClose={() => setPicking(false)} onPick={exerciseId => { setPicking(false); void add({ sessionId, exerciseId }) }} />
+    </>
+  )
+  if (!data.sets.length) return <View style={{ gap: theme.space.sm }}><Text style={{ color: theme.color.muted }}>No sets yet.</Text>{adder}</View>
   return (
     <View style={{ gap: theme.space.sm }}>
       {data.sets.map(s => (
@@ -38,17 +46,14 @@ export function LoggedSets({ sessionId }: { sessionId: Id<'sessions'> }) {
                   void update({ id: editing._id, reps: editing.reps, weight: editing.weight, seconds: editing.seconds, distance: editing.distance, toFailure: editing.toFailure })
                   setEditing(null)
                 }} />
-                <Button kind="secondary" label="Add another" onPress={() => {
-                  const { _id, _creationTime, ...set } = editing
-                  void log({ ...set, round: set.round + 1, completedAt: set.completedAt + 1, clientId: `copy-${_id}-${Date.now()}` })
-                  setEditing(null)
-                }} />
+                <Button kind="secondary" label="Add another" onPress={() => { void add({ sessionId, exerciseId: editing.exerciseId }); setEditing(null) }} />
                 <Button kind="danger" label="Delete" onPress={() => { void remove({ id: editing._id }); setEditing(null) }} />
               </View>
             </View>
           )}
         </View>
       ))}
+      {adder}
     </View>
   )
 }

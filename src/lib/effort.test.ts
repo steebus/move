@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Block } from '../../convex/schema'
-import { bestOf, blockPeak, climbRank, effort, plannedSet } from './effort'
+import { bestOf, blockPeak, climbRank, effort, plannedSet, tracked } from './effort'
 
 test('weight and reps score as estimated 1RM against the best', () => {
   const best = { e1rm: 100 * (1 + 3 / 30) }
@@ -43,4 +43,8 @@ test('blockPeak is the highest planned load in the block, null when nothing scor
   ] } as unknown as Block
   expect(blockPeak(block, { a: { e1rm: 100 }, b: { reps: 10 } })).toBeCloseTo(1.2)
   expect(blockPeak(block, {})).toBeNull()
+})
+
+test('tracked drops targets for measures the exercise no longer tracks', () => {
+  expect(tracked({ reps: { kind: 'value', value: 5 }, weight: { kind: 'value', value: 80 } }, ['reps'])).toEqual({ reps: { kind: 'value', value: 5 } })
 })

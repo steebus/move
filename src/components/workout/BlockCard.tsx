@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import type { Block, Targets, Track } from '../../../convex/schema'
-import { type Best, effort, plannedSet } from '@/lib/effort'
+import { type Best, effort, plannedSet, tracked } from '@/lib/effort'
 import { describeTarget } from '@/components/coach/SetCard'
 import { Button } from '@/components/ui/Button'
 import { Tick } from '@/components/ui/Hatch'
@@ -115,7 +115,7 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
                       <Text style={{ fontSize: 17, fontWeight: '700' }}>{ex?.name ?? '…'}</Text>
                       {block.kind === 'standard' && <Text style={{ fontSize: 14, color: theme.color.muted, fontVariant: ['tabular-nums'] }}>{targetSummary(be.targets, tracks)}</Text>}
                       {(() => {
-                        const e = bests?.[be.exerciseId] && effort(plannedSet(be.targets), bests[be.exerciseId])
+                        const e = bests?.[be.exerciseId] && ex && effort(plannedSet(tracked(be.targets, ex.tracks)), bests[be.exerciseId])
                         return e && e > 1 ? <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.red }}>{Math.round(e * 100)}% of your best: a new best</Text> : null
                       })()}
                     </View>
