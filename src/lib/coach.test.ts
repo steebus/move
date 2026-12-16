@@ -65,11 +65,13 @@ describe('timerAlerts', () => {
     expect(alerts.map(a => [a.at, a.title])).toEqual([
       [20_000, 'Rest 10 s'], [30_000, 'Go: Climbers'], [50_000, 'Rest 10 s'], [60_000, 'Go: Plank'], [80_000, 'Blocks done'],
     ])
+    // Each change carries when its own timer ends, so one notification can count down to it.
+    expect(alerts.map(a => a.endsAt)).toEqual([30_000, 50_000, 60_000, 80_000, undefined])
   })
   it('stops at a set that needs a tap', () => {
     const blocks: Block[] = [{ kind: 'standard', rounds: 3, restBetweenSec: 0, restAfterRoundSec: 90, exercises: ex(1) }]
     const step = nextStep(blocks, { blockIndex: 0, exerciseIndex: 0, round: 1 })
-    expect(timerAlerts(blocks, step, 5_000, () => 'Curl')).toEqual([{ at: 5_000, title: 'Rest over: Curl', body: undefined }])
+    expect(timerAlerts(blocks, step, 5_000, () => 'Curl')).toEqual([{ at: 5_000, title: 'Rest over: Curl', body: undefined, endsAt: undefined }])
   })
 })
 

@@ -64,3 +64,6 @@ example
 .impeccable/mocks/*
 !.impeccable/mocks/coach-set.png
 !.impeccable/design.json
+
+# Local module build output
+modules/*/android/build/

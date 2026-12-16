@@ -1,0 +1,7 @@
+{
+  "name": "move-timer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One live workout notification on Android: counts down with the system chronometer and updates itself at each interval change.",
+  "main": "index.ts"
+}

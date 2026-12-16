@@ -58,7 +58,7 @@ export function isLastRound(blocks: Block[], at: Position): boolean {
   return !!b && b.rounds !== null && at.round >= b.rounds
 }
 
-export type Alert = { at: number; title: string; body?: string }
+export type Alert = { at: number; title: string; body?: string; endsAt?: number } // endsAt: when the timer this change starts runs out
 
 /**
  * The timer changes still to come from a running rest or work interval that ends at `endsAt`: one alert per
@@ -78,8 +78,9 @@ export function timerAlerts(blocks: Block[], step: Step, endsAt: number, nameOf:
       : next.kind === 'roundEnd' ? 'Round done'
       : 'Blocks done'
     const body = next.kind === 'work' ? `Interval ${next.at.round} · ${next.seconds} s` : next.kind === 'rest' && next.next.kind !== 'done' ? `Then ${describeAfter(next.next, nameOf)}` : undefined
-    out.push({ at, title, body })
-    if (next.kind === 'rest' || next.kind === 'work') at += next.seconds * 1000
+    const endsAt = next.kind === 'rest' || next.kind === 'work' ? at + next.seconds * 1000 : undefined
+    out.push({ at, title, body, endsAt })
+    if (endsAt !== undefined) at = endsAt
     s = next
   }
   return out

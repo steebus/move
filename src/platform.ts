@@ -1,3 +1,4 @@
+import { MoveTimer } from 'move-timer'
 import * as Haptics from 'expo-haptics'
 import * as Notifications from 'expo-notifications'
 import { AppState, Platform } from 'react-native'
@@ -91,4 +92,27 @@ export async function showOngoing(title: string, body: string) {
 
 export function clearOngoing() {
   if (native) void Notifications.dismissNotificationAsync(ONGOING).catch(() => {})
+}
+
+/**
+ * The one workout notification while the coach is in the background: what's on, a live countdown to `endsAt`, and
+ * every planned change applied to that same notification (with a sound). Android uses the MoveTimer module;
+ * without it (Expo Go, iOS) it falls back to the stacked scheduled notifications.
+ */
+export async function showLiveWorkout(title: string, body: string, endsAt: number | null, updates: { at: number; title: string; body?: string; endsAt?: number }[]) {
+  if (!native || !(await prepareNotifications())) return
+  if (MoveTimer) {
+    MoveTimer.show(title, body, endsAt)
+    MoveTimer.schedule(updates.map(u => ({ at: u.at, title: u.title, body: u.body ?? '', endsAt: u.endsAt ?? null })))
+    return
+  }
+  await scheduleIntervalAlerts(updates.map(u => ({ at: u.at, title: u.body ? `${u.title} · ${u.body}` : u.title })))
+  const end = endsAt && new Date(endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+  await showOngoing(title, end ? `${body} ends ${end}` : body)
+}
+export function clearLiveWorkout() {
+  if (!native) return
+  MoveTimer?.clear()
+  void cancelIntervalAlerts()
+  clearOngoing()
 }

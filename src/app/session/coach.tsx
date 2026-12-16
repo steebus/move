@@ -26,7 +26,7 @@ import { ACTIVITY_KINDS } from '@/lib/activity'
 import { nextBeat, restRemaining } from '@/lib/activeSession'
 import { circuitGrid, shortSet } from '@/lib/circuit'
 import { isLastRound, type Position, timerAlerts } from '@/lib/coach'
-import { cancelIntervalAlerts, cancelRestNotification, clearOngoing, notifyRestAt, scheduleIntervalAlerts, showOngoing } from '@/platform'
+import { cancelRestNotification, clearLiveWorkout, notifyRestAt, showLiveWorkout } from '@/platform'
 import { useLayout } from '@/layout'
 import { enter, exit } from '@/motion'
 import { display, theme } from '@/theme'
@@ -93,8 +93,8 @@ export default function CoachScreen() {
   }, [beatFrom])
   const remaining = active ? (active.pausedLeft !== undefined ? Math.ceil(active.pausedLeft / 1000) : restRemaining(active, now)) : 0
 
-  // Minimised: the phone keeps time. Every timer change still to come is scheduled as a notification (with its
-  // sound), and one notification stays up saying what's on. Back in the app, those go and the coach catches up.
+  // Minimised: the phone keeps time. One notification says what's on and counts down; every timer change still to
+  // come updates that same notification (with a sound). Back in the app, it goes and the coach catches up.
   const live = useRef({ active, byId })
   useEffect(() => { live.current = { active, byId } })
   useEffect(() => {
@@ -105,23 +105,19 @@ export default function CoachScreen() {
       if (state === 'background') {
         const p = stepAt(a.step)
         const what = a.step.kind === 'rest' ? 'Resting' : p ? `${nameAt(p)} · round ${p.round}` : 'Workout'
+        cancelRestNotification()
         if (a.restEndsAt !== null) {
-          const alerts = timerAlerts(a.blocks, a.step, a.restEndsAt, nameAt)
-          cancelRestNotification()
-          void scheduleIntervalAlerts(alerts.map(x => ({ at: x.at, title: x.body ? `${x.title} · ${x.body}` : x.title })))
-          const end = new Date(a.restEndsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
-          void showOngoing(what, `${a.step.kind === 'work' ? 'Interval' : 'Rest'} ends ${end}`)
+          void showLiveWorkout(what, a.step.kind === 'work' ? 'Interval' : 'Rest', a.restEndsAt, timerAlerts(a.blocks, a.step, a.restEndsAt, nameAt))
         } else {
-          void showOngoing(what, a.pausedLeft !== undefined ? 'Paused' : 'Workout in progress')
+          void showLiveWorkout(what, a.pausedLeft !== undefined ? 'Paused' : 'Workout in progress', null, [])
         }
       } else if (state === 'active') {
-        void cancelIntervalAlerts()
-        clearOngoing()
+        clearLiveWorkout()
         if (a.step.kind === 'rest' && a.step.next.kind !== 'work' && a.restEndsAt !== null && a.restEndsAt > Date.now()) void notifyRestAt(a.restEndsAt)
         setNow(Date.now())
       }
     })
-    return () => { sub.remove(); void cancelIntervalAlerts(); clearOngoing() }
+    return () => { sub.remove(); clearLiveWorkout() }
   }, [])
   useEffect(() => {
     if (!active || active.restEndsAt === null) return

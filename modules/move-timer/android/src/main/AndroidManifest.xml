@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Interval changes must land on the second, screen off: a workout timer is what exact alarms are for. -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <application>
+    <receiver android:name="expo.modules.movetimer.TimerReceiver" android:exported="false" />
+  </application>
+</manifest>
