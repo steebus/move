@@ -10,6 +10,7 @@ import { atLocal, dayKey } from '@/lib/calendar'
 import { COLOURS, isHard, summary } from '@/lib/climb'
 import { clock, pace, parseClock } from '@/lib/run'
 import { LoggedSets } from '@/components/coach/LoggedSets'
+import { Highlights } from '@/components/session/Highlights'
 import { LoadBars } from '@/components/session/LoadBars'
 import { CountUp } from '@/components/ui/CountUp'
 import { NumberStepper } from '@/components/coach/NumberStepper'
@@ -84,6 +85,7 @@ export default function SessionView() {
 
   return (
     <Screen title={new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} edges={['bottom']}>
+      <Highlights sessionId={sessionId} />
       {stats && (
         <View style={cardStyle}>
           <Text style={{ fontSize: 19, fontWeight: '700', fontVariant: ['tabular-nums'] }}>

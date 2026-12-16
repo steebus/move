@@ -199,3 +199,11 @@ test('addSet adds the next round of an exercise, copying its last set, or sensib
   expect(sets.map(s => [s.round, s.reps, s.weight])).toEqual([[1, 5, 80], [2, 5, 80]])
   expect(sets[1].completedAt).toBeGreaterThan(sets[0].completedAt)
 })
+
+test('highlights: the longest workout of the month', async () => {
+  const { me } = await setup()
+  const ex = await me.mutation(api.exercises.create, bench)
+  await strength(me, ex, Date.UTC(2026, 11, 3, 18), [[60, 5]], 40)
+  const id = await strength(me, ex, Date.UTC(2026, 11, 10, 18), [[60, 5]], 70)
+  expect(await me.query(api.sessions.highlights, { id })).toContain('Longest workout this month')
+})

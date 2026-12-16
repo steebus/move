@@ -10,6 +10,7 @@ import { COLOURS, summary as climbSummary } from '../src/lib/climb'
 import { setsFromBlocks } from '../src/lib/pastLog'
 import { bestOf, climbRank, effort } from '../src/lib/effort'
 import { formatSet } from '../src/lib/format'
+import { highlights as highlightsOf, type Recap } from '../src/lib/moments'
 import { activityKind, block, setValues } from './schema'
 
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
@@ -330,5 +331,34 @@ export const stats = ownerQuery({
       peak: bars.length ? Math.max(...bars.map(b => b.pct)) : undefined,
       newBests: [...newBests],
     }
+  },
+})
+
+/** The end-of-activity highlights ("Longest workout this month", "First Red top in 3 weeks"…). */
+export const highlights = ownerQuery({
+  args: { id: v.id('sessions') },
+  handler: async (ctx, { id }) => {
+    const me = await ctx.db.get(id)
+    if (!me) return []
+    const { ofSession } = await kinds(ctx)
+    // ponytail: reads every session and set; fine for one person's history, index by month if it ever drags.
+    const bySession = new Map<string, Doc<'sets'>[]>()
+    for (const x of await ctx.db.query('sets').collect()) bySession.set(x.sessionId, [...(bySession.get(x.sessionId) ?? []), x])
+    const recap = async (s: Doc<'sessions'>): Promise<Recap> => {
+      const sets = bySession.get(s._id) ?? []
+      return {
+        startedAt: s.startedAt,
+        kind: await ofSession(s),
+        minutes: ((s.endedAt ?? s.startedAt) - s.startedAt) / 60_000,
+        volume: sets.reduce((t, x) => t + (x.weight ?? 0) * (x.reps ?? 0), 0),
+        sets: sets.length,
+        tops: (s.climb?.problems ?? []).map(p => p.grade),
+      }
+    }
+    const earlier: Recap[] = []
+    for (const s of await ctx.db.query('sessions').collect()) {
+      if (s._id !== id && s.endedAt !== undefined && s.startedAt < me.startedAt) earlier.push(await recap(s))
+    }
+    return highlightsOf(await recap(me), earlier)
   },
 })

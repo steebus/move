@@ -7,6 +7,7 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import { Button } from '@/components/ui/Button'
 import { Paper } from '@/components/ui/Paper'
 import { AnimatedText, Text } from '@/components/ui/Text'
+import { Highlights } from '@/components/session/Highlights'
 import { CountUp } from '@/components/ui/CountUp'
 import { durations, ease, enter } from '@/motion'
 import { haptic } from '@/platform'
@@ -68,6 +69,7 @@ export function Summary({ sessionId, onDone }: { sessionId: Id<'sessions'>; onDo
           </View>
         ))}
       </Animated.View>
+      <Highlights sessionId={sessionId} from={2} />
       {summary.bests.map((b, i) => <Best key={b.name} name={b.name} keys={b.keys} i={i} />)}
       <Button size="xl" label="Done" onPress={onDone} />
     </View>
