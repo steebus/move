@@ -6,8 +6,10 @@ import { ConvexError } from 'convex/values'
 import { kinds } from './lib/activity'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { newBests } from '../src/lib/rules'
-import { summary as climbSummary } from '../src/lib/climb'
+import { COLOURS, summary as climbSummary } from '../src/lib/climb'
 import { setsFromBlocks } from '../src/lib/pastLog'
+import { bestOf, climbRank, effort } from '../src/lib/effort'
+import { formatSet } from '../src/lib/format'
 import { activityKind, block, problem, setValues } from './schema'
 
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
@@ -237,6 +239,77 @@ export const summary = ownerQuery({
       volume: sets.reduce((sum, s) => sum + (s.reps ?? 0) * (s.weight ?? 0), 0),
       durationMs: (session.endedAt ?? Date.now()) - session.startedAt,
       bests,
+    }
+  },
+})
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined)
+const volumeOf = (sets: Doc<'sets'>[]) => sets.reduce((sum, s) => sum + (s.reps ?? 0) * (s.weight ?? 0), 0)
+const pct = (e: number) => Math.round(e * 100)
+
+/**
+ * One activity against your record: its length (and volume, or pace) against the average of its kind, and each set
+ * (or climbing top) as a share of your best before it. ponytail: averages read every session of the kind; fine for
+ * one person's log.
+ */
+export const stats = ownerQuery({
+  args: { id: v.id('sessions') },
+  handler: async (ctx, { id }) => {
+    const s = await ctx.db.get(id)
+    if (!s) return null
+    const minutesOf = (x: Doc<'sessions'>) => ((x.endedAt ?? x.startedAt) - x.startedAt) / 60_000
+    const { ofSession } = await kinds(ctx)
+    const kind = await ofSession(s)
+    const others = []
+    for (const x of await ctx.db.query('sessions').collect()) {
+      if (x._id !== id && x.endedAt !== undefined && (await ofSession(x)) === kind) others.push(x)
+    }
+    const sets = (await setsOf(ctx, id)).sort((a, b) => a.completedAt - b.completedAt)
+    const bars: { label: string; pct: number; best: boolean }[] = []
+    const newBests = new Set<string>()
+    const bar = (label: string, e: number | null, name = label) => {
+      if (e === null) return
+      bars.push({ label, pct: pct(e), best: e > 1 })
+      if (e > 1) newBests.add(name)
+    }
+
+    if (s.type === 'climb') {
+      const before = others.filter(x => x.startedAt < s.startedAt).flatMap(x => x.climb?.problems ?? [])
+      const mine = s.climb?.problems ?? []
+      const best = Math.max(0, ...before.map(p => climbRank(p.grade))) || Math.max(0, ...mine.map(p => climbRank(p.grade)))
+      for (const p of mine) {
+        const r = climbRank(p.grade)
+        if (r) bar(COLOURS[r - 1].label, r / best)
+      }
+    } else {
+      const names: Record<string, string> = {}
+      const bests: Record<string, ReturnType<typeof bestOf>> = {}
+      for (const x of sets) {
+        if (!(x.exerciseId in bests)) {
+          names[x.exerciseId] = (await ctx.db.get(x.exerciseId))?.name ?? 'Exercise'
+          const prior = await ctx.db.query('sets')
+            .withIndex('by_exercise_completedAt', q => q.eq('exerciseId', x.exerciseId).lt('completedAt', s.startedAt)).collect()
+          // First time on an exercise (or on one of its measures): this session's own best set is the baseline.
+          bests[x.exerciseId] = { ...bestOf(sets.filter(y => y.exerciseId === x.exerciseId)), ...bestOf(prior) }
+        }
+        bar(`${names[x.exerciseId]} · ${formatSet(x)}`, effort(x, bests[x.exerciseId]), names[x.exerciseId])
+      }
+    }
+
+    const paceOf = (x: Doc<'sessions'>) => (x.run && x.run.distanceM > 0 ? x.run.durationSec / (x.run.distanceM / 1000) : undefined)
+    const strength = s.type === 'strength'
+    const otherVolumes = strength ? await Promise.all(others.map(async x => volumeOf(await setsOf(ctx, x._id)))) : []
+    const round = (n?: number) => (n === undefined ? undefined : Math.round(n))
+    return {
+      durationMin: Math.round(minutesOf(s)),
+      avgDurationMin: round(mean(others.map(minutesOf))),
+      volume: strength ? volumeOf(sets) : undefined,
+      avgVolume: strength ? round(mean(otherVolumes)) : undefined,
+      paceSec: round(paceOf(s)),
+      avgPaceSec: round(mean(others.map(paceOf).filter(p => p !== undefined))),
+      bars,
+      peak: bars.length ? Math.max(...bars.map(b => b.pct)) : undefined,
+      newBests: [...newBests],
     }
   },
 })

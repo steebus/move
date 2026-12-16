@@ -114,3 +114,74 @@ test('editing a run recomputes its end, and run fields only fit runs', async () 
   expect([session.run?.distanceM, session.endedAt]).toEqual([6000, 1000 + 1_800_000])
   await expect(me.mutation(api.sessions.update, { id: sessionId, run: { distanceM: 1, durationSec: 1 } })).rejects.toThrow('not a run')
 })
+
+const strength = async (me: Awaited<ReturnType<typeof setup>>['me'], exerciseId: Id<'exercises'>, startedAt: number, sets: [number, number][], minutes = 30) => {
+  const id = await me.mutation(api.sessions.start, { blocks: [], startedAt })
+  for (const [i, [weight, reps]] of sets.entries()) {
+    await me.mutation(api.sessions.logSet, { clientId: `${startedAt}-${i}`, sessionId: id, exerciseId, blockIndex: 0, round: i + 1, weight, reps, toFailure: false, completedAt: startedAt + (i + 1) * 1000 })
+  }
+  await me.mutation(api.sessions.finish, { id, endedAt: startedAt + minutes * 60_000 })
+  return id
+}
+
+test('stats scores sets against earlier bests and flags a new best', async () => {
+  const { me } = await setup()
+  const ex = await me.mutation(api.exercises.create, bench)
+  await strength(me, ex, 0, [[100, 1]])
+  const id = await strength(me, ex, 10_000_000, [[80, 1], [110, 1]])
+  const s = (await me.query(api.sessions.stats, { id }))!
+  expect(s.bars.map(b => b.pct)).toEqual([80, 110])
+  expect(s.bars.map(b => b.best)).toEqual([false, true])
+  expect(s.newBests).toEqual(['Bench press'])
+  expect(s.peak).toBe(110)
+})
+
+test('first time on an exercise, its best set is 100', async () => {
+  const { me } = await setup()
+  const ex = await me.mutation(api.exercises.create, bench)
+  const id = await strength(me, ex, 0, [[80, 1], [100, 1]])
+  const s = (await me.query(api.sessions.stats, { id }))!
+  expect(s.bars.map(b => b.pct)).toEqual([80, 100])
+  expect(s.newBests).toEqual([])
+})
+
+test('duration and volume against the average of the same kind, this session left out', async () => {
+  const { me } = await setup()
+  const ex = await me.mutation(api.exercises.create, bench)
+  await strength(me, ex, 0, [[100, 5]], 30)
+  await strength(me, ex, 10_000_000, [[100, 3]], 50)
+  const id = await strength(me, ex, 20_000_000, [[100, 10]], 60)
+  const s = (await me.query(api.sessions.stats, { id }))!
+  expect([s.durationMin, s.avgDurationMin, s.volume, s.avgVolume]).toEqual([60, 40, 1000, 400])
+})
+
+test('no sets: duration, no bars', async () => {
+  const { me } = await setup()
+  const ex = await me.mutation(api.exercises.create, bench)
+  const id = await strength(me, ex, 0, [], 20)
+  const s = (await me.query(api.sessions.stats, { id }))!
+  expect([s.durationMin, s.bars, s.peak, s.avgDurationMin]).toEqual([20, [], undefined, undefined])
+})
+
+test('run pace against average', async () => {
+  const { me } = await setup()
+  await me.mutation(api.runs.log, { startedAt: 0, distanceM: 5000, durationSec: 1500 })
+  const id = await me.mutation(api.runs.log, { startedAt: 10_000_000, distanceM: 5000, durationSec: 1200 })
+  const s = (await me.query(api.sessions.stats, { id }))!
+  expect([s.paceSec, s.avgPaceSec, s.durationMin, s.avgDurationMin, s.bars]).toEqual([240, 300, 20, 25, []])
+})
+
+test('climb tops ranked against the hardest earlier top', async () => {
+  const { me } = await setup()
+  const climb = async (startedAt: number, tops: string[]) => {
+    const id = await me.mutation(api.climbs.start, { startedAt })
+    for (const colour of tops) await me.mutation(api.climbs.addTop, { id, colour })
+    await me.mutation(api.climbs.finish, { id, endedAt: startedAt + 3_600_000 })
+    return id
+  }
+  await climb(0, ['orange'])
+  const id = await climb(10_000_000, ['blue', 'red'])
+  const s = (await me.query(api.sessions.stats, { id }))!
+  expect(s.bars.map(b => [b.label, b.pct])).toEqual([['Blue', 25], ['Red', 125]])
+  expect(s.newBests).toEqual(['Red'])
+})

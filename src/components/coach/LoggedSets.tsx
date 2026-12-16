@@ -7,15 +7,8 @@ import type { Doc, Id } from '../../../convex/_generated/dataModel'
 import { NumberStepper } from '@/components/coach/NumberStepper'
 import { Button } from '@/components/ui/Button'
 import { theme } from '@/theme'
+import { formatSet } from '@/lib/format'
 
-export const formatSet = (s: Pick<Doc<'sets'>, 'reps' | 'weight' | 'seconds' | 'distance' | 'toFailure'>) =>
-  [
-    s.reps !== undefined && `${s.reps} reps`,
-    s.weight !== undefined && `${s.weight} kg`,
-    s.seconds !== undefined && `${s.seconds}s`,
-    s.distance !== undefined && `${s.distance} m`,
-    s.toFailure && 'to failure',
-  ].filter(Boolean).join(' · ')
 
 /** Every set logged in a session, each editable in place. Used by the coach and the history view. */
 export function LoggedSets({ sessionId }: { sessionId: Id<'sessions'> }) {
