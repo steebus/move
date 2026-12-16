@@ -49,3 +49,12 @@ export const CLIMB_TRAINING = [
   ['maxHangs', 'Max hangs', '5 × 10 s, 3 min rest'],
   ['campus', 'Campus ladders', '5 sets, 3 min rest'],
 ] as const
+
+/** Sets how many tops of one colour (and first/repeat, on green and up) a session has: adds at the end, removes the latest. */
+export function withCount(tops: Top[], grade: string, first: boolean, n: number): Top[] {
+  const match = (t: Top) => t.grade === grade && (!isHard(grade) || !!t.first === first)
+  const have = tops.filter(match).length
+  if (n >= have) return [...tops, ...Array.from({ length: n - have }, () => ({ grade, first: isHard(grade) && first }))]
+  let drop = have - n
+  return [...tops].reverse().filter(t => !(match(t) && drop-- > 0)).reverse()
+}

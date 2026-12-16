@@ -22,6 +22,7 @@ export function LoggedSets({ sessionId }: { sessionId: Id<'sessions'> }) {
   const data = useQuery(api.sessions.get, { id: sessionId })
   const update = useMutation(api.sessions.updateSet)
   const remove = useMutation(api.sessions.deleteSet)
+  const log = useMutation(api.sessions.logSet)
   const [editing, setEditing] = useState<Doc<'sets'> | null>(null)
   if (!data) return null
   if (!data.sets.length) return <Text style={{ color: theme.color.muted }}>No sets yet.</Text>
@@ -42,6 +43,11 @@ export function LoggedSets({ sessionId }: { sessionId: Id<'sessions'> }) {
               <View style={{ flexDirection: 'row', gap: theme.space.sm, justifyContent: 'center' }}>
                 <Button label="Save" onPress={() => {
                   void update({ id: editing._id, reps: editing.reps, weight: editing.weight, seconds: editing.seconds, distance: editing.distance, toFailure: editing.toFailure })
+                  setEditing(null)
+                }} />
+                <Button kind="secondary" label="Add another" onPress={() => {
+                  const { _id, _creationTime, ...set } = editing
+                  void log({ ...set, round: set.round + 1, completedAt: set.completedAt + 1, clientId: `copy-${_id}-${Date.now()}` })
                   setEditing(null)
                 }} />
                 <Button kind="danger" label="Delete" onPress={() => { void remove({ id: editing._id }); setEditing(null) }} />

@@ -37,7 +37,7 @@ export default function HistoryScreen() {
       <Columns>
         {results.map((s, i) => (
           <Animated.View key={s._id} entering={enter.item(i)}>
-            <Pressable accessibilityRole="button" onPress={() => (s.type === 'run' ? router.push('/runs') : s.type === 'climb' ? router.push('/climbs') : router.push({ pathname: '/session/[id]', params: { id: s._id } }))} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.soft : 'transparent' }]}>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/session/[id]', params: { id: s._id } })} style={({ pressed }) => [cardStyle, { backgroundColor: pressed ? theme.color.soft : 'transparent' }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space.sm }}>
                 <Text style={{ fontWeight: '700', fontSize: 17, color: theme.color.text, flexShrink: 1 }}>{s.workoutName}</Text>
                 {!kind && <View style={{ flex: 1 }}><KindTag kind={s.kind} /></View>}

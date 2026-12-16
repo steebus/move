@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from 'convex/react'
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { api } from '../../convex/_generated/api'
 import { Button } from '@/components/ui/Button'
 import { Screen } from '@/components/ui/Screen'
@@ -86,14 +86,14 @@ export default function Climbs() {
           const s = summary(c.problems, c.laps)
           return (
             <View key={c._id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line }}>
-              <View style={{ flex: 1 }}>
+              <Pressable accessibilityRole="button" accessibilityHint="Open to edit" onPress={() => router.push({ pathname: '/session/[id]', params: { id: c._id } })} style={{ flex: 1, paddingVertical: theme.space.sm }}>
                 <Text style={{ fontSize: 19, fontWeight: '700' }}>
                   {s.firsts} first {s.firsts === 1 ? 'top' : 'tops'}{s.hardest ? ` · hardest ${colourOf(s.hardest)!.label.toLowerCase()}` : ''}
                 </Text>
                 <Text style={{ fontSize: 15, color: theme.color.muted }}>
                   {new Date(c.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {minutes(c.startedAt, c.endedAt)} · {s.tops} tops ({s.warmups} warm-up, {s.repeats} repeat){s.laps ? ` · ${s.laps} laps` : ''}{c.place ? ` · ${c.place}` : ''}
                 </Text>
-              </View>
+              </Pressable>
               <Button kind={confirm === c._id ? 'danger' : 'ghost'} label={confirm === c._id ? 'Tap to delete' : 'Delete'}
                 onPress={() => (confirm === c._id ? void remove({ id: c._id }) : setConfirm(c._id))} />
             </View>

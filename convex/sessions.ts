@@ -8,7 +8,7 @@ import { ownerMutation, ownerQuery } from './lib/owner'
 import { newBests } from '../src/lib/rules'
 import { summary as climbSummary } from '../src/lib/climb'
 import { setsFromBlocks } from '../src/lib/pastLog'
-import { activityKind, block, setValues } from './schema'
+import { activityKind, block, problem, setValues } from './schema'
 
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
 async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
@@ -87,9 +87,33 @@ export const finish = ownerMutation({
   },
 })
 
+/**
+ * Edits a logged session. Moving `startedAt` moves its sets' times with it, so trends and bests follow the new day.
+ * A run's end comes from its time; `run` and `climb` only apply to sessions of that type.
+ */
 export const update = ownerMutation({
-  args: { id: v.id('sessions'), feeling: v.optional(v.number()), note: v.optional(v.string()) },
-  handler: (ctx, { id, ...patch }) => ctx.db.patch(id, patch),
+  args: {
+    id: v.id('sessions'),
+    feeling: v.optional(v.number()),
+    note: v.optional(v.string()),
+    startedAt: v.optional(v.number()),
+    endedAt: v.optional(v.number()),
+    run: v.optional(v.object({ distanceM: v.number(), durationSec: v.number() })),
+    climb: v.optional(v.object({ place: v.optional(v.string()), problems: v.array(problem), laps: v.optional(v.number()) })),
+  },
+  handler: async (ctx, { id, ...patch }) => {
+    const s = await mustExist(ctx, id)
+    if (patch.run && s.type !== 'run') throw new ConvexError('not a run')
+    if (patch.climb && s.type !== 'climb') throw new ConvexError('not a climbing session')
+    if (patch.run && !(patch.run.distanceM > 0 && patch.run.durationSec > 0)) throw new ConvexError('a run needs a distance and a time')
+    const startedAt = patch.startedAt ?? s.startedAt
+    const shift = startedAt - s.startedAt
+    if (s.type === 'run' && s.endedAt) patch.endedAt = startedAt + (patch.run ?? s.run!).durationSec * 1000
+    else if (shift && s.endedAt && patch.endedAt === undefined) patch.endedAt = s.endedAt + shift
+    if (patch.endedAt !== undefined && patch.endedAt <= startedAt) throw new ConvexError('it has to end after it starts')
+    if (shift) for (const x of await setsOf(ctx, id)) await ctx.db.patch(x._id, { completedAt: x.completedAt + shift })
+    await ctx.db.patch(id, patch)
+  },
 })
 
 async function mustExist(ctx: QueryCtx, id: Id<'sessions'>) {

@@ -95,3 +95,22 @@ test('logPast writes a finished session with sets from the workout targets', asy
   expect(got.sets.map(s => [s.reps, s.weight])).toEqual([[5, 80], [5, 80]])
   expect(got.sets.every(s => s.completedAt > 10_000 && s.completedAt < got.session.endedAt!)).toBe(true)
 })
+
+test('moving a session to another day moves its sets and keeps its length', async () => {
+  const { me, sessionId, exerciseId } = await withSession()
+  await me.mutation(api.sessions.logSet, setArgs(sessionId, exerciseId, 'c1', 1100))
+  await me.mutation(api.sessions.finish, { id: sessionId, endedAt: 2000 })
+  await me.mutation(api.sessions.update, { id: sessionId, startedAt: 11_000 })
+  const { session, sets } = (await me.query(api.sessions.get, { id: sessionId }))!
+  expect([session.startedAt, session.endedAt, sets[0].completedAt]).toEqual([11_000, 12_000, 11_100])
+  await expect(me.mutation(api.sessions.update, { id: sessionId, endedAt: 10_000 })).rejects.toThrow('end after')
+})
+
+test('editing a run recomputes its end, and run fields only fit runs', async () => {
+  const { me, sessionId } = await withSession()
+  const run = await me.mutation(api.runs.log, { startedAt: 1000, distanceM: 5000, durationSec: 1500 })
+  await me.mutation(api.sessions.update, { id: run, run: { distanceM: 6000, durationSec: 1800 } })
+  const { session } = (await me.query(api.sessions.get, { id: run }))!
+  expect([session.run?.distanceM, session.endedAt]).toEqual([6000, 1000 + 1_800_000])
+  await expect(me.mutation(api.sessions.update, { id: sessionId, run: { distanceM: 1, durationSec: 1 } })).rejects.toThrow('not a run')
+})

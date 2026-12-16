@@ -4,14 +4,32 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { Text } from '@/components/ui/Text'
 import { api } from '../../../convex/_generated/api'
-import type { Id } from '../../../convex/_generated/dataModel'
-import { FEELING, minutes } from '@/lib/format'
+import type { Doc, Id } from '../../../convex/_generated/dataModel'
+import { FEELING } from '@/lib/format'
+import { dayKey } from '@/lib/calendar'
+import { COLOURS, isHard, summary, withCount } from '@/lib/climb'
+import { clock, pace, parseClock } from '@/lib/run'
 import { LoggedSets } from '@/components/coach/LoggedSets'
+import { NumberStepper } from '@/components/coach/NumberStepper'
 import { Button } from '@/components/ui/Button'
-import { Field } from '@/components/ui/Field'
+import { Field, Label } from '@/components/ui/Field'
 import { cardStyle, Screen } from '@/components/ui/Screen'
-import { theme } from '@/theme'
+import { display, theme } from '@/theme'
 
+const pad = (n: number) => String(n).padStart(2, '0')
+const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+
+/** The when (and, for a run, the what) as editable text, read back from a session. */
+const formOf = (s: Doc<'sessions'>) => ({
+  day: dayKey(new Date(s.startedAt)),
+  time: hhmm(new Date(s.startedAt)),
+  min: String(Math.max(1, Math.round(((s.endedAt ?? s.startedAt) - s.startedAt) / 60000))),
+  km: s.run ? String(Math.round(s.run.distanceM / 10) / 100) : '',
+  runTime: s.run ? clock(s.run.durationSec) : '',
+  place: s.climb?.place ?? '',
+})
+
+/** Any logged activity: when it was, what was done, how it felt. Everything here can be changed or deleted. */
 export default function SessionView() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const sessionId = id as Id<'sessions'>
@@ -19,24 +37,94 @@ export default function SessionView() {
   const update = useMutation(api.sessions.update)
   const remove = useMutation(api.sessions.remove)
   const [note, setNote] = useState('')
+  const [form, setForm] = useState<ReturnType<typeof formOf>>()
+  const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
   useEffect(() => { if (data) setNote(data.session.note ?? '') }, [data?.session.note])
-  if (data === undefined) return null
-  if (data === null) return <Screen title="Not found"><Text>That workout was deleted.</Text></Screen>
+  useEffect(() => { if (data) setForm(formOf(data.session)) }, [data?.session._id, data?.session.startedAt, data?.session.endedAt, data?.session.run, data?.session.climb?.place])
+  if (data === null) return <Screen title="Not found"><Text>That activity was deleted.</Text></Screen>
+  if (data === undefined || !form) return null
   const s = data.session
+  const set = (k: keyof typeof form) => (v: string) => setForm({ ...form, [k]: v })
+  const dirty = JSON.stringify(form) !== JSON.stringify(formOf(s))
+
+  const [h, m] = /^\d{1,2}:\d{2}$/.test(form.time.trim()) ? form.time.trim().split(':').map(Number) : [NaN, NaN]
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(form.day) && h < 24 && m < 60 ? new Date(`${form.day}T${pad(h)}:${pad(m)}`).getTime() : NaN
+  const meters = Number(form.km.replace(',', '.')) * 1000
+  const runSec = parseClock(form.runTime)
+  const valid = !isNaN(start) && (s.type === 'run' ? meters > 0 && !!runSec : Number(form.min) > 0)
+  const save = async () => {
+    setError('')
+    try {
+      await update({
+        id: sessionId,
+        startedAt: start,
+        ...(s.type === 'run'
+          ? { run: { distanceM: meters, durationSec: runSec! } }
+          : { endedAt: start + Number(form.min) * 60_000 }),
+        ...(s.climb && { climb: { ...s.climb, place: form.place.trim() || undefined } }),
+      })
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+  }
+  const climb = s.climb
+  const tops = (grade: string, first: boolean) => climb!.problems.filter(p => p.grade === grade && (!isHard(grade) || !!p.first === first)).length
+  const setTops = (grade: string, first: boolean) => (n: number | undefined) =>
+    void update({ id: sessionId, climb: { ...climb!, problems: withCount(climb!.problems, grade, first, n ?? 0) } })
+  const kind = s.type === 'run' ? 'run' : s.type === 'climb' ? 'climbing session' : 'workout'
+
   return (
     <Screen title={new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} edges={['bottom']}>
-      <Text style={{ color: theme.color.muted }}>{minutes(s.startedAt, s.endedAt)} · {data.sets.length} {data.sets.length === 1 ? 'set' : 'sets'}</Text>
-      <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
-        {[1, 2, 3, 4, 5].map(f => (
-          <Button key={f} kind={s.feeling === f ? 'primary' : 'secondary'} onPress={() => update({ id: sessionId, feeling: f })} accessibilityLabel={`Feeling ${f} of 5`}>
-            <Text style={{ fontSize: 22 }}>{FEELING[f]}</Text>
-          </Button>
-        ))}
+      <View style={cardStyle}>
+        <View style={{ flexDirection: 'row', gap: theme.space.md }}>
+          <View style={{ flex: 3 }}><Field label="Day (YYYY-MM-DD)" value={form.day} onChangeText={set('day')} /></View>
+          <View style={{ flex: 2 }}><Field label="Start (hh:mm)" value={form.time} onChangeText={set('time')} keyboardType="numbers-and-punctuation" /></View>
+        </View>
+        {s.type === 'run' ? (
+          <>
+            <View style={{ flexDirection: 'row', gap: theme.space.md }}>
+              <View style={{ flex: 1 }}><Field label="Distance (km)" value={form.km} onChangeText={set('km')} keyboardType="decimal-pad" /></View>
+              <View style={{ flex: 1 }}><Field label="Time (mm:ss)" value={form.runTime} onChangeText={set('runTime')} keyboardType="numbers-and-punctuation" /></View>
+            </View>
+            <Text style={{ fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{valid ? `${pace(meters, runSec!)} /km` : '–'}</Text>
+          </>
+        ) : (
+          <Field label="Minutes" value={form.min} onChangeText={set('min')} keyboardType="number-pad" />
+        )}
+        {climb && <Field label="Where" value={form.place} onChangeText={set('place')} placeholder="Gym" />}
+        {error ? <Text style={{ color: theme.color.red }}>{error}</Text> : null}
+        {dirty && <Button label="Save changes" disabled={!valid} onPress={() => void save()} />}
+      </View>
+
+      <View style={{ gap: theme.space.sm }}>
+        <Label>How it felt</Label>
+        <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
+          {[1, 2, 3, 4, 5].map(f => (
+            <Button key={f} kind={s.feeling === f ? 'primary' : 'secondary'} onPress={() => update({ id: sessionId, feeling: f })} accessibilityLabel={`Feeling ${f} of 5`}>
+              <Text style={{ fontSize: 22 }}>{FEELING[f]}</Text>
+            </Button>
+          ))}
+        </View>
       </View>
       <Field label="Note" value={note} onChangeText={setNote} onBlur={() => update({ id: sessionId, note })} multiline style={{ minHeight: 70 }} />
-      <View style={cardStyle}><LoggedSets sessionId={sessionId} /></View>
-      <Button kind={confirm ? 'danger' : 'ghost'} label={confirm ? 'Tap again to delete this workout' : 'Delete workout'} onPress={async () => {
+
+      {climb && (
+        <View style={cardStyle}>
+          <Text accessibilityRole="header" style={display(24)}>Tops · {summary(climb.problems).tops}</Text>
+          {COLOURS.map(c => (
+            <View key={c.key} style={{ flexDirection: 'row', gap: theme.space.md }}>
+              {(isHard(c.key) ? [true, false] : [false]).map(first => (
+                <View key={String(first)} style={{ flex: 1 }}>
+                  <NumberStepper label={isHard(c.key) ? `${c.label} ${first ? 'first' : 'repeat'}` : c.label} value={tops(c.key, first)} step={1} onChange={setTops(c.key, first)} />
+                </View>
+              ))}
+            </View>
+          ))}
+          <NumberStepper label="Circuit laps" value={climb.laps ?? 0} step={1} onChange={laps => void update({ id: sessionId, climb: { ...climb, laps: laps ?? 0 } })} />
+        </View>
+      )}
+      {s.type === 'strength' && <View style={cardStyle}><LoggedSets sessionId={sessionId} /></View>}
+
+      <Button kind={confirm ? 'danger' : 'ghost'} label={confirm ? `Tap again to delete this ${kind}` : `Delete ${kind}`} onPress={async () => {
         if (!confirm) return setConfirm(true)
         await remove({ id: sessionId })
         router.back()

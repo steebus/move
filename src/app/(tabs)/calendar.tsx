@@ -21,7 +21,7 @@ import { display, theme } from '@/theme'
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const parseKey = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
 const openSession = (s: { _id: string; type?: string }) =>
-  s.type === 'run' ? router.push('/runs') : s.type === 'climb' ? router.push('/climbs') : router.push({ pathname: '/session/[id]', params: { id: s._id } })
+  router.push({ pathname: '/session/[id]', params: { id: s._id } })
 
 /** Sessions, plans and sick days on a month. Tap a day to see it, plan it, or log what you did. */
 export default function Calendar() {

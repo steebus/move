@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { COLOURS, isHard, pyramid, summary } from './climb'
+import { COLOURS, isHard, pyramid, summary, withCount } from './climb'
 
 const top = (colour: string, first = false) => ({ grade: colour, first })
 
@@ -21,4 +21,12 @@ test('older V-grade problems are ignored', () =>
 test('pyramid: first and repeat tops per colour, hardest first, green and up only', () => {
   expect(pyramid([[top('blue'), top('green', true), top('green')], [top('orange', true)]]))
     .toEqual([{ colour: 'orange', first: 1, repeat: 0 }, { colour: 'green', first: 1, repeat: 1 }])
+})
+
+test('withCount adds at the end and removes the latest matching tops', () => {
+  const tops = [{ grade: 'green', first: true }, { grade: 'blue' }, { grade: 'green', first: false }, { grade: 'green', first: true }]
+  expect(withCount(tops, 'green', true, 1)).toEqual(tops.slice(0, 3))
+  expect(withCount(tops, 'green', false, 2)).toEqual([...tops, { grade: 'green', first: false }])
+  expect(withCount(tops, 'blue', false, 0)).toEqual([tops[0], tops[2], tops[3]])
+  expect(withCount([], 'blue', true, 1)).toEqual([{ grade: 'blue', first: false }])
 })
