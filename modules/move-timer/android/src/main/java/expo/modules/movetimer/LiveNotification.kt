@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -40,6 +41,9 @@ object LiveNotification {
       .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
       .setPriority(if (cue) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
       .setContentIntent(tap)
+      // Android 16 shows a promoted ongoing notification as a Live Update (status bar chip, lock screen, top of
+      // the shade). Older versions ignore the extra.
+      .addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
     if (endsAt != null && endsAt > System.currentTimeMillis()) {
       b.setWhen(endsAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
     } else {
