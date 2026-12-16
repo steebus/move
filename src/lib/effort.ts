@@ -1,6 +1,6 @@
 // Load ("effort" in code: `workoutStats.load` already means hard sets per muscle): a set as a share of your best on
 // that exercise, so every exercise, hold and climb reads on one scale. 1 = your best; over 1 is a new best.
-import type { Target, Targets } from '../../convex/schema'
+import type { Block, Target, Targets } from '../../convex/schema'
 import { COLOURS } from './climb'
 import { epley } from './rules'
 
@@ -43,3 +43,9 @@ export function plannedSet(t: Targets): EffortSet {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))
 }
 
+
+/** The heaviest planned set in a block, against your bests; null when none of it can be scored. */
+export function blockPeak(block: Block, bests: Record<string, Best>): number | null {
+  const scores = block.exercises.map(e => effort(plannedSet(e.targets), bests[e.exerciseId] ?? {})).filter(x => x !== null)
+  return scores.length ? Math.max(...scores) : null
+}

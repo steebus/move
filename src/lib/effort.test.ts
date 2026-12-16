@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { bestOf, climbRank, effort, plannedSet } from './effort'
+import type { Block } from '../../convex/schema'
+import { bestOf, blockPeak, climbRank, effort, plannedSet } from './effort'
 
 test('weight and reps score as estimated 1RM against the best', () => {
   const best = { e1rm: 100 * (1 + 3 / 30) }
@@ -33,4 +34,13 @@ test('climb colours rank blue 1 to red 5, V-grades 0', () => {
 test('plannedSet takes the middle of ranges and leaves out failure', () => {
   expect(plannedSet({ reps: { kind: 'range', min: 8, max: 12 }, weight: { kind: 'value', value: 50 } })).toEqual({ reps: 10, weight: 50 })
   expect(plannedSet({ reps: { kind: 'failure' } })).toEqual({})
+})
+
+test('blockPeak is the highest planned load in the block, null when nothing scores', () => {
+  const block = { kind: 'standard', rounds: 3, restBetweenSec: 0, restAfterRoundSec: 60, exercises: [
+    { exerciseId: 'a', targets: { reps: { kind: 'value', value: 1 }, weight: { kind: 'value', value: 90 } } },
+    { exerciseId: 'b', targets: { reps: { kind: 'value', value: 12 } } },
+  ] } as unknown as Block
+  expect(blockPeak(block, { a: { e1rm: 100 }, b: { reps: 10 } })).toBeCloseTo(1.2)
+  expect(blockPeak(block, {})).toBeNull()
 })

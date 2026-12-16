@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import type { Doc } from '../../../convex/_generated/dataModel'
 import type { Block, Targets, Track } from '../../../convex/schema'
+import { type Best, effort, plannedSet } from '@/lib/effort'
 import { describeTarget } from '@/components/coach/SetCard'
 import { Button } from '@/components/ui/Button'
 import { Tick } from '@/components/ui/Hatch'
@@ -32,7 +33,8 @@ function Chevron({ open, color }: { open: boolean; color?: string }) {
  * A block is the heavy unit: a ruled box with a shaded header you can tick (to select), fold, and act on. Its
  * exercises sit inside as lighter rows on an ink rail, folded to one line until tapped.
  */
-export function BlockCard({ letter, block, open, selected, first, last, exercises, onChange, onToggleOpen, onToggleSelect, onMove, onDuplicate, onRemove, onAddExercise }: {
+export function BlockCard({ letter, block, open, selected, first, last, exercises, onChange, onToggleOpen, onToggleSelect, onMove, onDuplicate, onRemove, onAddExercise, hardest, bests }: {
+  hardest?: boolean; bests?: Record<string, Best>
   letter: string; block: Block; open: boolean; selected: boolean; first: boolean; last: boolean
   exercises: Map<string, Doc<'exercises'>>
   onChange: (b: Block) => void; onToggleOpen: () => void; onToggleSelect: () => void
@@ -64,7 +66,7 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`Block ${letter}, ${kindName(block)}, ${open ? 'fold' : 'unfold'}`} onPress={onToggleOpen}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingVertical: theme.space.md, paddingRight: theme.space.md }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontSize: 20, fontWeight: '800', color: selected ? theme.color.ink : theme.color.text }}>{letter} <Text style={{ fontSize: 16, fontWeight: '600', color: selected ? theme.color.ink : theme.color.text }}>· {kindName(block)}</Text></Text>
+            <Text style={{ fontSize: 20, fontWeight: '800', color: selected ? theme.color.ink : theme.color.text }}>{letter} <Text style={{ fontSize: 16, fontWeight: '600', color: selected ? theme.color.ink : theme.color.text }}>· {kindName(block)}</Text>{hardest ? <Text style={{ fontSize: 14, fontWeight: '800', color: theme.color.red }}>  HARDEST</Text> : null}</Text>
             <Text numberOfLines={1} style={{ fontSize: 14, color: selected ? theme.color.ink : theme.color.muted }}>{open ? blockSummary(block) : `${blockSummary(block)} · ${names || 'empty'}`}</Text>
           </View>
           <Chevron open={open} color={selected ? theme.color.ink : undefined} />
@@ -112,6 +114,10 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 17, fontWeight: '700' }}>{ex?.name ?? '…'}</Text>
                       {block.kind === 'standard' && <Text style={{ fontSize: 14, color: theme.color.muted, fontVariant: ['tabular-nums'] }}>{targetSummary(be.targets, tracks)}</Text>}
+                      {(() => {
+                        const e = bests?.[be.exerciseId] && effort(plannedSet(be.targets), bests[be.exerciseId])
+                        return e && e > 1 ? <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.red }}>{Math.round(e * 100)}% of your best: a new best</Text> : null
+                      })()}
                     </View>
                     <Chevron open={exOpen} />
                   </Pressable>

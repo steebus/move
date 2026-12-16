@@ -1,8 +1,9 @@
 import { v } from 'convex/values'
-import type { Id } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import { type Block, exerciseFields } from './schema'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { epley } from '../src/lib/rules'
+import { bestOf } from '../src/lib/effort'
 
 export const list = ownerQuery({
   args: {},
@@ -103,5 +104,15 @@ export const usage = ownerQuery({
       if (e !== null && e > (u.e1rm ?? 0)) u.e1rm = e
     }
     return out
+  },
+})
+
+/** Your best on each exercise across everything logged, for load while planning. */
+export const bests = ownerQuery({
+  args: {},
+  handler: async ctx => {
+    const by: Record<string, Doc<'sets'>[]> = {}
+    for (const s of await ctx.db.query('sets').collect()) (by[s.exerciseId] ??= []).push(s)
+    return Object.fromEntries(Object.entries(by).map(([id, sets]) => [id, bestOf(sets)]))
   },
 })

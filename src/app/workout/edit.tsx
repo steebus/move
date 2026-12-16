@@ -13,6 +13,7 @@ import { Chip } from '@/components/ui/Chip'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { BlockCard } from '@/components/workout/BlockCard'
+import { blockPeak } from '@/lib/effort'
 import { WorkoutGlance } from '@/components/workout/WorkoutGlance'
 import { move, superset } from '@/lib/blocks'
 import { type Last, suggestTargets } from '@/lib/load'
@@ -64,6 +65,11 @@ export default function EditWorkout() {
   const { toast, show } = useToast()
   const blocks = items.map(i => i.block)
   const last = useQuery(api.exercises.lastRecords, {})
+  const bests = useQuery(api.exercises.bests, {})
+  // The block with the heaviest planned set, against your bests; only marked when two or more blocks can be scored.
+  const peaks = bests ? blocks.map(b => blockPeak(b, bests)) : []
+  const scored = peaks.filter(p => p !== null)
+  const hardest = scored.length > 1 ? peaks.indexOf(Math.max(...scored)) : -1
   const [picking, setPicking] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const ids = useMemo(() => [...new Set(items.flatMap(i => i.block.exercises.map(e => e.exerciseId)))], [items])
@@ -150,6 +156,8 @@ export default function EditWorkout() {
       )}
       {items.map((it, i) => (
         <BlockCard
+          bests={bests}
+          hardest={hardest === i}
           key={it.key}
           letter={letterOf(i)}
           block={it.block}

@@ -60,3 +60,14 @@ test('lastRecords gives each exercise the best set of its most recent session, w
   await me.mutation(api.sessions.logSet, { ...set, sessionId: s, reps: 5, weight: 75, completedAt: 130, clientId: 'b' })
   expect(await me.query(api.exercises.lastRecords, {})).toEqual({ [e]: { at: 130, weight: 75, reps: 5 } })
 })
+
+test('bests is the best of every logged set per exercise', async () => {
+  const { me } = await setup()
+  const ex = await me.mutation(api.exercises.create, bench)
+  const sessionId = await me.mutation(api.sessions.start, { blocks: [], startedAt: 0 })
+  const log = (clientId: string, weight: number, reps: number) =>
+    me.mutation(api.sessions.logSet, { clientId, sessionId, exerciseId: ex, blockIndex: 0, round: 1, weight, reps, toFailure: false, completedAt: 1 })
+  await log('a', 100, 1)
+  await log('b', 120, 1)
+  expect(await me.query(api.exercises.bests, {})).toEqual({ [ex]: { e1rm: 120 } })
+})
