@@ -10,6 +10,7 @@ import { dayKey } from '@/lib/calendar'
 import { COLOURS, isHard, summary, withCount } from '@/lib/climb'
 import { clock, pace, parseClock } from '@/lib/run'
 import { LoggedSets } from '@/components/coach/LoggedSets'
+import { LoadBars } from '@/components/session/LoadBars'
 import { NumberStepper } from '@/components/coach/NumberStepper'
 import { Button } from '@/components/ui/Button'
 import { Field, Label } from '@/components/ui/Field'
@@ -17,6 +18,7 @@ import { cardStyle, Screen } from '@/components/ui/Screen'
 import { display, theme } from '@/theme'
 
 const pad = (n: number) => String(n).padStart(2, '0')
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 
 /** The when (and, for a run, the what) as editable text, read back from a session. */
@@ -34,6 +36,7 @@ export default function SessionView() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const sessionId = id as Id<'sessions'>
   const data = useQuery(api.sessions.get, { id: sessionId })
+  const stats = useQuery(api.sessions.stats, { id: sessionId })
   const update = useMutation(api.sessions.update)
   const remove = useMutation(api.sessions.remove)
   const [note, setNote] = useState('')
@@ -74,6 +77,29 @@ export default function SessionView() {
 
   return (
     <Screen title={new Date(s.startedAt).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} edges={['bottom']}>
+      {stats && (
+        <View style={cardStyle}>
+          <Text style={{ fontSize: 19, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+            {stats.durationMin} min · {stats.avgDurationMin === undefined ? `first ${kind} logged` : `your ${kind} average ${stats.avgDurationMin} min (${signed(stats.durationMin - stats.avgDurationMin)})`}
+          </Text>
+          {stats.volume !== undefined && stats.volume > 0 && (
+            <Text style={{ fontVariant: ['tabular-nums'] }}>Volume {stats.volume.toLocaleString()} kg{stats.avgVolume ? ` · average ${stats.avgVolume.toLocaleString()} kg` : ''}</Text>
+          )}
+          {stats.paceSec !== undefined && (
+            <Text style={{ fontVariant: ['tabular-nums'] }}>Pace {clock(stats.paceSec)} /km{stats.avgPaceSec !== undefined ? ` · average ${clock(stats.avgPaceSec)} /km` : ''}</Text>
+          )}
+          {stats.bars.length > 0 && (
+            <>
+              <Text accessibilityRole="header" style={display(22)}>Load</Text>
+              <LoadBars bars={stats.bars} />
+              <Text style={{ fontWeight: '700' }}>
+                Peak {stats.peak}%{stats.newBests.length ? <Text style={{ color: theme.color.red }}> · new best on {stats.newBests.join(', ')}</Text> : null}
+              </Text>
+            </>
+          )}
+        </View>
+      )}
+
       <View style={cardStyle}>
         <View style={{ flexDirection: 'row', gap: theme.space.md }}>
           <View style={{ flex: 3 }}><Field label="Day (YYYY-MM-DD)" value={form.day} onChangeText={set('day')} /></View>
