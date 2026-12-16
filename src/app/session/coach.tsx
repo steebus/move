@@ -31,6 +31,7 @@ import { useLayout } from '@/layout'
 import { enter, exit } from '@/motion'
 import { display, theme } from '@/theme'
 import { Sequence } from '@/components/coach/Sequence'
+import { lapBest } from '@/lib/moments'
 
 const card = { borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.lg, gap: theme.space.sm } as const
 
@@ -67,9 +68,10 @@ export default function CoachScreen() {
   const [finishing, setFinishing] = useState(false)
   const [finished, setFinished] = useState<Id<'sessions'> | null>(null)
   const [pop, setPop] = useState(0) // Done set: a quick check-mark pop over the screen
+  const [best, setBest] = useState<string | null>(null) // …and a "best lap" call-out when the set beat this session's others
   useEffect(() => {
     if (!pop) return
-    const t = setTimeout(() => setPop(0), 650)
+    const t = setTimeout(() => setPop(0), best ? 1800 : 650)
     return () => clearTimeout(t)
   }, [pop])
 
@@ -191,6 +193,7 @@ export default function CoachScreen() {
           thisSession={active.last?.[be.exerciseId]}
           hint={active.goal === 'hypertrophy' && isLastRound(active.blocks, step.at) ? 'Last set: take it near or to failure' : undefined}
           onDone={v => {
+            setBest(lapBest(v, sets.filter(x => x.exerciseId === be.exerciseId).map(x => ({ ...x, toFailure: false }))))
             coach.doneSet(v)
             setPop(Date.now())
           }}
@@ -304,8 +307,10 @@ export default function CoachScreen() {
             key={pop}
             entering={enter.fade}
             exiting={exit.fade}
-            style={{ width: 128, height: 128, borderRadius: theme.radius.lg, backgroundColor: theme.color.highlight, alignItems: 'center', justifyContent: 'center', boxShadow: theme.lift }}>
-            <Tick size={80} color={theme.color.ink} />
+            accessibilityLiveRegion="polite"
+            style={{ minWidth: 128, height: 128, paddingHorizontal: best ? theme.space.lg : 0, borderRadius: theme.radius.lg, backgroundColor: best ? theme.color.accent : theme.color.highlight, alignItems: 'center', justifyContent: 'center', boxShadow: theme.lift }}>
+            <Tick size={best ? 56 : 80} color={best ? theme.color.accentText : theme.color.ink} />
+            {best && <Text style={{ fontSize: 22, fontWeight: '800', color: theme.color.accentText }}>{best}</Text>}
           </Animated.View>
         </View>
       )}
