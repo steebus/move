@@ -8,6 +8,7 @@ import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { ActivitySheet } from '@/components/activity/ActivitySheet'
 import { Button } from '@/components/ui/Button'
+import { WhenField } from '@/components/ui/WhenField'
 import { Field } from '@/components/ui/Field'
 import { Tick } from '@/components/ui/Hatch'
 import { Row } from '@/components/ui/Row'
@@ -206,7 +207,7 @@ export default function Calendar() {
             </>}
             {!(sheet === 'log' && k === 'run') && (
               <View style={{ flexDirection: 'row', gap: theme.space.md }}>
-                <View style={{ flex: 1 }}><Field label={sheet === 'log' ? 'Start time (optional)' : 'Time (optional)'} value={time} onChangeText={setTime} placeholder="07:30" keyboardType="numbers-and-punctuation" /></View>
+                <View style={{ flex: 1 }}><WhenField label={sheet === 'log' ? 'Start time (optional)' : 'Time (optional)'} mode="time" value={time} onChange={setTime} optional /></View>
                 {sheet === 'log' && <View style={{ flex: 1 }}><Field label="Minutes" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" /></View>}
               </View>
             )}

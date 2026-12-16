@@ -7,6 +7,7 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import { BodyMap } from '@/components/body/BodyMap'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
+import { WhenField } from '@/components/ui/WhenField'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
@@ -64,7 +65,7 @@ export default function EditInjury() {
         </View>
       </View>
       {!sick && f.muscle ? <BodyMap mode="show" primary={[]} secondary={[]} injured={[{ muscle: f.muscle, side: f.side }]} scale={0.7} /> : null}
-      <Field label="Started (YYYY-MM-DD)" value={f.startedOn} onChangeText={startedOn => setF({ ...f, startedOn })} />
+      <WhenField label="Started" mode="date" value={f.startedOn} onChange={startedOn => setF({ ...f, startedOn })} />
       <Field label="Notes" value={f.note} onChangeText={note => setF({ ...f, note })} multiline style={{ minHeight: 70 }} placeholder={sick ? 'Cold, flu, stomach bug…' : 'What happened, what makes it worse'} />
       {id && (
         <Button kind="secondary" label={f.resolvedOn ? `${sick ? 'Better' : 'Healed'} ${f.resolvedOn} · reopen` : sick ? 'Mark as better today' : 'Mark as healed today'}

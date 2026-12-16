@@ -14,6 +14,7 @@ import { LoadBars } from '@/components/session/LoadBars'
 import { CountUp } from '@/components/ui/CountUp'
 import { NumberStepper } from '@/components/coach/NumberStepper'
 import { Button } from '@/components/ui/Button'
+import { WhenField } from '@/components/ui/WhenField'
 import { Field, Label } from '@/components/ui/Field'
 import { cardStyle, Screen } from '@/components/ui/Screen'
 import { display, theme } from '@/theme'
@@ -108,8 +109,8 @@ export default function SessionView() {
 
       <View style={cardStyle}>
         <View style={{ flexDirection: 'row', gap: theme.space.md }}>
-          <View style={{ flex: 3 }}><Field label="Day (YYYY-MM-DD)" value={form.day} onChangeText={set('day')} /></View>
-          <View style={{ flex: 2 }}><Field label="Start (hh:mm)" value={form.time} onChangeText={set('time')} keyboardType="numbers-and-punctuation" /></View>
+          <View style={{ flex: 3 }}><WhenField label="Day" mode="date" value={form.day} onChange={set('day')} /></View>
+          <View style={{ flex: 2 }}><WhenField label="Start" mode="time" value={form.time} onChange={set('time')} /></View>
         </View>
         {s.type === 'run' ? (
           <>

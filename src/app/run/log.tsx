@@ -5,6 +5,7 @@ import { View } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
+import { WhenField } from '@/components/ui/WhenField'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
@@ -47,7 +48,7 @@ export default function LogRun() {
       <Text style={{ fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
         {valid ? `${pace(meters, sec!)} /km` : 'Pace shows here'}
       </Text>
-      <Field label="Day (YYYY-MM-DD)" value={date} onChangeText={setDate} />
+      <WhenField label="Day" mode="date" value={date} onChange={setDate} />
       <View style={{ gap: theme.space.sm }}>
         <Label>How it felt</Label>
         <View style={{ flexDirection: 'row' }}>

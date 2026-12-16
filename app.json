@@ -34,7 +34,8 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-audio",
-      "./plugins/withHighRefreshRate.js"
+      "./plugins/withHighRefreshRate.js",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,
