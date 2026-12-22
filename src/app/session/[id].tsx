@@ -12,6 +12,7 @@ import { clock, pace, parseClock } from '@/lib/run'
 import { LoggedSets } from '@/components/coach/LoggedSets'
 import { Highlights } from '@/components/session/Highlights'
 import { LoadBars } from '@/components/session/LoadBars'
+import { KeepWorkout } from '@/components/workout/KeepWorkout'
 import { CountUp } from '@/components/ui/CountUp'
 import { NumberStepper } from '@/components/coach/NumberStepper'
 import { Button } from '@/components/ui/Button'
@@ -158,6 +159,7 @@ export default function SessionView() {
         </View>
       )}
       {s.type === 'strength' && <View style={cardStyle}><LoggedSets sessionId={sessionId} canAdd /></View>}
+      <KeepWorkout id={s.workoutId} />
 
       <Button kind={confirm ? 'danger' : 'ghost'} label={confirm ? `Tap again to delete this ${kind}` : `Delete ${kind}`} onPress={async () => {
         if (!confirm) return setConfirm(true)

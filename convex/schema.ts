@@ -102,8 +102,10 @@ export default defineSchema({
   exercises: defineTable({ ...exerciseFields, archived: v.boolean(), favourite: v.optional(v.boolean()) }).index('by_name', ['name']),
 
   // kind missing = a workout saved before activities: worked out from its exercises.
+  // oneOff = made while planning a day and not kept: it runs like any other, but stays out of your saved activities.
   workouts: defineTable({
     name: v.string(), notes: v.string(), goal, blocks: v.array(block), kind: v.optional(activityKind), favourite: v.optional(v.boolean()),
+    oneOff: v.optional(v.boolean()),
     restBetweenBlocksSec: v.optional(v.number()), // workout-wide rest between blocks; a block's own overrides it
   }),
 

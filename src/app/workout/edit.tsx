@@ -51,10 +51,12 @@ function goalSummary(goal: Goal) {
 }
 
 export default function EditWorkout() {
-  const { id, kind: kindParam } = useLocalSearchParams<{ id?: string; kind?: string }>()
+  // `planDate` (and `planTime`): making a new one for that day on the calendar, saved with your activities only if you say so.
+  const { id, kind: kindParam, planDate, planTime } = useLocalSearchParams<{ id?: string; kind?: string; planDate?: string; planTime?: string }>()
   const existing = useQuery(api.workouts.get, id ? { id: id as Id<'workouts'> } : 'skip')
   const all = useQuery(api.exercises.list)
   const create = useMutation(api.workouts.create)
+  const createPlanned = useMutation(api.plans.createWithWorkout)
   const update = useMutation(api.workouts.update)
   const remove = useMutation(api.workouts.remove)
   const [name, setName] = useState('')
@@ -62,6 +64,8 @@ export default function EditWorkout() {
   const [restBetween, setRestBetween] = useState('') // workout-wide rest between blocks, seconds; blank = each block's round rest
   const [goal, setGoal] = useState<Goal>(null)
   const [kind, setKind] = useState<ActivityKind>(ACTIVITY_KINDS.find(k => k === kindParam) ?? 'workout')
+  const [keep, setKeep] = useState<'once' | 'keep'>('once')
+  const [planning, setPlanning] = useState(false)
   const [items, setItems] = useState<Item[]>([])
   const { toast, show } = useToast()
   const blocks = items.map(i => i.block)
@@ -90,11 +94,24 @@ export default function EditWorkout() {
   }
   const patch = (i: number, p: Partial<Item>) => setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x)))
   const selectedCount = items.filter(i => i.selected).length
-  const save = async () => {
+  const draft = () => {
     const between = restBetween.trim() === '' ? undefined : Math.max(0, Math.round(Number(restBetween)) || 0)
-    const w = { name: name.trim() || ACTIVITY[kind].label, notes, goal, kind, restBetweenBlocksSec: between, blocks: blocks.filter(b => b.exercises.length > 0) }
-    if (id) { await update({ id: id as Id<'workouts'>, ...w }); return id as Id<'workouts'> }
+    return { name: name.trim() || ACTIVITY[kind].label, notes, goal, kind, restBetweenBlocksSec: between, blocks: blocks.filter(b => b.exercises.length > 0) }
+  }
+  const save = async () => {
+    const w = draft()
+    if (id) { await update({ id: id as Id<'workouts'>, ...w, ...(existing?.oneOff && { oneOff: keep === 'once' }) }); return id as Id<'workouts'> }
     return create(w)
+  }
+  const plan = async () => {
+    setPlanning(true)
+    try {
+      await createPlanned({ date: planDate!, time: planTime || undefined, workout: { ...draft(), oneOff: keep === 'once' } })
+      router.back()
+    } catch {
+      setPlanning(false)
+      show("Couldn't plan it. Try again.")
+    }
   }
 
   return (
@@ -180,14 +197,24 @@ export default function EditWorkout() {
       <Button kind="secondary" size="lg" label="+ Add block" onPress={() => { setItems([...items, item(newBlock())]); setPicking(items.length) }} />
       {items.length > 1 && <Field label="Rest between blocks (seconds)" value={restBetween} onChangeText={setRestBetween} keyboardType="number-pad" placeholder="Each block's round rest" />}
       <Field label="Notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 70 }} />
-      <View style={{ flexDirection: 'row', gap: theme.space.md }}>
+      {(planDate || existing?.oneOff) && (
+        <View style={{ gap: theme.space.sm }}>
+          <Label>Use it again?</Label>
+          <Segmented label="Use it again" value={keep} onChange={setKeep} options={[['once', 'Just this once'], ['keep', 'Save to my activities']]} />
+          {keep === 'once' && <Text style={{ color: theme.color.muted }}>You can still save it later, from the calendar or after you've done it.</Text>}
+        </View>
+      )}
+      {planDate ? (
+        <Button size="lg" label={`Plan for ${new Date(`${planDate}T12:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`}
+          disabled={planning || !blocks.some(b => b.exercises.length)} onPress={() => void plan()} />
+      ) : <View style={{ flexDirection: 'row', gap: theme.space.md }}>
         <Button size="lg" kind="secondary" label="Save" style={{ flex: 1 }} onPress={async () => { await save(); router.back() }} />
         <Button size="lg" label="Save & start" style={{ flex: 1 }} disabled={!blocks.some(b => b.exercises.length)} onPress={async () => {
           const wid = await save()
           router.replace({ pathname: '/session/coach', params: { workoutId: wid } })
         }} />
-      </View>
-      {id && (
+      </View>}
+      {id && !existing?.oneOff && (
         <Button kind={confirmDelete ? 'danger' : 'ghost'} label={confirmDelete ? 'Tap again to delete' : 'Delete'} onPress={async () => {
           if (!confirmDelete) return setConfirmDelete(true)
           await remove({ id: id as Id<'workouts'> })

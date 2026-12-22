@@ -255,6 +255,7 @@ export const summary = ownerQuery({
       if (keys.length) bests.push({ name: (await ctx.db.get(exerciseId))?.name ?? 'Exercise', keys })
     }
     return {
+      workoutId: session.workoutId,
       setCount: sets.length,
       volume: sets.reduce((sum, s) => sum + (s.reps ?? 0) * (s.weight ?? 0), 0),
       durationMs: (session.endedAt ?? Date.now()) - session.startedAt,

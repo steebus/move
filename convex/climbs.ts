@@ -110,7 +110,7 @@ export const trainingWorkout = ownerMutation({
   args: { kind: v.union(...Object.keys(TRAINING).map(k => v.literal(k as TrainingKind))) },
   handler: async (ctx, { kind }) => {
     const t = TRAINING[kind]
-    const existing = (await ctx.db.query('workouts').collect()).find(w => w.name === t.name)
+    const existing = (await ctx.db.query('workouts').collect()).find(w => !w.oneOff && w.name === t.name)
     if (existing) return existing._id
     const ex = (await ctx.db.query('exercises').withIndex('by_name', q => q.eq('name', t.ex.name)).first())?._id
       ?? await ctx.db.insert('exercises', { ...t.ex, archived: false })

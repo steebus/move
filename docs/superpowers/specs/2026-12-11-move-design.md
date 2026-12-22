@@ -211,6 +211,9 @@ picked first wherever something begins: New, Generate, Start on Home, Log and Pl
 (`src/components/activity/ActivitySheet.tsx`) asks "What kind?", then offers that kind's own tools (log a run, a
 climbing session, freestyle) and your saved activities of that kind, favourites first.
 
+- **One-offs.** Planning a day can also make a new activity on the spot ("Make a new one"). It's an ordinary workout
+  marked `oneOff`, left out of your saved activities until you save it: while making it, by tapping it on the
+  calendar, or from the end-of-workout summary or its page in History.
 - **Gating.** Exercises belong to workout, run or climb: set in the exercise editor, else worked out from the
   equipment (Running → run; wall, hangboard, campus board → climb). A climb also offers the wall-side bar and
   bodyweight work; Mixed offers everything. The exercise picker, the editor and the coach's Add exercise follow it.

@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
-import { ActivitySheet } from '@/components/activity/ActivitySheet'
+import { ActivitySheet, type SheetAction } from '@/components/activity/ActivitySheet'
 import { Button } from '@/components/ui/Button'
 import { WhenField } from '@/components/ui/WhenField'
 import { Field } from '@/components/ui/Field'
@@ -145,11 +145,13 @@ export default function Calendar() {
         </Row>
       ))}
       {sel.plans.map(p => (
-        <View key={p._id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, paddingLeft: theme.space.sm }}>
-          <View style={{ flex: 1 }}>
+        <View key={p._id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${p.workoutName}`} disabled={!p.editable}
+            onPress={() => go({ pathname: '/workout/edit', params: { id: p.workoutId } })}
+            style={({ pressed }) => ({ flex: 1, minHeight: 56, justifyContent: 'center', paddingLeft: theme.space.sm, borderRadius: theme.radius.sm, backgroundColor: pressed ? theme.color.soft : 'transparent' })}>
             <Text style={{ fontSize: 18, fontWeight: '600', color: p.status === 'missed' ? theme.color.red : theme.color.text, textDecorationLine: p.status === 'missed' ? 'line-through' : 'none' }}>{p.workoutName}</Text>
-            <Text style={{ fontSize: 14, color: theme.color.muted }}>{p.status === 'done' ? 'Planned · done' : p.status === 'missed' ? 'Planned · missed' : `Planned${p.time ? ` for ${p.time}` : ''}`}</Text>
-          </View>
+            <Text style={{ fontSize: 14, color: theme.color.muted }}>{p.status === 'done' ? 'Planned · done' : p.status === 'missed' ? 'Planned · missed' : `Planned${p.time ? ` for ${p.time}` : ''}`}{p.oneOff ? ' · one-off' : ''}</Text>
+          </Pressable>
           {p.status === 'planned' && selected === today && (
             <Button label="Start" onPress={() => go(p.type === 'climb' ? '/climb/session' : { pathname: '/session/coach', params: { workoutId: p.workoutId } })} />
           )}
@@ -173,9 +175,10 @@ export default function Calendar() {
     const at = parseKey(selected); at.setHours(h, m)
     return at.getTime()
   }
+  const planTime = () => (/^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim() : undefined)
   const pick = async (workoutId: Id<'workouts'>, name: string) => {
     if (sheet === 'plan') {
-      const id = await create({ date: selected, workoutId, time: /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim() : undefined })
+      const id = await create({ date: selected, workoutId, time: planTime() })
       show(`Planned ${name} for ${short}`, () => void remove({ id }))
     } else {
       const id = await logPast({ workoutId, startedAt: startAt(), durationMin: Math.max(1, Number(minutes) || 45) })
@@ -213,13 +216,16 @@ export default function Calendar() {
             )}
           </View>
         )}
-        actions={k => sheet !== 'log' ? (k === 'climb'
+        actions={k => sheet !== 'log' ? [...(k === 'climb'
           ? [{ label: 'Plan a climbing session', hint: 'A session at the wall, no set workout', icon: 'plus', onPress: async () => {
-              const id = await create({ date: selected, type: 'climb', time: /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim() : undefined })
+              const id = await create({ date: selected, type: 'climb', time: planTime() })
               setSheet(null); setTime('')
               show(`Planned climbing for ${short}`, () => void remove({ id }))
-            } }]
-          : []) : k === 'run'
+            } } satisfies SheetAction]
+          : []), { label: 'Make a new one', hint: 'Build it for this day; save it for later if you like', icon: 'edit-3', onPress: () => {
+            go({ pathname: '/workout/edit', params: { kind: k, planDate: selected, ...(planTime() && { planTime: planTime() }) } })
+            setTime('')
+          } }] : k === 'run'
           ? [{ label: 'Log a run on this day', hint: 'Distance, time, how it felt', icon: 'check', onPress: () => go({ pathname: '/run/log', params: { startedAt: String(startAt()) } }) }]
           : k === 'climb'
             ? [{ label: 'Log a climbing session', hint: 'Counts the day; tops are logged live at the wall', icon: 'check', onPress: async () => {

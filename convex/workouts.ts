@@ -3,14 +3,15 @@ import { kinds } from './lib/activity'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { activityKind, block, goal } from './schema'
 
-const fields = { name: v.string(), notes: v.string(), goal, blocks: v.array(block), kind: v.optional(activityKind), restBetweenBlocksSec: v.optional(v.number()) }
+export const workoutFields = { name: v.string(), notes: v.string(), goal, blocks: v.array(block), kind: v.optional(activityKind), restBetweenBlocksSec: v.optional(v.number()), oneOff: v.optional(v.boolean()) }
 
-/** Every workout with its kind (as saved, else worked out from its exercises), by name. */
+/** Every saved workout (not one-offs) with its kind (as saved, else worked out from its exercises), by name. */
 export const list = ownerQuery({
   args: {},
   handler: async ctx => {
     const { ofWorkout } = await kinds(ctx)
     return (await ctx.db.query('workouts').collect())
+      .filter(w => !w.oneOff)
       .map(w => ({ ...w, kind: ofWorkout(w) }))
       .sort((a, b) => a.name.localeCompare(b.name))
   },
@@ -22,15 +23,17 @@ export const get = ownerQuery({
     return w && { ...w, kind: (await kinds(ctx)).ofWorkout(w) }
   },
 })
-export const create = ownerMutation({ args: fields, handler: (ctx, w) => ctx.db.insert('workouts', w) })
+export const create = ownerMutation({ args: workoutFields, handler: (ctx, w) => ctx.db.insert('workouts', w) })
 export const update = ownerMutation({
-  args: { id: v.id('workouts'), ...fields },
+  args: { id: v.id('workouts'), ...workoutFields },
   handler: (ctx, { id, ...w }) => ctx.db.patch(id, w),
 })
 export const setFavourite = ownerMutation({
   args: { id: v.id('workouts'), favourite: v.boolean() },
   handler: (ctx, { id, favourite }) => ctx.db.patch(id, { favourite }),
 })
+/** Moves a one-off into your saved activities. */
+export const keep = ownerMutation({ args: { id: v.id('workouts') }, handler: (ctx, { id }) => ctx.db.patch(id, { oneOff: false }) })
 export const remove = ownerMutation({ args: { id: v.id('workouts') }, handler: (ctx, { id }) => ctx.db.delete(id) })
 export const duplicate = ownerMutation({
   args: { id: v.id('workouts') },
