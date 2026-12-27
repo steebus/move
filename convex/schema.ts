@@ -71,6 +71,7 @@ export const injuryFields = {
   startedOn: v.string(), // YYYY-MM-DD
   resolvedOn: v.optional(v.string()),
   note: v.string(),
+  fingers: v.optional(v.array(v.string())), // on 'hands' only: 'left-ring', … (src/lib/injuries.ts FINGERS); missing = the whole hand
 }
 
 // Habit: N finished workouts a week. Lift: a set at or above this weight on one exercise.
@@ -89,6 +90,31 @@ export type GoalSpec = Infer<typeof goalSpec>
 // A top on a colour circuit. attempts/sent are from the brief V-grade version, kept so old rows still load.
 export const problem = v.object({ grade: v.string(), first: v.optional(v.boolean()), attempts: v.optional(v.number()), sent: v.optional(v.boolean()) })
 
+// A program: workouts done in order, round and round, once through being a "week". No dates.
+export const programGoal = v.union(v.literal('strength'), v.literal('hypertrophy'), v.literal('endurance'))
+const option = {
+  sets: { kind: v.literal('sets'), exerciseIds: v.array(v.id('exercises')), delta: v.number() }, // more or fewer sets from now on
+  reps: { kind: v.literal('reps'), exerciseId: v.id('exercises'), reps: target }, // a different rep range
+  reset: { kind: v.literal('reset'), exerciseId: v.id('exercises'), weight: v.number() }, // back off to this, then build up
+  swap: { kind: v.literal('swap'), exerciseId: v.id('exercises'), to: v.id('exercises') },
+}
+/** What a suggestion offers to do (src/lib/adapt.ts). */
+export const programOption = v.union(v.object(option.sets), v.object(option.reps), v.object(option.reset), v.object(option.swap), v.object({ kind: v.literal('deload') }))
+// One you accepted: worked into every later session, and taken back by removing it. The workouts themselves never change.
+const accepted = { at: v.number(), label: v.string() }
+export const programChange = v.union(
+  v.object({ ...option.sets, ...accepted }), v.object({ ...option.reps, ...accepted }), v.object({ ...option.reset, ...accepted }), v.object({ ...option.swap, ...accepted }),
+)
+export type ProgramOption = Infer<typeof programOption>
+export type ProgramChange = Infer<typeof programChange>
+export const programFields = {
+  name: v.string(),
+  goal: programGoal,
+  weeks: v.number(),
+  days: v.array(v.id('workouts')), // the rotation, in order; a workout can come up more than once
+  deloadEvery: v.union(v.number(), v.null()),
+}
+
 export const setValues = {
   reps: v.optional(v.number()),
   weight: v.optional(v.number()),
@@ -99,7 +125,8 @@ export const setValues = {
 export default defineSchema({
   ...authTables,
 
-  exercises: defineTable({ ...exerciseFields, archived: v.boolean(), favourite: v.optional(v.boolean()) }).index('by_name', ['name']),
+  // animation: a 3D animation picked by hand (an id in src/lib/animations.data.json); missing = matched by name.
+  exercises: defineTable({ ...exerciseFields, archived: v.boolean(), favourite: v.optional(v.boolean()), animation: v.optional(v.string()) }).index('by_name', ['name']),
 
   // kind missing = a workout saved before activities: worked out from its exercises.
   // oneOff = made while planning a day and not kept: it runs like any other, but stays out of your saved activities.
@@ -117,6 +144,8 @@ export default defineSchema({
     endedAt: v.optional(v.number()),
     feeling: v.optional(v.number()),
     note: v.optional(v.string()),
+    // Done as part of a program: which one, and its place in the rotation (sessions before it).
+    program: v.optional(v.object({ id: v.id('programs'), position: v.number(), deload: v.boolean() })),
     run: v.optional(v.object({ distanceM: v.number(), durationSec: v.number() })), // type 'run' only
     climb: v.optional(v.object({ place: v.optional(v.string()), problems: v.array(problem), laps: v.optional(v.number()) })), // type 'climb' only
   }).index('by_startedAt', ['startedAt']),
@@ -139,6 +168,13 @@ export default defineSchema({
   // A workout put on a day. Done / missed is worked out from sessions on that day, not stored.
   // A plan is a workout, or (type 'climb', no workout) a climbing session at the wall.
   plans: defineTable({ date: v.string(), time: v.optional(v.string()), workoutId: v.optional(v.id('workouts')), type: v.optional(v.literal('climb')) }).index('by_date', ['date']),
+
+  // At most one is active. position = sessions done or skipped so far; week and day follow from it.
+  // deloads = week numbers, filled from deloadEvery and then yours to change.
+  programs: defineTable({
+    ...programFields, active: v.boolean(), position: v.number(), deloads: v.array(v.number()), changes: v.array(programChange),
+    quiet: v.array(v.object({ key: v.string(), until: v.number() })), // suggestions dismissed for now
+  }),
 
   goals: defineTable({ goal: goalSpec }),
 

@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import { type Block, exerciseFields } from './schema'
 import { ownerMutation, ownerQuery } from './lib/owner'
+import { deloadSessions } from './lib/programs'
 import { epley } from '../src/lib/rules'
 import { bestOf } from '../src/lib/effort'
 
@@ -28,6 +29,12 @@ export const setFavourite = ownerMutation({
   handler: (ctx, { id, favourite }) => ctx.db.patch(id, { favourite }),
 })
 
+/** Picks a 3D animation for the exercise; none = back to the match by name. */
+export const setAnimation = ownerMutation({
+  args: { id: v.id('exercises'), animation: v.optional(v.string()) },
+  handler: (ctx, { id, animation }) => ctx.db.patch(id, { animation }),
+})
+
 const usesExercise = (blocks: Block[], id: Id<'exercises'>) => blocks.some(b => b.exercises.some(e => e.exerciseId === id))
 
 /** Deletes an unused exercise. One with logged sets, or in a workout or a session, is archived so nothing breaks. */
@@ -37,7 +44,8 @@ export const remove = ownerMutation({
     const used =
       (await ctx.db.query('sets').withIndex('by_exercise_completedAt', q => q.eq('exerciseId', id)).first()) ||
       (await ctx.db.query('workouts').collect()).some(w => usesExercise(w.blocks, id)) ||
-      (await ctx.db.query('sessions').collect()).some(s => usesExercise(s.blocks, id))
+      (await ctx.db.query('sessions').collect()).some(s => usesExercise(s.blocks, id)) ||
+      (await ctx.db.query('programs').collect()).some(p => p.changes.some(c => c.kind === 'swap' && c.to === id))
     if (used) await ctx.db.patch(id, { archived: true })
     else await ctx.db.delete(id)
   },
@@ -73,9 +81,11 @@ export const lastRecords = ownerQuery({
   handler: async ctx => {
     const out: Record<string, { at: number; weight?: number; reps?: number; time?: number; distance?: number }> = {}
     const session: Record<string, string> = {}
+    const light = await deloadSessions(ctx) // a deload isn't what you can do
     const score = (x: { weight?: number; reps?: number; time?: number; distance?: number }) =>
       epley(x.weight ?? 0, x.reps ?? 0) ?? x.weight ?? x.time ?? x.distance ?? 0
     for (const s of await ctx.db.query('sets').withIndex('by_completedAt').order('desc').collect()) {
+      if (light.has(s.sessionId)) continue
       const id = s.exerciseId as string
       if (session[id] === undefined) session[id] = s.sessionId
       if (session[id] !== s.sessionId) continue

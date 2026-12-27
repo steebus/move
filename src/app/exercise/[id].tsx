@@ -1,15 +1,19 @@
-import { useQuery } from 'convex/react'
+import { useMutation, useQuery } from 'convex/react'
 import { useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
 import { go } from '@/components/ui/Wipe'
 import { View } from 'react-native'
 import { Text } from '@/components/ui/Text'
 import Animated from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
+import { AnimationButton } from '@/components/animation/AnimationButton'
+import { AnimationPicker } from '@/components/animation/AnimationPicker'
 import { BodyMap } from '@/components/body/BodyMap'
 import { Button } from '@/components/ui/Button'
 import { cardStyle, Screen } from '@/components/ui/Screen'
 import { useLayout } from '@/layout'
+import { animationFor } from '@/lib/animations'
 import { shortSet } from '@/lib/circuit'
 import { bests } from '@/lib/rules'
 import { progress } from '@/lib/progress'
@@ -24,6 +28,8 @@ export default function ExercisePage() {
   const exercise = useQuery(api.exercises.get, { id: id as Id<'exercises'> })
   const history = useQuery(api.exercises.history, { id: id as Id<'exercises'> })
   const { wide } = useLayout()
+  const setAnimation = useMutation(api.exercises.setAnimation)
+  const [picking, setPicking] = useState(false)
   if (exercise === undefined) return null
   if (exercise === null) return <Screen title="Not found"><Text>That exercise doesn't exist any more.</Text></Screen>
 
@@ -37,6 +43,12 @@ export default function ExercisePage() {
       <Animated.View entering={enter.fade} style={{ gap: theme.space.sm }}>
         <Text style={{ fontSize: 18 }}>{exercise.equipment} · {exercise.type} · {exercise.pattern}</Text>
         {exercise.notes ? <Text style={{ fontSize: 17, color: theme.color.muted }}>{exercise.notes}</Text> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
+          <AnimationButton exercise={exercise} />
+          <Button kind="ghost" label={animationFor(exercise) ? 'Change animation' : 'Pick an animation'} onPress={() => setPicking(true)} />
+        </View>
+        <AnimationPicker open={picking} onClose={() => setPicking(false)} name={exercise.name} current={exercise.animation}
+          onPick={animation => void setAnimation({ id: exercise._id, animation })} />
         <BodyMap mode="show" primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} scale={0.8} />
       </Animated.View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md }}>

@@ -3,7 +3,7 @@ import { useAudioPlayer } from 'expo-audio'
 import { useKeepAwake } from 'expo-keep-awake'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, AppState, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
+import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native'
 import { Text, AnimatedText } from '@/components/ui/Text'
 import Animated from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -32,6 +32,10 @@ import { enter, exit } from '@/motion'
 import { display, theme } from '@/theme'
 import { Sequence } from '@/components/coach/Sequence'
 import { lapBest } from '@/lib/moments'
+import { Feather } from '@expo/vector-icons'
+import { AnimationView } from '@/components/animation/AnimationView'
+import { animationFor } from '@/lib/animations'
+import { usePref } from '@/lib/prefs'
 
 const card = { borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.lg, gap: theme.space.sm } as const
 
@@ -44,11 +48,11 @@ function elapsed(ms: number) {
 
 export default function CoachScreen() {
   useKeepAwake()
-  const params = useLocalSearchParams<{ workoutId?: string; empty?: string; kind?: string }>()
+  const params = useLocalSearchParams<{ workoutId?: string; empty?: string; kind?: string; programId?: string }>()
   const coachParams = useMemo(() => ({
-    workoutId: params.workoutId, empty: params.empty === '1',
+    workoutId: params.workoutId, programId: params.programId, empty: params.empty === '1',
     kind: ACTIVITY_KINDS.find(k => k === params.kind),
-  }), [params.workoutId, params.empty, params.kind])
+  }), [params.workoutId, params.programId, params.empty, params.kind])
   const sounds = {
     tick: useAudioPlayer(require('@/assets/sounds/tick.wav')),
     go: useAudioPlayer(require('@/assets/sounds/go.wav')),
@@ -62,6 +66,7 @@ export default function CoachScreen() {
   const coach = useCoach(coachParams, play)
   const { active } = coach
   const { wide } = useLayout()
+  const [showMoves, setShowMoves] = usePref('coachAnimations')
   const [now, setNow] = useState(Date.now())
   const [picker, setPicker] = useState(false)
   const [setsOpen, setSetsOpen] = useState(false)
@@ -191,7 +196,9 @@ export default function CoachScreen() {
           at={step.at}
           startedAt={active.startedAt}
           thisSession={active.last?.[be.exerciseId]}
-          hint={active.goal === 'hypertrophy' && isLastRound(active.blocks, step.at) ? 'Last set: take it near or to failure' : undefined}
+          planned={!!active.program}
+          note={active.program?.deload ? 'Deload: keep it easy, stop well short of failure' : active.program?.notes[be.exerciseId]}
+          hint={!active.program?.deload && active.goal === 'hypertrophy' && isLastRound(active.blocks, step.at) ? 'Last set: take it near or to failure' : undefined}
           onDone={v => {
             setBest(lapBest(v, sets.filter(x => x.exerciseId === be.exerciseId).map(x => ({ ...x, toFailure: false }))))
             coach.doneSet(v)
@@ -249,6 +256,22 @@ export default function CoachScreen() {
     </Animated.View>
   )
 
+  // The exercise you're on (or, resting, the one coming up). It stays mounted from step to step, so it glides between them.
+  const animation = ex && step.kind !== 'roundEnd' ? animationFor(ex) : undefined
+  const moves = animation && (
+    <View style={{ gap: theme.space.sm }}>
+      <Pressable accessibilityRole="switch" accessibilityState={{ checked: showMoves }} accessibilityLabel="Show animations" onPress={() => setShowMoves(!showMoves)}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: theme.space.sm, minHeight: 48, paddingHorizontal: theme.space.md, borderRadius: theme.radius.pill, backgroundColor: pressed ? theme.color.soft : theme.color.shade })}>
+        <Feather name={showMoves ? 'eye-off' : 'play-circle'} size={20} color={theme.color.accent} />
+        <Text style={{ fontWeight: '700', color: theme.color.accent }}>{showMoves ? 'Hide animations' : 'Show animations'}</Text>
+      </Pressable>
+      {showMoves && <>
+        {step.kind === 'rest' && <Text style={{ fontWeight: '700' }}>Next: {ex!.name}</Text>}
+        <AnimationView animation={animation} height={wide ? 320 : 220} />
+      </>}
+    </View>
+  )
+
   const upNext = <Sequence blocks={active.blocks} step={step} names={byId} restBetween={i => { const b = active.blocks[i]; return b.restAfterBlockSec ?? (b.kind === 'standard' ? b.restAfterRoundSec : 0) }} />
 
   return (
@@ -264,6 +287,7 @@ export default function CoachScreen() {
           <Text style={{ fontSize: 26, fontWeight: '600', fontVariant: ['tabular-nums'] }} accessibilityLabel={`Elapsed ${elapsed(now - active.startedAt)}`}>
             {elapsed(now - active.startedAt)}
           </Text>
+          {active.program && <Text style={{ color: theme.color.muted, fontSize: 13, fontWeight: '600' }}>{active.program.label}</Text>}
           {active.pending.length > 0 && <Text style={{ color: theme.color.muted, fontSize: 13 }}>saving {active.pending.length}…</Text>}
         </View>
         <View style={{ flexDirection: 'row', minWidth: 100, justifyContent: 'flex-end' }}>
@@ -284,12 +308,13 @@ export default function CoachScreen() {
               </View>
             </View>
             <View style={{ width: theme.rule, alignSelf: 'stretch', backgroundColor: theme.color.line }} />
-            <View style={{ flex: 1.2, gap: theme.space.lg }}>{main}{upNext}</View>
+            <View style={{ flex: 1.2, gap: theme.space.lg }}>{main}{moves}{upNext}</View>
           </>
         ) : (
           <View style={{ width: '100%', gap: theme.space.xl }}>
             {gridView}
             {main}
+            {moves}
             {upNext}
           </View>
         )}
@@ -334,7 +359,9 @@ export default function CoachScreen() {
 const deletedExercise = (id: string) =>
   ({ _id: id, name: 'Deleted exercise', tracks: ['reps', 'weight'], pattern: 'push', primary: [], secondary: [] }) as unknown as Doc<'exercises'>
 
-function SetStep({ exercise, targets, at, startedAt, thisSession, hint, onDone }: {
+function SetStep({ exercise, targets, at, startedAt, thisSession, planned, note, hint, onDone }: {
+  planned?: boolean
+  note?: string
   exercise: Doc<'exercises'>
   targets: Targets
   at: Position
@@ -343,7 +370,7 @@ function SetStep({ exercise, targets, at, startedAt, thisSession, hint, onDone }
   hint?: string
   onDone: (v: SetValues) => void
 }) {
-  const [values, setValues] = useSetValues(exercise, targets, startedAt, JSON.stringify(at), thisSession)
+  const [values, setValues] = useSetValues(exercise, targets, startedAt, JSON.stringify(at), thisSession, planned)
   const target = [describeTarget(targets.reps, ' reps'), describeTarget(targets.weight, ' kg'), describeTarget(targets.time, ' s')]
     .filter(Boolean)
     .join(' · ')
@@ -352,6 +379,7 @@ function SetStep({ exercise, targets, at, startedAt, thisSession, hint, onDone }
       <View accessibilityLabel={`Round ${at.round}, ${exercise.name}`}>
         <Text accessibilityRole="header" style={display(60)}>{exercise.name}</Text>
         {target ? <Text style={{ fontSize: 20, fontWeight: '500' }}>Target {target}</Text> : null}
+        {note ? <Text style={{ fontSize: 17, color: theme.color.muted }}>{note}</Text> : null}
         {hint ? (
           <AnimatedText entering={enter.fade} style={{ color: theme.color.red, fontWeight: '700', fontSize: 18, marginTop: theme.space.xs }}>
             {hint}

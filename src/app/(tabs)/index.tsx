@@ -20,6 +20,8 @@ import { dayKey } from '@/lib/calendar'
 import { reminders } from '@/lib/reminders'
 import { weekStart, monthStart } from '@/lib/week'
 import { syncReminders } from '@/platform'
+import { SuggestionCard } from '@/components/program/SuggestionCard'
+import { useProgram } from '@/components/program/useProgram'
 import { GoalLine } from '@/components/goal/GoalLine'
 import { ActivitySheet } from '@/components/activity/ActivitySheet'
 import { startActions } from '@/components/activity/actions'
@@ -53,6 +55,7 @@ export default function Home() {
   const doneToday = new Set((recent ?? []).filter(r => dayKey(new Date(r.startedAt)) === today).map(r => r.workoutId))
   const climbedToday = (recent ?? []).some(r => r.type === 'climb' && dayKey(new Date(r.startedAt)) === today)
   const isDone = (p: { date: string; workoutId?: Id<'workouts'>; type?: 'climb' }) => p.date === today && (p.type === 'climb' ? climbedToday : doneToday.has(p.workoutId))
+  const program = useProgram()
   const climbing = useQuery(api.climbs.active, {})
   const goals = useQuery(api.goals.progress, { weekStart: weekStart(), monthStart: monthStart() })
   // Re-plan the phone's reminders whenever plans or goals change. No-op on the web.
@@ -92,6 +95,15 @@ export default function Home() {
     <Text style={[{ fontSize: 15, fontWeight: '700', opacity: 0.8 }, onCobalt]}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
     <Text style={[display(44), onCobalt]}>{next.workoutName}</Text>
     <Button kind="next" size="xl" label="Start it" onPress={() => go(next.type === 'climb' ? '/climb/session' : { pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
+    <Pressable accessibilityRole="button" onPress={() => setChoosing('any')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+      <Text style={[{ fontWeight: '700', textDecorationLine: 'underline' }, onCobalt]}>Start something else</Text>
+    </Pressable>
+  </>) : program === undefined ? <View style={{ height: 180 }} /> : program?.next ? hero(theme.color.accent, <>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${program.program.name}: open the program`} onPress={() => go({ pathname: '/program/[id]', params: { id: program.program._id } })} style={{ minHeight: 44, justifyContent: 'center' }}>
+      <Text style={[{ fontSize: 15, fontWeight: '700', opacity: 0.85 }, onCobalt]}>{program.program.name} · week {program.week} of {program.program.weeks}{program.deload ? ' · deload' : ''} ›</Text>
+    </Pressable>
+    <Text style={[display(44), onCobalt]}>{program.next.name}</Text>
+    <Button kind="next" size="xl" label="Start it" onPress={() => go({ pathname: '/session/coach', params: { programId: program.program._id } }, program.next!.kind)} />
     <Pressable accessibilityRole="button" onPress={() => setChoosing('any')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
       <Text style={[{ fontWeight: '700', textDecorationLine: 'underline' }, onCobalt]}>Start something else</Text>
     </Pressable>
@@ -160,6 +172,9 @@ export default function Home() {
     </Animated.View>
   )
 
+  // The program's most pressing suggestion; the rest are on its page.
+  const advice = program?.suggestions[0] && <SuggestionCard programId={program.program._id} suggestion={program.suggestions[0]} />
+
   const week = (recent ?? []).length
   const side = (
     <View style={{ gap: theme.space.lg }}>
@@ -201,11 +216,11 @@ export default function Home() {
     <Screen title={new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}>
       {wide ? (
         <View style={{ flexDirection: 'row', gap: theme.space.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 3, minWidth: 0, gap: theme.space.xl }}>{start}{sickBanner}{heat}</View>
+          <View style={{ flex: 3, minWidth: 0, gap: theme.space.xl }}>{start}{sickBanner}{advice}{heat}</View>
           <View style={{ flex: 2, minWidth: 0, gap: theme.space.lg }}>{side}</View>
         </View>
       ) : (
-        <>{start}{sickBanner}{heat}{side}</>
+        <>{start}{sickBanner}{advice}{heat}{side}</>
       )}
       <ActivitySheet open={!!choosing} onClose={() => setChoosing(false)} title="Start" kind={choosing && choosing !== 'any' ? choosing : undefined}
         actions={startActions} listTitle="Your activities" pickIcon="play"

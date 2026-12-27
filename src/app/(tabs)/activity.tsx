@@ -1,3 +1,4 @@
+import { Feather } from '@expo/vector-icons'
 import { useMutation, useQuery } from 'convex/react'
 import { go } from '@/components/ui/Wipe'
 import { useMemo, useState } from 'react'
@@ -12,6 +13,7 @@ import { BodyMap } from '@/components/body/BodyMap'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
+import { Row } from '@/components/ui/Row'
 import { SortBar } from '@/components/ui/SortBar'
 import { Star } from '@/components/ui/Star'
 import { DEFAULT_SORT, type Sort, sortItems, usageLabel, workoutUsage } from '@/lib/sort'
@@ -35,6 +37,7 @@ const describe = (b: Block) =>
 export default function ActivityScreen() {
   const workouts = useQuery(api.workouts.list)
   const all = useQuery(api.exercises.list)
+  const program = useQuery(api.programs.list, {})?.find(p => p.active)
   const climbing = useQuery(api.climbs.active, {})
   const training = useMutation(api.climbs.trainingWorkout)
   const favourite = useMutation(api.workouts.setFavourite)
@@ -70,6 +73,14 @@ export default function ActivityScreen() {
       {climbing && filter.kind !== 'climb' && (
         <Button kind="next" label="Climbing session in progress · back to it" onPress={() => go('/climb/session')} />
       )}
+
+      <Row onPress={() => go('/programs')} style={[cardStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: theme.space.lg }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 18, fontWeight: '700' }}>{program ? program.name : 'Programs'}</Text>
+          <Text style={{ fontSize: 15, color: theme.color.muted }}>{program ? `Your program · ${program.weeks} weeks, ${program.days.length} sessions a week` : 'Several weeks of workouts that build up, with deloads'}</Text>
+        </View>
+        <Feather name="chevron-right" size={20} color={theme.color.muted} />
+      </Row>
 
       <View style={{ gap: theme.space.sm }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.space.sm, paddingVertical: 2 }}>

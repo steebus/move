@@ -32,7 +32,7 @@ export default function EditExercise() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   useEffect(() => {
     if (existing) {
-      const { _id, _creationTime, archived: _archived, favourite: _favourite, ...fields } = existing
+      const { _id, _creationTime, archived: _archived, favourite: _favourite, animation: _animation, ...fields } = existing
       setF({ ...fields, activity: fields.activity })
     }
   }, [existing])

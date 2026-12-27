@@ -12,6 +12,7 @@ import { generate, generateClimbing, seeded } from '@/lib/generate'
 import { atPlace, type Place, PLACES } from '@/lib/places'
 import { ACTIVITY, ACTIVITY_KINDS, type ActivityKind, generateRun, offers, RUN_GOALS, runFinisher } from '@/lib/activity'
 import { Segmented } from '@/components/ui/Segmented'
+import { soreFrom } from '@/lib/injuries'
 import { muscleSets } from '@/lib/heat'
 import { MUSCLE_LABELS, MUSCLES, type Muscle } from '@/lib/muscles'
 import { describeTarget } from '@/components/coach/SetCard'
@@ -49,7 +50,7 @@ export default function Generate() {
   const [seed, setSeed] = useState(0) // 0 = the rules' first choice; Shuffle picks another
   // Fixed once per visit so the query arguments don't change on every render.
   const since = useMemo(() => ({ sets: Math.min(weekStart(), Date.now() - 48 * 3_600_000) }), [])
-  const exercises = useQuery(api.exercises.list)
+  const library = useQuery(api.exercises.list)
   const sets = useQuery(api.sessions.setsSince, { from: since.sets })
   const last = useQuery(api.exercises.lastRecords, {})
   const injuries = useQuery(api.injuries.list, {})
@@ -59,8 +60,9 @@ export default function Generate() {
   const current = (injuries ?? []).filter(i => !i.resolvedOn)
   const sick = current.some(i => i.kind === 'sickness')
   const result = useMemo(() => {
-    if (!exercises || !sets || !last || !injuries) return null
-    const muscles = new Map(exercises.map(e => [e._id as string, { primary: e.primaryMuscles, secondary: e.secondaryMuscles }]))
+    if (!library || !sets || !last || !injuries) return null
+    const exercises = library.filter(e => !soreFrom(e, injuries).length)
+    const muscles = new Map(library.map(e => [e._id as string, { primary: e.primaryMuscles, secondary: e.secondaryMuscles }]))
     const now = Date.now()
     const injured = injuries.filter(i => !i.resolvedOn && i.kind !== 'sickness').map(i => i.muscle)
     if (kind === 'climb') return { ...generateClimbing({ exercises, goal, count, last, now, injured }), targets: [], rested: [] }
@@ -75,8 +77,8 @@ export default function Generate() {
     })
     const finisher = kind === 'mixed' && lifted.blocks.length ? runFinisher(exercises) : undefined
     return finisher ? { ...lifted, blocks: [...lifted.blocks, finisher] } : lifted
-  }, [exercises, sets, last, injuries, goal, areas, count, seed, place, kind])
-  const byId = new Map((exercises ?? []).map(e => [e._id as string, e]))
+  }, [library, sets, last, injuries, goal, areas, count, seed, place, kind])
+  const byId = new Map((library ?? []).map(e => [e._id as string, e]))
   const goalName = GOALS.find(g => g[0] === goal)![1]
   const name = kind === 'climb' ? `Climbing · ${CLIMB_GOALS[goal]}`
     : kind === 'run' ? `Run · ${RUN_GOALS[goal]}`

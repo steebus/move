@@ -1,0 +1,32 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useCallback, useEffect, useState } from 'react'
+
+// Small choices kept on this device (not in Convex). One listener set, so every screen showing a choice follows it.
+type Prefs = { coachAnimations: boolean; body: 'male' | 'female' }
+const DEFAULTS: Prefs = { coachAnimations: false, body: 'male' }
+const KEY = 'move.prefs'
+
+let current: Prefs = DEFAULTS
+let loading: Promise<void> | null = null
+const listeners = new Set<() => void>()
+const read = () => (loading ??= AsyncStorage.getItem(KEY).then(raw => {
+  if (raw) current = { ...current, ...JSON.parse(raw) }
+  listeners.forEach(l => l())
+}).catch(() => {}))
+
+export function usePref<K extends keyof Prefs>(key: K): [Prefs[K], (v: Prefs[K]) => void] {
+  const [value, setValue] = useState(current[key])
+  useEffect(() => {
+    const sync = () => setValue(current[key])
+    listeners.add(sync)
+    void read()
+    sync()
+    return () => { listeners.delete(sync) }
+  }, [key])
+  const set = useCallback((v: Prefs[K]) => {
+    current = { ...current, [key]: v }
+    listeners.forEach(l => l())
+    void AsyncStorage.setItem(KEY, JSON.stringify(current)).catch(() => {})
+  }, [key])
+  return [value, set]
+}

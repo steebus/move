@@ -13,6 +13,7 @@ export type Active = {
   sessionId: string
   workoutId: string | null
   goal: Goal
+  program?: { id: string; position: number; deload: boolean; label: string; notes: Record<string, string> } // a program's session: notes say why a target moved, per exercise
   kind?: ActivityKind // gates what Add exercise offers; missing on sessions saved before activities
   blocks: Block[]
   step: Step
@@ -34,8 +35,8 @@ export const remember = (a: Active, exerciseId: string, { toFailure: _f, ...valu
   ({ ...a, last: { ...a.last, [exerciseId]: values } })
 
 /** Whether opening the coach with these params asks for a different workout than the saved one. */
-export const isOther = (saved: Active, p: { workoutId?: string; empty?: boolean }) =>
-  p.workoutId ? p.workoutId !== saved.workoutId : !!p.empty && saved.workoutId !== null
+export const isOther = (saved: Active, p: { workoutId?: string; empty?: boolean; programId?: string }) =>
+  p.programId ? p.programId !== saved.program?.id : p.workoutId ? p.workoutId !== saved.workoutId : !!p.empty && saved.workoutId !== null
 
 export const restRemaining = (a: Active, now: number): number =>
   a.restEndsAt === null ? 0 : Math.max(0, Math.ceil((a.restEndsAt - now) / 1000))

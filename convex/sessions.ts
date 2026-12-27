@@ -25,7 +25,10 @@ async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
 }
 
 export const start = ownerMutation({
-  args: { workoutId: v.optional(v.id('workouts')), blocks: v.array(block), startedAt: v.number() },
+  args: {
+    workoutId: v.optional(v.id('workouts')), blocks: v.array(block), startedAt: v.number(),
+    program: v.optional(v.object({ id: v.id('programs'), position: v.number(), deload: v.boolean() })),
+  },
   handler: (ctx, args) => ctx.db.insert('sessions', { type: 'strength', ...args }),
 })
 
@@ -106,8 +109,11 @@ export const updateBlocks = ownerMutation({
 export const finish = ownerMutation({
   args: { id: v.id('sessions'), endedAt: v.number(), feeling: v.optional(v.number()), note: v.optional(v.string()) },
   handler: async (ctx, { id, ...patch }) => {
-    await mustExist(ctx, id)
+    const s = await mustExist(ctx, id)
     await ctx.db.patch(id, patch)
+    // A program moves on once its session has something logged, unless you've moved it yourself meanwhile.
+    const p = s.program && s.endedAt === undefined ? await ctx.db.get(s.program.id) : null
+    if (p && p.position === s.program!.position && (await setsOf(ctx, id)).length) await ctx.db.patch(p._id, { position: p.position + 1 })
   },
 })
 
@@ -218,7 +224,7 @@ const toLogged = (s: Doc<'sets'>) => ({
   toFailure: s.toFailure, completedAt: s.completedAt, sessionId: s.sessionId as string,
 })
 
-/** The exercise's sets from the most recent finished session that started before `before` (for suggestions). */
+/** The exercise's sets from the most recent finished session that started before `before`, deloads aside (for suggestions). */
 export const lastFor = ownerQuery({
   args: { exerciseId: v.id('exercises'), before: v.number() },
   handler: async (ctx, { exerciseId, before }) => {
@@ -227,7 +233,7 @@ export const lastFor = ownerQuery({
       .order('desc')
     for await (const s of recent) {
       const session = await ctx.db.get(s.sessionId)
-      if (!session?.endedAt) continue
+      if (!session?.endedAt || session.program?.deload) continue
       return (await setsOf(ctx, s.sessionId))
         .filter(x => x.exerciseId === exerciseId)
         .sort((a, b) => a.completedAt - b.completedAt)

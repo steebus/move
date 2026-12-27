@@ -49,3 +49,13 @@ describe('prefill', () => {
     expect(prefill(['time'], { time: { kind: 'failure' } }, [s({ seconds: 60 })], undefined, 'core'))
       .toEqual({ seconds: 60, toFailure: true }))
 })
+
+describe('prefill in a program', () => {
+  const target = (value: number) => ({ reps: { kind: 'range' as const, min: 6, max: 12 }, weight: { kind: 'value' as const, value } })
+  const last: LoggedSet[] = [{ reps: 12, weight: 60, toFailure: false, completedAt: 1, sessionId: 's' }]
+  test('a new weight starts at the bottom of the range, even one below last time (a deload)', () => {
+    expect(prefill(['reps', 'weight'], target(55), last, undefined, 'push', true)).toMatchObject({ weight: 55, reps: 6 })
+  })
+  test('the same weight keeps the reps', () => expect(prefill(['reps', 'weight'], target(60), last, undefined, 'push', true)).toMatchObject({ weight: 60, reps: 12 }))
+  test('what you just did still wins', () => expect(prefill(['reps', 'weight'], target(55), last, { weight: 50, reps: 9 }, 'push', true)).toMatchObject({ weight: 50, reps: 9 }))
+})

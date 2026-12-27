@@ -1,9 +1,11 @@
 import { ConvexError, v } from 'convex/values'
+import { FINGERS } from '../src/lib/injuries'
 import { AREAS } from '../src/lib/muscles'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import { injuryFields } from './schema'
 
-const check = ({ kind, muscle }: { kind?: string; muscle: string }) => {
+const check = ({ kind, muscle, fingers }: { kind?: string; muscle: string; fingers?: string[] }) => {
+  if (fingers && (muscle !== 'hands' || !fingers.length || fingers.some(f => !(FINGERS as string[]).includes(f)))) throw new ConvexError('fingers go with a hand injury')
   if (kind === 'sickness') return
   if (!(AREAS as readonly string[]).includes(muscle)) throw new ConvexError(`unknown body area: ${muscle}`)
 }

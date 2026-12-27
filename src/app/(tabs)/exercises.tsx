@@ -16,6 +16,7 @@ import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
 import { type ExerciseFilter, filterExercises } from '@/lib/filter'
 import { MUSCLE_LABELS, type Muscle } from '@/lib/muscles'
+import { soreFrom } from '@/lib/injuries'
 import { enter, layout } from '@/motion'
 import { theme } from '@/theme'
 
@@ -24,7 +25,6 @@ export default function ExercisesScreen() {
   const injuries = useQuery(api.injuries.list, {})
   const [filter, setFilter] = useState<ExerciseFilter>({})
   const equipment = useMemo(() => [...new Set((exercises ?? []).map(e => e.equipment).filter(Boolean))], [exercises])
-  const hurt = new Set((injuries ?? []).filter(i => !i.resolvedOn).map(i => i.muscle))
   const usage = useQuery(api.exercises.usage, {})
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
   const now = Date.now()
@@ -49,7 +49,7 @@ export default function ExercisesScreen() {
       )}
       <Columns>
         {shown.map((e, i) => {
-          const sore = [...e.primaryMuscles, ...e.secondaryMuscles].filter(m => hurt.has(m))
+          const sore = soreFrom(e, injuries ?? [])
           return (
             <Animated.View key={e._id} entering={enter.item(i)} layout={layout}>
               <Row onPress={() => go({ pathname: '/exercise/[id]', params: { id: e._id } })}
@@ -64,7 +64,7 @@ export default function ExercisesScreen() {
                   {e.primaryMuscles.map(m => <Text key={m} style={{ fontSize: 15, color: theme.color.accent, fontWeight: '600' }}>{MUSCLE_LABELS[m as Muscle] ?? m}</Text>)}
                   <Text style={{ color: theme.color.muted, fontSize: 15 }}>{e.equipment}</Text>
                 </View>
-                {sore.length > 0 && <Text style={{ fontSize: 14, color: theme.color.red }}>Uses an injured area: {sore.map(m => MUSCLE_LABELS[m as Muscle] ?? m).join(', ')}</Text>}
+                {sore.length > 0 && <Text style={{ fontSize: 14, color: theme.color.red }}>Uses an injured area: {sore.join(', ')}</Text>}
               </Row>
             </Animated.View>
           )

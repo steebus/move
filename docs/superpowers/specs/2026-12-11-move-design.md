@@ -226,6 +226,36 @@ climbing session, freestyle) and your saved activities of that kind, favourites 
 - **Generator.** Run goals are Speed, Tempo and Distance; Mixed is lifts plus a short run finisher; Workout picks
   only workout exercises, so a run or a boulder never stands in for a lift.
 
+## Programs (December 2026)
+
+A **program** is a goal (strength, muscle or endurance), a number of weeks and a list of workouts done in order, round
+and round. It has no dates: once through the list is a "week", Home shows whichever session is next, and a missed day
+pushes everything back. Sessions come from saved workouts, generated splits (`SPLITS`), or both.
+
+- **The workouts are never rewritten.** `planSession` (`src/lib/program.ts`) works out a session when it's needed: the
+  workout, plus accepted changes, plus targets from what was last logged, plus the week's sets or deload.
+- **Overload.** Every set at the top of its reps: the weight goes up. No weight: reps, time or distance do. Muscle and
+  endurance also add sets as the weeks go on, starting over after a deload.
+- **Deloads** (half the sets, 10% lighter) are planned every 4, 5 or 6 weeks for strength, muscle and endurance. Any
+  week can be switched either way. A deload never counts as "last time", nor towards a plateau.
+- **Suggestions** (`src/lib/adapt.ts`): an exercise or muscle with no better estimated 1RM in three sessions, one that's
+  slipping, a muscle over 20 hard sets two weeks running, or a deload that looks due. Each says why and offers changes.
+  Nothing changes until one is accepted; accepted ones can be undone, dismissed ones stay quiet for two weeks.
+- **Override anything:** skip, jump to any session, move deloads, edit a workout, pause, or train something else.
+- The thresholds in `rules.constants.ts` (`DELOAD_EVERY`, `SET_RAMP`, `ADAPT`) are sensible defaults, not study results.
+
+## Animations (December 2026)
+
+3D figures from [talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises), pinned to one commit.
+The player is copied into `src/vendor/exercise-player` (see its README) and runs as an Expo DOM component: on the page
+on the web, in a WebView on Android. The motions stream from GitHub and are cached, so a first look needs signal. A
+name maps to an animation in `src/lib/animations.ts`; an exercise can pick its own (`exercises.animation`).
+
+## Finger injuries (December 2026)
+
+A hands injury can name fingers (`injuries.fingers`, e.g. `left-ring`). Any hand or finger injury rules out hangboard and
+campus board; from "Limits training" up, also climbing and forearm work (`soreFrom` in `src/lib/injuries.ts`).
+
 ## Design direction
 
 Explored with the impeccable skill once phase 1 has real screens. Claymorphism is one candidate among several, shown
@@ -265,3 +295,4 @@ and equipment, sound assets, and the Vercel build settings for an Expo web expor
 - Schoenfeld et al. 2017, weekly sets and hypertrophy (dose–response): https://pmc.ncbi.nlm.nih.gov/articles/PMC5243816
 - Refalo et al. 2022, proximity to failure and hypertrophy: https://pmc.ncbi.nlm.nih.gov/articles/PMC9935748
 - Currier et al. 2023, Bayesian network meta-analysis of prescriptions for strength and hypertrophy: https://pubmed.ncbi.nlm.nih.gov/36334240/
+- Bell et al. 2023, expert consensus on deloading: https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399

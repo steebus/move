@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/Button'
 import { Row } from '@/components/ui/Row'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
-import { AREA_LABELS, type Area, SEVERITY, SICK_SEVERITY } from '@/lib/muscles'
+import { placeLabel } from '@/lib/injuries'
+import { SEVERITY, SICK_SEVERITY } from '@/lib/muscles'
 import { theme } from '@/theme'
 
 /** Every injury, current ones first, with the current ones ringed in red on the body. */
@@ -19,7 +20,7 @@ export default function Injuries() {
   const row = (i: NonNullable<typeof all>[number]) => (
     <Row key={i._id} onPress={() => go({ pathname: '/injury/edit', params: { id: i._id } })} style={{ borderBottomWidth: theme.rule / 2, borderColor: theme.color.line, paddingHorizontal: theme.space.sm }}>
       <Text style={{ fontSize: 19, fontWeight: '600', color: i.resolvedOn ? theme.color.text : theme.color.red }}>
-        {i.kind === 'sickness' ? `Sick${i.note ? `: ${i.note}` : ''} · ${SICK_SEVERITY[i.severity]}` : `${AREA_LABELS[i.muscle as Area] ?? i.muscle}${i.side !== 'both' ? ` (${i.side})` : ''} · ${SEVERITY[i.severity]}`}
+        {i.kind === 'sickness' ? `Sick${i.note ? `: ${i.note}` : ''} · ${SICK_SEVERITY[i.severity]}` : `${placeLabel(i)} · ${SEVERITY[i.severity]}`}
       </Text>
       <Text style={{ fontSize: 15, color: theme.color.muted }}>{i.startedOn}{i.resolvedOn ? ` to ${i.resolvedOn}` : ', ongoing'}{i.note && i.kind !== 'sickness' ? ` · ${i.note}` : ''}</Text>
     </Row>

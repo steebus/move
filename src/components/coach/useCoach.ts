@@ -25,7 +25,7 @@ const clientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).
  * The live coach's state. Every change is saved on the phone before any network call, and logged sets wait in an
  * outbox until Convex confirms them, so a crash, a reload or a dropped signal never loses a set.
  */
-export function useCoach(params: { workoutId?: string; empty?: boolean; kind?: ActivityKind }, onCue: (c: Cue) => void) {
+export function useCoach(params: { workoutId?: string; empty?: boolean; programId?: string; kind?: ActivityKind }, onCue: (c: Cue) => void) {
   const convex = useConvex()
   const [active, setActive] = useState<Active | null>(null)
   const [missing, setMissing] = useState(false)
@@ -70,7 +70,17 @@ export function useCoach(params: { workoutId?: string; empty?: boolean; kind?: A
     let blocks: Block[] = []
     let goal: Active['goal'] = null
     let kind = params.kind
-    if (params.workoutId) {
+    let workoutId = params.workoutId
+    let program: Active['program']
+    if (params.programId) {
+      const view = await convex.query(api.programs.view, { id: params.programId as Id<'programs'>, now: Date.now() })
+      if (!view?.next) { setMissing(true); return }
+      blocks = withBlockRest(view.next.blocks, view.next.restBetweenBlocksSec)
+      goal = view.program.goal
+      kind = view.next.kind
+      workoutId = view.next.workoutId
+      program = { id: view.program._id, position: view.program.position, deload: view.deload, label: `Week ${view.week}${view.deload ? ' · deload' : ''}`, notes: view.next.notes }
+    } else if (params.workoutId) {
       const w = await convex.query(api.workouts.get, { id: params.workoutId as Id<'workouts'> })
       if (!w) { setMissing(true); return }
       blocks = withBlockRest(w.blocks, w.restBetweenBlocksSec)
@@ -79,12 +89,13 @@ export function useCoach(params: { workoutId?: string; empty?: boolean; kind?: A
     } else if (!params.empty) { setMissing(true); return }
     const startedAt = Date.now()
     const sessionId = await convex.mutation(api.sessions.start, {
-      workoutId: params.workoutId as Id<'workouts'> | undefined, blocks, startedAt,
+      workoutId: workoutId as Id<'workouts'> | undefined, blocks, startedAt,
+      ...(program && { program: { id: program.id as Id<'programs'>, position: program.position, deload: program.deload } }),
     })
     if (cancelled()) return
-    const first = enterStep({ sessionId, workoutId: params.workoutId ?? null, goal, kind, blocks, step: { kind: 'done' }, startedAt, restEndsAt: null, pending: [] }, firstStep(blocks))
+    const first = enterStep({ sessionId, workoutId: workoutId ?? null, goal, program, kind, blocks, step: { kind: 'done' }, startedAt, restEndsAt: null, pending: [] }, firstStep(blocks))
     commit(first)
-  }, [convex, commit, params.workoutId, params.empty, params.kind])
+  }, [convex, commit, params.workoutId, params.programId, params.empty, params.kind])
 
   // Start or resume. A saved workout that isn't the one asked for waits for a choice instead of silently resuming.
   useEffect(() => {

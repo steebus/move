@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/Text'
 import { move } from '@/lib/blocks'
 import { enter, exit, layout } from '@/motion'
 import { theme } from '@/theme'
+import { AnimationButton } from '@/components/animation/AnimationButton'
 import { TargetEditor } from './TargetEditor'
 
 const TRACK: Record<Track, [string, string]> = { reps: ['Reps', 'reps'], weight: ['Weight', 'kg'], time: ['Time', 's'], distance: ['Distance', 'm'] }
@@ -119,8 +120,9 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
               return (
                 <Animated.View key={`${be.exerciseId}-${ei}`} layout={layout} entering={enter.item()} exiting={exit.fade}
                   style={{ borderLeftWidth: 5, borderColor: theme.color.line, backgroundColor: exOpen ? theme.color.field : 'transparent' }}>
+                  <View style={{ flexDirection: 'row' }}>
                   <Pressable accessibilityRole="button" accessibilityState={{ expanded: exOpen }} accessibilityLabel={`${ex?.name ?? 'Exercise'}, ${targetSummary(be.targets, tracks)}`} onPress={() => toggleEx(ei)}
-                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, paddingHorizontal: theme.space.sm, backgroundColor: pressed ? theme.color.soft : 'transparent' })}>
+                    style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, paddingHorizontal: theme.space.sm, backgroundColor: pressed ? theme.color.soft : 'transparent' })}>
                     <Text style={{ fontSize: 14, fontWeight: '800', color: theme.color.muted, width: 26 }}>{letter}{ei + 1}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 17, fontWeight: '700' }}>{ex?.name ?? '…'}</Text>
@@ -132,6 +134,8 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
                     </View>
                     <Chevron open={exOpen} />
                   </Pressable>
+                  <AnimationButton exercise={ex} compact />
+                  </View>
                   {exOpen && (
                     <View style={{ padding: theme.space.sm, paddingTop: 0, gap: theme.space.md }}>
                       {block.kind === 'standard' && tracks.map(t => (

@@ -63,6 +63,14 @@ export function suggest(lastSession: LoggedSet[], repsTarget: Target | undefined
 export type SetValues = { reps?: number; weight?: number; seconds?: number; distance?: number; toFailure: boolean }
 const targetValue = (t?: Target) => (t?.kind === 'value' ? t.value : t?.kind === 'range' ? t.min : undefined)
 
+/** The planned weight; reps carry over from last time only if the weight does, else start at the bottom of the range. */
+function fromPlan(targets: Targets, prev: LoggedSet | undefined): { reps?: number; weight?: number } {
+  const weight = targetValue(targets.weight) ?? prev?.weight
+  const { reps } = targets
+  const same = prev?.reps !== undefined && weight === prev.weight
+  return { weight, reps: same && reps?.kind === 'range' ? Math.min(reps.max, Math.max(reps.min, prev.reps!)) : targetValue(reps) ?? (same ? prev.reps : undefined) }
+}
+
 /**
  * What the coach pre-fills for a set: what you just did in this session if anything, otherwise the progression
  * suggestion from last session, otherwise the target. Only the exercise's tracked values are filled.
@@ -73,9 +81,10 @@ export function prefill(
   lastSession: LoggedSet[],
   thisSession: Omit<SetValues, 'toFailure'> | undefined,
   pattern: Pattern,
+  planned = false, // a program session: its targets already have the progression (or the deload) in them, so they win
 ): SetValues {
-  const s = suggest(lastSession, targets.reps, pattern)
   const prev = lastSession.at(-1)
+  const s = planned ? fromPlan(targets, prev) : suggest(lastSession, targets.reps, pattern)
   const pick = <K extends 'reps' | 'weight' | 'seconds' | 'distance'>(k: K, track: Track, fallback: number | undefined) =>
     tracks.includes(track) ? (thisSession?.[k] ?? fallback) : undefined
   const out: SetValues = { toFailure: targets.reps?.kind === 'failure' || targets.time?.kind === 'failure' }

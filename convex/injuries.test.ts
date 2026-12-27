@@ -35,3 +35,11 @@ test('an injury still needs a body area', async () => {
   const { me } = await setup()
   await expect(me.mutation(api.injuries.create, { ...tweak, kind: 'injury', muscle: '' })).rejects.toThrow()
 })
+
+test('fingers go with a hand injury only', async () => {
+  const { me } = await setup()
+  await me.mutation(api.injuries.create, { ...tweak, muscle: 'hands', fingers: ['left-ring', 'left-middle'] })
+  expect((await me.query(api.injuries.list, {}))[0].fingers).toEqual(['left-ring', 'left-middle'])
+  await expect(me.mutation(api.injuries.create, { ...tweak, fingers: ['left-ring'] })).rejects.toThrow()
+  await expect(me.mutation(api.injuries.create, { ...tweak, muscle: 'hands', fingers: ['left-toe'] })).rejects.toThrow()
+})

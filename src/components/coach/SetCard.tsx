@@ -15,12 +15,12 @@ export const describeTarget = (t: Targets[keyof Targets], unit = '') =>
   !t ? '' : t.kind === 'failure' ? 'to failure' : t.kind === 'range' ? `${t.min}–${t.max}${unit}` : `${t.value}${unit}`
 
 /** Inputs for the exercise's tracked values, pre-filled from this session, progression, or the target. */
-export function useSetValues(exercise: Doc<'exercises'> | undefined, targets: Targets, startedAt: number, key: string, thisSession?: Omit<SetValues, 'toFailure'>) {
+export function useSetValues(exercise: Doc<'exercises'> | undefined, targets: Targets, startedAt: number, key: string, thisSession?: Omit<SetValues, 'toFailure'>, planned = false) {
   const last = useQuery(api.sessions.lastFor, exercise ? { exerciseId: exercise._id, before: startedAt } : 'skip')
   const [values, setValues] = useState<SetValues>({ toFailure: false })
   useEffect(() => {
     if (!exercise || last === undefined) return
-    setValues(prefill(exercise.tracks, targets, last, thisSession, exercise.pattern))
+    setValues(prefill(exercise.tracks, targets, last, thisSession, exercise.pattern, planned))
     // re-seed only when the exercise/position changes or history arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, exercise?._id, last === undefined])
