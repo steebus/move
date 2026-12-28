@@ -18,7 +18,38 @@ const ALSO: Record<string, string[]> = {
 const NOTHING = /^(bodyweight|body weight|none|running|)$/i
 const ORDER = ['Rack', INCLINE, FLAT, 'Barbell', 'EZ bar', 'Plates', 'Dumbbells', 'Kettlebells']
 
+const rank = (n: string) => (ORDER.includes(n) ? ORDER.indexOf(n) : ORDER.length)
+
 const kg = (n: number) => `${Math.round(n * 100) / 100} kg`
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
+/** One spelling for the same thing: "dumbbell" and "Dumbbells", "bar" and "pull-up bar". '' = nothing needed. */
+const gearName = (part: string) =>
+  NOTHING.test(part) ? ''
+  : /^barbell$/i.test(part) ? 'Barbell'
+  : /^ez[ -]?bar$/i.test(part) ? 'EZ bar'
+  : /^dumbbells?$/i.test(part) ? 'Dumbbells'
+  : /^kettlebells?$/i.test(part) ? 'Kettlebells'
+  : /^plates?$/i.test(part) ? 'Plates'
+  : /^(bar|pull-?up bar)$/i.test(part) ? PULL_UP
+  : /^(flat )?bench$/i.test(part) ? FLAT
+  : /^(incline|adjustable) bench$/i.test(part) ? INCLINE
+  : /^(squat |power )?rack$/i.test(part) ? RACK
+  : cap(part)
+/** Your own exercises may name several things ("Dumbbells, bench"). */
+const partsOf = (equipment: string) => equipment.trim().split(/\s*[,+&/]\s*/)
+
+/** Everything an exercise can't be done without. Empty = bodyweight. */
+export const gearFor = (ex: Pick<Ex, 'name' | 'equipment'>): string[] =>
+  [...new Set([...(ALSO[ex.name.trim().toLowerCase()] ?? []), ...partsOf(ex.equipment).map(gearName)])].filter(Boolean)
+
+/** Whether you can do it with what you have. An incline bench also lies flat. */
+export const canDo = (ex: Pick<Ex, 'name' | 'equipment'>, have: readonly string[]) =>
+  gearFor(ex).every(g => have.includes(g) || (g === FLAT && have.includes(INCLINE)))
+
+/** All the equipment these exercises call for, big things first. */
+export const allGear = (exercises: readonly Pick<Ex, 'name' | 'equipment'>[]): string[] =>
+  [...new Set(exercises.flatMap(gearFor))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
 
 /** The plates for one side of a bar, heaviest first. null = lighter than the bar, or these plates can't make it. */
 export function platesPerSide(total: number, bar: number): number[] | null {
@@ -71,21 +102,20 @@ export function equipmentFor(blocks: Block[], exOf: (id: string) => Ex | undefin
       const w = weights.get(exerciseId)
       const unknown = ex.tracks.includes('weight') ? 'Pick a weight' : undefined
       ALSO[ex.name.trim().toLowerCase()]?.forEach(x => add(x, ex.name))
-      // Your own exercises may name several things ("Dumbbells, bench"); the weight goes with the first.
-      ex.equipment.split(/\s*[,+&/]\s*/).forEach((part, i) => {
+      // The weight goes with the first thing named.
+      partsOf(ex.equipment).forEach((part, i) => {
         const load = i ? undefined : w
         const none = i ? undefined : unknown
-        if (NOTHING.test(part)) { if (load) add('Added weight', ex.name, kg(load)) }
-        else if (/^(barbell|ez[ -]?bar)$/i.test(part)) {
-          const bar = /^ez/i.test(part) ? 'EZ bar' as const : 'Barbell' as const
-          const side = load ? platesPerSide(load, bar === 'EZ bar' ? BAR_KG.ez : BAR_KG.barbell) : null
-          add(bar, ex.name, load ? kg(load) : none, side ? (side.length ? `${side.join(' + ')} each side` : 'just the bar') : undefined)
-          loaded.set(`${bar} ${load}`, { bar, plates: side ?? [] })
-        } else if (/^dumbbells?$/i.test(part)) add('Dumbbells', ex.name, load ? `${pairs.get(String(w))} × ${kg(load)}` : none)
-        else if (/^kettlebells?$/i.test(part)) add('Kettlebells', ex.name, load ? kg(load) : none)
-        else if (/^plates?$/i.test(part)) add('Plates', ex.name, load ? `1 × ${kg(load)}` : none)
-        else if (/^(bar|pull-?up bar)$/i.test(part)) add(PULL_UP, ex.name, load ? `+${kg(load)}` : undefined)
-        else add(part[0].toUpperCase() + part.slice(1), ex.name, load ? kg(load) : none)
+        const gear = gearName(part)
+        if (!gear) { if (load) add('Added weight', ex.name, kg(load)) }
+        else if (gear === 'Barbell' || gear === 'EZ bar') {
+          const side = load ? platesPerSide(load, gear === 'EZ bar' ? BAR_KG.ez : BAR_KG.barbell) : null
+          add(gear, ex.name, load ? kg(load) : none, side ? (side.length ? `${side.join(' + ')} each side` : 'just the bar') : undefined)
+          loaded.set(`${gear} ${load}`, { bar: gear, plates: side ?? [] })
+        } else if (gear === 'Dumbbells') add(gear, ex.name, load ? `${pairs.get(String(w))} × ${kg(load)}` : none)
+        else if (gear === 'Plates') add(gear, ex.name, load ? `1 × ${kg(load)}` : none)
+        else if (gear === PULL_UP) add(gear, ex.name, load ? `+${kg(load)}` : undefined)
+        else add(gear, ex.name, load ? kg(load) : none)
       })
     }
     const now = [...loaded.values()]
@@ -97,7 +127,6 @@ export function equipmentFor(blocks: Block[], exOf: (id: string) => Ex | undefin
     const load = [...plates].sort((a, b) => b[0] - a[0]).map(([size, n]) => `${n} × ${kg(size)}`).join(', ')
     kits.set('Plates', [{ load, uses: ['For the bar'] }, ...(kits.get('Plates') ?? [])])
   }
-  const at = (n: string) => (ORDER.includes(n) ? ORDER.indexOf(n) : ORDER.length)
-  return [...kits].sort((a, b) => at(a[0]) - at(b[0]))
+  return [...kits].sort((a, b) => rank(a[0]) - rank(b[0]))
     .map(([name, lines]) => ({ name: (name === 'Barbell' || name === 'EZ bar') && bars[name] > 1 ? `${name} × ${bars[name]}` : name, lines }))
 }

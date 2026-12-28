@@ -259,6 +259,12 @@ A popup from workout cards, the workout screen and a program's next session: wha
 weights include the bar (20 kg, EZ 10 kg). Benches, racks and the like are known by name for starter exercises; your own
 list what you typed as their equipment.
 
+**What you have.** Generate and the program builder ask what to train with: the whole gym, bodyweight, or "My equipment",
+ticked from a list and kept on the device. An exercise counts only if everything it needs is ticked (`canDo`).
+
+**Swap.** In the workout editor, an exercise can be swapped for one with the same main muscles, closest first
+(`src/lib/swap.ts`). Its reps, time and distance carry over; the weight is worked out for the new exercise.
+
 ## Animations (December 2026)
 
 3D figures from [talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises), pinned to one commit.

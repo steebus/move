@@ -16,7 +16,9 @@ import { BlockCard } from '@/components/workout/BlockCard'
 import { blockPeak, tracked } from '@/lib/effort'
 import { EquipmentButton } from '@/components/workout/EquipmentButton'
 import { WorkoutGlance } from '@/components/workout/WorkoutGlance'
+import { SwapSheet } from '@/components/workout/SwapSheet'
 import { move, superset } from '@/lib/blocks'
+import { swapTargets } from '@/lib/swap'
 import { type Last, suggestTargets } from '@/lib/load'
 import { goalDefaults } from '@/lib/rules'
 import { ACTIVITY, ACTIVITY_KINDS, type ActivityKind, offers } from '@/lib/activity'
@@ -73,6 +75,7 @@ export default function EditWorkout() {
   const last = useQuery(api.exercises.lastRecords, {})
   const bests = useQuery(api.exercises.bests, {})
   const [picking, setPicking] = useState<number | null>(null)
+  const [swapping, setSwapping] = useState<{ block: number; at: number } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const ids = useMemo(() => [...new Set(items.flatMap(i => i.block.exercises.map(e => e.exerciseId)))], [items])
   const referenced = useQuery(api.exercises.many, ids.length ? { ids } : 'skip')
@@ -194,6 +197,7 @@ export default function EditWorkout() {
           onDuplicate={() => setItems([...items.slice(0, i + 1), item(it.block, false), ...items.slice(i + 1)])}
           onRemove={() => { const before = items; setItems(items.filter((_, j) => j !== i)); show(`Removed block ${letterOf(i)}`, () => setItems(before)) }}
           onAddExercise={() => setPicking(i)}
+          onSwap={at => setSwapping({ block: i, at })}
         />
       ))}
       <Button kind="secondary" size="lg" label="+ Add block" onPress={() => { setItems([...items, item(newBlock())]); setPicking(items.length) }} />
@@ -223,6 +227,20 @@ export default function EditWorkout() {
           router.replace('/activity')
         }} />
       )}
+      <SwapSheet
+        exercise={swapping ? exercises.get(blocks[swapping.block]?.exercises[swapping.at]?.exerciseId) : undefined}
+        inWorkout={ids}
+        kind={kind}
+        onClose={() => setSwapping(null)}
+        onPick={to => {
+          if (!swapping) return
+          const before = items
+          const from = blocks[swapping.block].exercises[swapping.at]
+          setItems(items.map((it, j) => (j === swapping.block ? { ...it, block: { ...it.block, exercises: it.block.exercises.map((e, k) => (k === swapping.at ? { exerciseId: to._id, targets: swapTargets(e.targets, to, goal, last?.[to._id]) } : e)) } } : it)))
+          setSwapping(null)
+          show(`${exercises.get(from.exerciseId)?.name} → ${to.name}`, () => setItems(before))
+        }}
+      />
       <ExercisePicker
         open={picking !== null}
         onClose={() => setPicking(null)}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Block, Targets } from '../../convex/schema'
-import { equipmentFor, platesPerSide } from './equipment'
+import { allGear, canDo, equipmentFor, gearFor, platesPerSide } from './equipment'
 import type { LoggedSet } from './rules'
 
 const RW = ['reps', 'weight'] as ('reps' | 'weight')[]
@@ -59,4 +59,21 @@ describe('equipmentFor', () => {
     expect(kit([block('twist')], { twist: at(10) }).Plates[0].load).toBe('1 × 10 kg')
     expect(kit([block('mine')], { mine: at(30) })).toEqual({ Cable: [{ load: '30 kg', uses: ['Mine'] }], Step: [{ uses: ['Mine'] }] })
   })
+})
+
+describe('what you have', () => {
+  test('an exercise needs its own equipment and what goes with it, under one spelling', () => {
+    expect(gearFor(lib.bench)).toEqual(['Rack', 'Flat bench', 'Barbell'])
+    expect(gearFor(lib.one)).toEqual(['Flat bench', 'Dumbbells'])
+    expect(gearFor(lib.push)).toEqual([])
+    expect(gearFor({ name: 'Step-over', equipment: 'Bench' })).toEqual(['Flat bench'])
+    expect(gearFor(lib.mine)).toEqual(['Cable', 'Step'])
+  })
+  test('all of it has to be there; an incline bench does for a flat one', () => {
+    expect(canDo(lib.one, ['Dumbbells'])).toBe(false)
+    expect(canDo(lib.one, ['Dumbbells', 'Incline bench'])).toBe(true)
+    expect(canDo(lib.press, ['Dumbbells', 'Flat bench'])).toBe(false)
+    expect(canDo(lib.push, [])).toBe(true)
+  })
+  test('the list to tick, each thing once', () => expect(allGear([lib.mine, lib.curl, lib.one, lib.bench, lib.push])).toEqual(['Rack', 'Flat bench', 'Barbell', 'Dumbbells', 'Cable', 'Step']))
 })

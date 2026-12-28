@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { Text } from '@/components/ui/Text'
 import { generate, generateClimbing, seeded } from '@/lib/generate'
-import { atPlace, type Place, PLACES } from '@/lib/places'
+import { TrainWith, useTrainWith } from '@/components/workout/TrainWith'
 import { ACTIVITY, ACTIVITY_KINDS, type ActivityKind, generateRun, offers, RUN_GOALS, runFinisher } from '@/lib/activity'
 import { Segmented } from '@/components/ui/Segmented'
 import { soreFrom } from '@/lib/injuries'
@@ -41,8 +41,7 @@ export default function Generate() {
   const params = useLocalSearchParams<{ kind?: string }>()
   const [kind, setKind] = useState<ActivityKind>(ACTIVITY_KINDS.find(k => k === params.kind) ?? 'workout')
   const [goal, setGoal] = useState<'strength' | 'hypertrophy' | 'endurance'>('hypertrophy')
-  const [where, setWhere] = useState<Exclude<Place, 'climbing'>>('gym')
-  const place: Place = kind === 'climb' ? 'climbing' : kind === 'workout' ? where : 'gym'
+  const { where, usable } = useTrainWith()
   const missing = useQuery(api.seed.missingStarters, {})
   const addStarters = useMutation(api.seed.addMissingStarters)
   const [areas, setAreas] = useState<string[] | 'undertrained'>('undertrained')
@@ -69,7 +68,7 @@ export default function Generate() {
     if (kind === 'run') return { blocks: generateRun(exercises, goal), targets: [], rested: [] }
     // Lifting picks only from workout exercises, so a run or a boulder never stands in for a quad or forearm lift.
     const lifted = generate({
-      exercises: exercises.filter(e => offers('workout', e) && atPlace(place, e.equipment)), goal, areas, last, now, random: seed ? seeded(seed) : undefined,
+      exercises: exercises.filter(e => offers('workout', e) && usable(e)), goal, areas, last, now, random: seed ? seeded(seed) : undefined,
       count: kind === 'mixed' ? Math.max(1, count - 1) : count,
       recent: muscleSets(sets, muscles, now - 48 * 3_600_000, now),
       week: muscleSets(sets, muscles, weekStart(), now),
@@ -77,12 +76,12 @@ export default function Generate() {
     })
     const finisher = kind === 'mixed' && lifted.blocks.length ? runFinisher(exercises) : undefined
     return finisher ? { ...lifted, blocks: [...lifted.blocks, finisher] } : lifted
-  }, [library, sets, last, injuries, goal, areas, count, seed, place, kind])
+  }, [library, sets, last, injuries, goal, areas, count, seed, usable, kind])
   const byId = new Map((library ?? []).map(e => [e._id as string, e]))
   const goalName = GOALS.find(g => g[0] === goal)![1]
   const name = kind === 'climb' ? `Climbing · ${CLIMB_GOALS[goal]}`
     : kind === 'run' ? `Run · ${RUN_GOALS[goal]}`
-      : `${goalName}: ${(result?.targets ?? []).map(label).join(', ') || 'mixed'}${kind === 'mixed' ? ' + run' : place === 'gym' ? '' : ` · ${PLACES[place].label}`}`
+      : `${goalName}: ${(result?.targets ?? []).map(label).join(', ') || 'mixed'}${kind === 'mixed' ? ' + run' : where === 'bodyweight' ? ' · Bodyweight' : ''}`
   // Climbing and running joined the starter library later: offer them to a library seeded before.
   const sportMissing = (missing ?? []).length > 0
 
@@ -102,17 +101,11 @@ export default function Generate() {
       <View style={{ gap: theme.space.sm }}>
         <Label>What kind?</Label>
         <Segmented label="What kind" value={kind} onChange={k => { setKind(k); setSeed(0) }} options={ACTIVITY_KINDS.map(k => [k, ACTIVITY[k].label] as const)} />
-        {kind === 'workout' && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {(['gym', 'bodyweight'] as const).map(p => <Chip key={p} label={PLACES[p].label} selected={where === p} onPress={() => setWhere(p)} />)}
-          </View>
-        )}
-        <Text style={{ fontSize: 15, color: theme.color.muted }}>
+        {kind !== 'workout' && <Text style={{ fontSize: 15, color: theme.color.muted }}>
           {kind === 'climb' ? `Uses the wall, hangboard, campus board, bar and bodyweight. ${CLIMB_HINT[goal]}`
             : kind === 'run' ? RUN_HINT[goal]
-              : kind === 'mixed' ? 'Lifts for what needs work, then a short run to finish.'
-                : where === 'bodyweight' ? 'Bodyweight exercises only.' : 'Anything in the gym.'}
-        </Text>
+              : 'Lifts for what needs work, then a short run to finish.'}
+        </Text>}
         {sportMissing && (
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.space.sm }}>
             <Text style={{ fontSize: 15, flexShrink: 1 }}>{missing!.length} climbing and running exercises aren't in your library yet.</Text>
@@ -120,6 +113,7 @@ export default function Generate() {
           </View>
         )}
       </View>
+      {(kind === 'workout' || kind === 'mixed') && <TrainWith library={library} />}
       <View style={{ gap: theme.space.sm }}>
         <Label>Goal</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -147,7 +141,7 @@ export default function Generate() {
         </View>
         {result?.rested.length ? <Text style={{ fontSize: 16, color: theme.color.muted }}>Resting {result.rested.map(label).join(', ')}: trained in the last 48 hours.</Text> : null}
         {result && result.blocks.length === 0 && (
-          <Text style={{ fontSize: 17 }}>Nothing fits. {kind === 'run' ? 'Add the starter running exercises first.' : areas === 'undertrained' ? 'Everything has had its sets this week.' : 'Pick other areas, or add exercises for these.'}</Text>
+          <Text style={{ fontSize: 17 }}>Nothing fits. {kind === 'run' ? 'Add the starter running exercises first.' : where === 'mine' ? 'Tick more equipment, or pick other areas.' : areas === 'undertrained' ? 'Everything has had its sets this week.' : 'Pick other areas, or add exercises for these.'}</Text>
         )}
         {result?.blocks.map((b, i) => {
           const be = b.exercises[0]

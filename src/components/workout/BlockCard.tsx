@@ -34,12 +34,12 @@ function Chevron({ open, color }: { open: boolean; color?: string }) {
  * A block is the heavy unit: a ruled box with a shaded header you can tick (to select), fold, and act on. Its
  * exercises sit inside as lighter rows on an ink rail, folded to one line until tapped.
  */
-export function BlockCard({ letter, block, open, selected, first, last, exercises, onChange, onToggleOpen, onToggleSelect, onMove, onDuplicate, onRemove, onAddExercise, hardest, bests }: {
+export function BlockCard({ letter, block, open, selected, first, last, exercises, onChange, onToggleOpen, onToggleSelect, onMove, onDuplicate, onRemove, onAddExercise, onSwap, hardest, bests }: {
   hardest?: boolean; bests?: Record<string, Best>
   letter: string; block: Block; open: boolean; selected: boolean; first: boolean; last: boolean
   exercises: Map<string, Doc<'exercises'>>
   onChange: (b: Block) => void; onToggleOpen: () => void; onToggleSelect: () => void
-  onMove: (d: number) => void; onDuplicate: () => void; onRemove: () => void; onAddExercise: () => void
+  onMove: (d: number) => void; onDuplicate: () => void; onRemove: () => void; onAddExercise: () => void; onSwap: (exerciseIndex: number) => void
 }) {
   const [openEx, setOpenEx] = useState<Set<number>>(new Set())
   const toggleEx = (i: number) => setOpenEx(s => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
@@ -142,6 +142,7 @@ export function BlockCard({ letter, block, open, selected, first, last, exercise
                         <TargetEditor key={t} label={TRACK[t][0]} unit={TRACK[t][1]} decimal={t === 'weight' || t === 'distance'} target={be.targets[t]} allowFailure={t === 'reps' || t === 'time'} onChange={v => setTarget(ei, t, v)} />
                       ))}
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+                        <Button kind="secondary" label="Swap" accessibilityLabel={`Swap ${ex?.name ?? 'exercise'}`} disabled={!ex} onPress={() => onSwap(ei)} />
                         <Button kind="ghost" label="Move up" disabled={ei === 0} onPress={() => { setOpenEx(new Set()); onChange({ ...block, exercises: move(block.exercises, ei, -1) }) }} />
                         <Button kind="ghost" label="Move down" disabled={ei === block.exercises.length - 1} onPress={() => { setOpenEx(new Set()); onChange({ ...block, exercises: move(block.exercises, ei, 1) }) }} />
                         <Button kind="ghost" label="Remove" accessibilityLabel={`Remove ${ex?.name ?? 'exercise'}`} onPress={() => { setOpenEx(new Set()); onChange({ ...block, exercises: block.exercises.filter((_, i) => i !== ei) }) }} />

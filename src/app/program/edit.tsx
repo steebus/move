@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from 'convex/react'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
@@ -18,7 +18,7 @@ import { offers } from '@/lib/activity'
 import { move } from '@/lib/blocks'
 import { generate, seeded } from '@/lib/generate'
 import { soreFrom } from '@/lib/injuries'
-import { atPlace } from '@/lib/places'
+import { TrainWith, useTrainWith } from '@/components/workout/TrainWith'
 import { deloadWeeks, prefer, type ProgramGoal, SPLITS } from '@/lib/program'
 import { DELOAD_EVERY } from '@/lib/rules.constants'
 import { theme } from '@/theme'
@@ -48,7 +48,7 @@ export default function EditProgram() {
   const [every, setEvery] = useState<number | null>(DELOAD_EVERY.hypertrophy)
   const [days, setDays] = useState<Day[]>([])
   const [count, setCount] = useState(3)
-  const [where, setWhere] = useState<'gym' | 'bodyweight'>('gym')
+  const { where, usable } = useTrainWith()
   const [seed, setSeed] = useState(1)
   const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -67,11 +67,11 @@ export default function EditProgram() {
   const ready = !!library && !!last && !!injuries
 
   /** The rules write one workout per day of the split. Days from saved workouts are left alone. */
-  const fill = (g: ProgramGoal, n: number, s: number, place = where): Day[] => {
+  const fill = (g: ProgramGoal, n: number, s: number): Day[] => {
     if (!library || !last || !injuries) return []
     // Lifts you can add weight or reps to, week after week, before anything timed; and not the same ones every day.
-    const usable = library.filter(e => offers('workout', e) && atPlace(place, e.equipment) && !soreFrom(e, injuries).length)
-    const pool = prefer(usable, e => e.tracks.includes('reps') && (place === 'bodyweight' || e.tracks.includes('weight')))
+    const able = library.filter(e => offers('workout', e) && usable(e) && !soreFrom(e, injuries).length)
+    const pool = prefer(able, e => e.tracks.includes('reps') && (where === 'bodyweight' || e.tracks.includes('weight')))
     const used = new Set<string>()
     return SPLITS[n].flatMap((split, i) => {
       const { blocks } = generate({ exercises: prefer(pool, e => !used.has(e._id)), goal: g, areas: split.areas, count: split.count, recent: {}, week: {}, injured: [], last, now: Date.now(), random: seeded(s * 100 + i) })
@@ -85,6 +85,15 @@ export default function EditProgram() {
     if (every === DELOAD_EVERY[goal]) setEvery(DELOAD_EVERY[g]) // follows the goal until you choose your own
     if (days.some(d => d.made)) regenerate(g)
   }
+  // What you train with changed: make the generated days again from it.
+  const made = days.some(d => d.made)
+  const fits = useRef(usable)
+  useEffect(() => {
+    if (fits.current === usable) return
+    fits.current = usable
+    if (made) regenerate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usable])
   const save = async () => {
     setBusy(true); setFailed(false)
     const fields = {
@@ -96,7 +105,6 @@ export default function EditProgram() {
       else router.replace({ pathname: '/program/[id]', params: { id: await create(fields) } })
     } catch { setFailed(true); setBusy(false) }
   }
-  const made = days.some(d => d.made)
   const deloads = deloadWeeks(weeks, every)
 
   if (id && !loaded) return <Screen title="Edit program" edges={['bottom']}><Text style={{ color: theme.color.muted }}>{programs && !existing ? "That program doesn't exist any more." : 'Reading it…'}</Text></Screen>
@@ -148,7 +156,7 @@ export default function EditProgram() {
           {[1, 2, 3, 4, 5, 6].map(n => <Chip key={n} label={String(n)} selected={count === n} onPress={() => { setCount(n); if (made) regenerate(goal, n) }} />)}
         </View>
         <Text style={{ color: theme.color.muted }}>{SPLITS[count].map(s => s.name).join(', ')}</Text>
-        <Segmented label="Where" value={where} onChange={w => { setWhere(w); if (made) setDays([...days.filter(d => !d.made), ...fill(goal, count, seed, w)]) }} options={[['gym', 'Gym'], ['bodyweight', 'Bodyweight']]} />
+        <TrainWith library={library} />
         <Button kind="secondary" disabled={!ready} label={made ? 'Shuffle exercises' : `Generate ${count} ${count === 1 ? 'session' : 'sessions'}`}
           onPress={() => { const s = made ? seed + 1 : seed; setSeed(s); regenerate(goal, count, s) }} />
       </View>

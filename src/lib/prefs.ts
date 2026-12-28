@@ -2,8 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useCallback, useEffect, useState } from 'react'
 
 // Small choices kept on this device (not in Convex). One listener set, so every screen showing a choice follows it.
-type Prefs = { coachAnimations: boolean; body: 'male' | 'female' }
-const DEFAULTS: Prefs = { coachAnimations: false, body: 'male' }
+type Prefs = {
+  coachAnimations: boolean
+  body: 'male' | 'female'
+  trainWith: 'gym' | 'mine' | 'bodyweight' // what generated workouts may use
+  gear: string[] | null // "mine": the equipment ticked (names from src/lib/equipment.ts); null = never set, so everything
+}
+const DEFAULTS: Prefs = { coachAnimations: false, body: 'male', trainWith: 'gym', gear: null }
 const KEY = 'move.prefs'
 
 let current: Prefs = DEFAULTS
