@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }))
-const { ack, enqueue, isOther, remember, restRemaining } = await import('./activeSession')
+const { ack, amend, enqueue, isOther, remember, restRemaining } = await import('./activeSession')
 type Active = import('./activeSession').Active
 
 const base: Active = { sessionId: 's1', workoutId: null, goal: null, blocks: [], step: { kind: 'done' }, startedAt: 0, restEndsAt: null, pending: [] }
@@ -11,7 +11,14 @@ const pending = (clientId: string): Active['pending'][number] => ({
 
 describe('outbox', () => {
   test('enqueue then ack leaves nothing pending', () => {
-    expect(ack(enqueue(base, pending('c1')), 'c1').pending).toEqual([])
+    const set = pending('c1')
+    expect(ack(enqueue(base, set), set).pending).toEqual([])
+  })
+  test('a set edited while it was being sent stays, to be sent again; a confirmed one is left alone', () => {
+    const set = pending('c1')
+    const edited = amend(enqueue(base, set), 'c1', { reps: 9, toFailure: true })
+    expect(ack(edited, set).pending).toMatchObject([{ clientId: 'c1', reps: 9, toFailure: true, round: 1 }])
+    expect(amend(base, 'c1', { reps: 9, toFailure: true })).toBe(base)
   })
   test('the same clientId is only queued once', () => {
     expect(enqueue(enqueue(base, pending('c1')), pending('c1')).pending).toHaveLength(1)

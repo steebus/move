@@ -88,13 +88,3 @@ export function timerAlerts(blocks: Block[], step: Step, endsAt: number, nameOf:
 
 const describeAfter = (s: Step, nameOf: (at: Position) => string) =>
   s.kind === 'set' || s.kind === 'work' ? nameOf(s.at) : s.kind === 'roundEnd' ? 'end of round' : 'more'
-
-const posOf = (s: Step): Position | null =>
-  s.kind === 'rest' ? posOf(s.next) : s.kind === 'set' || s.kind === 'work' ? s.at : null
-
-/** The exercise coming up: after a rest, the one it leads to; after a set or interval, the next one; null at the end. */
-export function upNextAt(blocks: Block[], step: Step): Position | null {
-  if (step.kind === 'rest') return posOf(step.next)
-  if (step.kind === 'set' || step.kind === 'work') return posOf(nextStep(blocks, step.at))
-  return null
-}

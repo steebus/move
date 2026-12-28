@@ -208,6 +208,13 @@ test('highlights: the longest workout of the month', async () => {
   expect(await me.query(api.sessions.highlights, { id })).toContain('Longest workout this month')
 })
 
+test('sending a set again with new values updates it: edited while it was still uploading', async () => {
+  const { me, sessionId, exerciseId } = await withSession()
+  await me.mutation(api.sessions.logSet, setArgs(sessionId, exerciseId, 'c1', 1001, 8))
+  await me.mutation(api.sessions.logSet, { ...setArgs(sessionId, exerciseId, 'c1', 1001, 6), toFailure: true })
+  expect((await me.query(api.sessions.get, { id: sessionId }))!.sets).toMatchObject([{ reps: 6, toFailure: true }])
+})
+
 test('lastForMany gives each exercise its own last finished session', async () => {
   const { me, sessionId, exerciseId } = await withSession()
   const never = await me.mutation(api.exercises.create, { ...bench, name: 'Never done' })

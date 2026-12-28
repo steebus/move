@@ -2,17 +2,17 @@ import { useQuery } from 'convex/react'
 import { useAudioPlayer } from 'expo-audio'
 import { useKeepAwake } from 'expo-keep-awake'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewInstance, View } from 'react-native'
 import { Text, AnimatedText } from '@/components/ui/Text'
 import Animated from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../../convex/_generated/api'
 import type { Doc, Id } from '../../../convex/_generated/dataModel'
 import type { Targets } from '../../../convex/schema'
-import { CircuitGrid } from '@/components/coach/CircuitGrid'
+import { WorkoutGrid } from '@/components/coach/WorkoutGrid'
+import { SetEditor } from '@/components/coach/SetEditor'
 import { FinishSheet } from '@/components/coach/FinishSheet'
-import { LoggedSets } from '@/components/coach/LoggedSets'
 import { RestRing } from '@/components/coach/RestRing'
 import { describeTarget, SetInputs, useSetValues } from '@/components/coach/SetCard'
 import { type Cue, type SetValues, stepAt, useCoach } from '@/components/coach/useCoach'
@@ -24,13 +24,13 @@ import { Paper } from '@/components/ui/Paper'
 import { Sheet } from '@/components/ui/Sheet'
 import { ACTIVITY_KINDS } from '@/lib/activity'
 import { nextBeat, restRemaining } from '@/lib/activeSession'
-import { circuitGrid, shortSet } from '@/lib/circuit'
+import { type Logged, shortSet, workoutGrid } from '@/lib/circuit'
 import { isLastRound, type Position, timerAlerts } from '@/lib/coach'
 import { cancelRestNotification, clearLiveWorkout, notifyRestAt, showLiveWorkout } from '@/platform'
+import type { LoggedSet } from '@/lib/rules'
 import { useLayout } from '@/layout'
-import { enter, exit } from '@/motion'
+import { enter, exit, useMotion } from '@/motion'
 import { display, theme } from '@/theme'
-import { Sequence } from '@/components/coach/Sequence'
 import { lapBest } from '@/lib/moments'
 import { Feather } from '@expo/vector-icons'
 import { AnimationView } from '@/components/animation/AnimationView'
@@ -66,10 +66,14 @@ export default function CoachScreen() {
   const coach = useCoach(coachParams, play)
   const { active } = coach
   const { wide } = useLayout()
+  const { reduce } = useMotion()
   const [showMoves, setShowMoves] = usePref('coachAnimations')
   const [now, setNow] = useState(Date.now())
   const [picker, setPicker] = useState(false)
-  const [setsOpen, setSetsOpen] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null) // clientId of the logged set being changed
+  const [viewH, setViewH] = useState(0)
+  const [mainH, setMainH] = useState(0)
+  const scroll = useRef<ScrollViewInstance>(null)
   const [finishing, setFinishing] = useState(false)
   const [finished, setFinished] = useState<Id<'sessions'> | null>(null)
   const [pop, setPop] = useState(0) // Done set: a quick check-mark pop over the screen
@@ -84,6 +88,8 @@ export default function CoachScreen() {
   const exercises = useQuery(api.exercises.many, ids.length ? { ids } : 'skip')
   const byId = useMemo(() => new Map((exercises ?? []).map(e => [e._id as string, e])), [exercises])
   const names = useMemo(() => new Map([...byId].map(([id, e]) => [id, e.name])), [byId])
+  // Last time's sets for every exercise at once, so each step fills in straight away.
+  const lastTimes = useQuery(api.sessions.lastForMany, active && ids.length ? { exerciseIds: ids, before: active.startedAt } : 'skip')
   const logged = useQuery(api.sessions.get, active ? { id: active.sessionId as Id<'sessions'> } : 'skip')
 
   // Ticker: drives the clocks, the last-3-seconds ticks of timed blocks, and timers running out.
@@ -166,15 +172,20 @@ export default function CoachScreen() {
   const be = at ? active.blocks[at.blockIndex]?.exercises[at.exerciseIndex] : undefined
   // An exercise deleted since the workout was planned isn't returned: stand in a reps-and-weight one so the step still works.
   const ex = be ? (byId.get(be.exerciseId) ?? (exercises ? deletedExercise(be.exerciseId) : undefined)) : undefined
-  // The grid shows the standard block you're in: confirmed sets plus the ones still waiting to upload.
-  const block = at ? active.blocks[at.blockIndex] : undefined
-  const sets = [...(logged?.sets ?? []), ...active.pending.filter(p => !logged?.sets.some(s => s.clientId === p.clientId))]
-  const grid = block?.kind === 'standard' && at ? circuitGrid(block, at.blockIndex, sets, step.kind === 'roundEnd' ? null : at) : null
+  // Confirmed sets, with the outbox on top: those are newer, or edited since.
+  const waiting = new Set(active.pending.map(p => p.clientId))
+  const sets: (Logged & { _id?: Id<'sets'> })[] = [...(logged?.sets ?? []).filter(s => !waiting.has(s.clientId)), ...active.pending]
+  const grid = workoutGrid(active.blocks, sets, step.kind === 'roundEnd' ? null : at)
   // The current cell carries the planned set: this session's last values for the exercise, else its targets.
   const last = be ? active.last?.[be.exerciseId] : undefined
   const planned = last ? shortSet({ ...last, toFailure: false })
     : be ? [describeTarget(be.targets.reps), describeTarget(be.targets.weight)].filter(Boolean).join(' × ') : ''
-  const gridView = grid ? <CircuitGrid grid={grid} names={names} big={wide} currentLabel={planned || undefined} /> : null
+  // One screen: the table gets the height the controls leave, and scrolls inside it when the workout is longer.
+  const room = Math.max(TABLE_MIN, viewH - (wide ? 0 : mainH + theme.space.md) - theme.space.md * 2)
+  const gridView = grid.rows.length > 0 && viewH > 0 && (
+    <WorkoutGrid grid={grid} names={names} big={wide} currentLabel={planned || undefined} maxHeight={room} onEdit={s => setEditing(s.clientId)} />
+  )
+  const edited = editing ? sets.find(s => s.clientId === editing) : undefined
 
   const paused = active.pausedLeft !== undefined
   const timerEnd = paused ? now + active.pausedLeft! : (active.restEndsAt ?? now)
@@ -182,19 +193,32 @@ export default function CoachScreen() {
     <Button kind={paused ? 'primary' : 'secondary'} size="lg" label={paused ? 'Resume' : 'Pause'} onPress={paused ? coach.resume : coach.pause} style={{ flex: 1 }} />
   )
 
+  // The exercise you're on (or, resting, the one coming up). The figure stays mounted from step to step, so it glides.
+  const animation = ex && step.kind !== 'roundEnd' ? animationFor(ex) : undefined
+  const moveToggle = animation && (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: showMoves }} accessibilityLabel="Show animations"
+      onPress={() => { setShowMoves(!showMoves); if (!showMoves) setTimeout(() => scroll.current?.scrollToEnd({ animated: !reduce }), 80) }}
+      style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.soft : theme.color.shade })}>
+      <Feather name={showMoves ? 'eye-off' : 'play-circle'} size={22} color={theme.color.accent} />
+    </Pressable>
+  )
+  const moves = animation && showMoves && <AnimationView animation={animation} height={wide ? 320 : 220} />
+  const ring = wide ? 240 : 190
+
   // A new step crossfades in: the timer swapping between work and rest mustn't jump about.
   const main = (
     <Animated.View
       key={`${step.kind}:${JSON.stringify(at)}`}
       entering={enter.swap}
-      
-      style={{ gap: theme.space.lg }}>
+      style={{ gap: theme.space.md }}>
       {step.kind === 'set' && ex && be && (
         <SetStep
           exercise={ex}
           targets={be.targets}
           at={step.at}
-          startedAt={active.startedAt}
+          last={lastTimes?.[be.exerciseId]}
+          max={wide ? 84 : 56}
+          aside={moveToggle}
           thisSession={active.last?.[be.exerciseId]}
           planned={!!active.program}
           note={active.program?.deload ? 'Deload: keep it easy, stop well short of failure' : active.program?.notes[be.exerciseId]}
@@ -207,8 +231,9 @@ export default function CoachScreen() {
         />
       )}
       {step.kind === 'rest' && (active.restEndsAt !== null || paused) && (
-        <View style={{ alignItems: 'center', gap: theme.space.lg }}>
-          <RestRing endsAt={timerEnd} total={step.seconds} remaining={remaining} label={paused ? 'Paused' : 'Rest'} paused={paused} />
+        <View style={{ alignItems: 'center', gap: theme.space.md }}>
+          <TitleRow over="Next" title={ex?.name ?? (step.next.kind === 'done' ? 'Finish' : '…')} aside={moveToggle} />
+          <RestRing size={ring} endsAt={timerEnd} total={step.seconds} remaining={remaining} label={paused ? 'Paused' : 'Rest'} paused={paused} />
           <View style={{ flexDirection: 'row', gap: theme.space.md, alignSelf: 'stretch' }}>
             <Button kind="secondary" size="lg" label="+15 s" onPress={() => coach.addRest(15)} style={{ flex: 1 }} />
             {pauseButton}
@@ -217,9 +242,10 @@ export default function CoachScreen() {
         </View>
       )}
       {step.kind === 'work' && (active.restEndsAt !== null || paused) && (
-        <View style={{ alignItems: 'center', gap: theme.space.lg }}>
-          <Text style={{ fontSize: 44, fontWeight: '700', textAlign: 'center' }}>{ex?.name ?? '…'}</Text>
+        <View style={{ alignItems: 'center', gap: theme.space.md }}>
+          <TitleRow title={ex?.name ?? '…'} aside={moveToggle} />
           <RestRing
+            size={ring}
             endsAt={timerEnd}
             total={step.seconds}
             remaining={remaining}
@@ -256,24 +282,6 @@ export default function CoachScreen() {
     </Animated.View>
   )
 
-  // The exercise you're on (or, resting, the one coming up). It stays mounted from step to step, so it glides between them.
-  const animation = ex && step.kind !== 'roundEnd' ? animationFor(ex) : undefined
-  const moves = animation && (
-    <View style={{ gap: theme.space.sm }}>
-      <Pressable accessibilityRole="switch" accessibilityState={{ checked: showMoves }} accessibilityLabel="Show animations" onPress={() => setShowMoves(!showMoves)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: theme.space.sm, minHeight: 48, paddingHorizontal: theme.space.md, borderRadius: theme.radius.pill, backgroundColor: pressed ? theme.color.soft : theme.color.shade })}>
-        <Feather name={showMoves ? 'eye-off' : 'play-circle'} size={20} color={theme.color.accent} />
-        <Text style={{ fontWeight: '700', color: theme.color.accent }}>{showMoves ? 'Hide animations' : 'Show animations'}</Text>
-      </Pressable>
-      {showMoves && <>
-        {step.kind === 'rest' && <Text style={{ fontWeight: '700' }}>Next: {ex!.name}</Text>}
-        <AnimationView animation={animation} height={wide ? 320 : 220} />
-      </>}
-    </View>
-  )
-
-  const upNext = <Sequence blocks={active.blocks} step={step} names={byId} restBetween={i => { const b = active.blocks[i]; return b.restAfterBlockSec ?? (b.kind === 'standard' ? b.restAfterRoundSec : 0) }} />
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.color.bg }}>
       <Paper />
@@ -291,37 +299,24 @@ export default function CoachScreen() {
           {active.pending.length > 0 && <Text style={{ color: theme.color.muted, fontSize: 13 }}>saving {active.pending.length}…</Text>}
         </View>
         <View style={{ flexDirection: 'row', minWidth: 100, justifyContent: 'flex-end' }}>
-          {!wide && <Button kind="ghost" label="Sets" onPress={() => setSetsOpen(true)} />}
           <Button kind="ghost" label="End" onPress={() => setFinishing(true)} />
         </View>
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: theme.space.lg, gap: theme.space.xl, flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start' }}>
-        {wide ? (
-          <>
-            {/* Unfolded: the log on the left page, the set on the right, one ruled line between them. */}
-            <View style={{ flex: 1, gap: theme.space.xl }}>
-              {gridView}
-              <View style={{ gap: theme.space.sm }}>
-                <Text style={{ fontSize: 20, fontWeight: '700', textDecorationLine: 'underline' }}>Logged sets</Text>
-                <LoggedSets sessionId={active.sessionId as Id<'sessions'>} />
-              </View>
-            </View>
-            <View style={{ width: theme.rule, alignSelf: 'stretch', backgroundColor: theme.color.line }} />
-            <View style={{ flex: 1.2, gap: theme.space.lg }}>{main}{moves}{upNext}</View>
-          </>
-        ) : (
-          <View style={{ width: '100%', gap: theme.space.xl }}>
-            {gridView}
-            {main}
-            {moves}
-            {upNext}
-          </View>
-        )}
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" onLayout={e => setViewH(e.nativeEvent.layout.height)}
+        contentContainerStyle={{ paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md, gap: wide ? theme.space.xl : theme.space.md, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'flex-start' : 'stretch' }}>
+        {/* Unfolded: the table on the left page, the set on the right, one ruled line between them. */}
+        <View style={wide && { flex: 1 }}>{gridView}</View>
+        {wide && <View style={{ width: theme.rule, alignSelf: 'stretch', backgroundColor: theme.color.line }} />}
+        <View style={wide && { flex: 1.2, gap: theme.space.md }}>
+          <View onLayout={e => setMainH(e.nativeEvent.layout.height)}>{main}</View>
+          {wide && moves}
+        </View>
+        {!wide && moves}
       </ScrollView>
       </KeyboardAvoidingView>
       {(step.kind === 'set' || step.kind === 'work' || step.kind === 'rest') && (
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: theme.space.md, padding: theme.space.md }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md }}>
           <Button kind="ghost" label="Skip exercise" onPress={coach.skip} />
           <Button kind="ghost" label="Add exercise" onPress={() => setPicker(true)} />
         </View>
@@ -340,8 +335,13 @@ export default function CoachScreen() {
         </View>
       )}
       <ExercisePicker open={picker} onClose={() => setPicker(false)} onPick={coach.addExercise} kind={active.kind ?? 'mixed'} />
-      <Sheet open={setsOpen} onClose={() => setSetsOpen(false)} title="Logged sets">
-        <LoggedSets sessionId={active.sessionId as Id<'sessions'>} />
+      <Sheet popup open={!!edited} onClose={() => setEditing(null)} title={edited ? `${names.get(edited.exerciseId) ?? 'Set'} · round ${edited.round}` : ''}>
+        {edited && (
+          <SetEditor key={edited.clientId} set={edited}
+            onSave={v => { coach.editSet(edited, v, !sets.some(s => s.exerciseId === edited.exerciseId && s.completedAt > edited.completedAt)); setEditing(null) }}
+            // Not on the server yet: nothing to delete there until it is.
+            onDelete={edited._id && (() => { coach.deleteSet(edited._id!); setEditing(null) })} />
+        )}
       </Sheet>
       <FinishSheet
         open={finishing}
@@ -356,38 +356,54 @@ export default function CoachScreen() {
   )
 }
 
+const TABLE_MIN = 150 // the header and about three exercises, however little room there is
+
+function TitleRow({ title, over, aside }: { title: string; over?: string; aside?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: theme.space.sm }}>
+      <View style={{ flex: 1 }}>
+        {over && <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.muted }}>{over}</Text>}
+        <Text accessibilityRole="header" numberOfLines={2} style={display(36)}>{title}</Text>
+      </View>
+      {aside}
+    </View>
+  )
+}
+
 const deletedExercise = (id: string) =>
   ({ _id: id, name: 'Deleted exercise', tracks: ['reps', 'weight'], pattern: 'push', primary: [], secondary: [] }) as unknown as Doc<'exercises'>
 
-function SetStep({ exercise, targets, at, startedAt, thisSession, planned, note, hint, onDone }: {
+function SetStep({ exercise, targets, at, last, max, aside, thisSession, planned, note, hint, onDone }: {
   planned?: boolean
   note?: string
   exercise: Doc<'exercises'>
   targets: Targets
   at: Position
-  startedAt: number
+  last: LoggedSet[] | undefined
+  max: number
+  aside?: ReactNode
   thisSession?: Omit<SetValues, 'toFailure'>
   hint?: string
   onDone: (v: SetValues) => void
 }) {
-  const [values, setValues] = useSetValues(exercise, targets, startedAt, JSON.stringify(at), thisSession, planned)
+  const [values, setValues] = useSetValues(exercise, targets, last, JSON.stringify(at), thisSession, planned)
   const target = [describeTarget(targets.reps, ' reps'), describeTarget(targets.weight, ' kg'), describeTarget(targets.time, ' s')]
     .filter(Boolean)
     .join(' · ')
   return (
-    <View style={{ gap: theme.space.lg }}>
+    <View style={{ gap: theme.space.sm }}>
       <View accessibilityLabel={`Round ${at.round}, ${exercise.name}`}>
-        <Text accessibilityRole="header" style={display(60)}>{exercise.name}</Text>
-        {target ? <Text style={{ fontSize: 20, fontWeight: '500' }}>Target {target}</Text> : null}
-        {note ? <Text style={{ fontSize: 17, color: theme.color.muted }}>{note}</Text> : null}
+        <TitleRow title={exercise.name} aside={aside} />
+        {target ? <Text style={{ fontSize: 17, fontWeight: '500' }}>Target {target}</Text> : null}
+        {note ? <Text style={{ fontSize: 15, color: theme.color.muted }}>{note}</Text> : null}
         {hint ? (
-          <AnimatedText entering={enter.fade} style={{ color: theme.color.red, fontWeight: '700', fontSize: 18, marginTop: theme.space.xs }}>
+          <AnimatedText entering={enter.fade} style={{ color: theme.color.red, fontWeight: '700', fontSize: 15 }}>
             {hint}
           </AnimatedText>
         ) : null}
       </View>
-      <SetInputs exercise={exercise} values={values} onChange={setValues} />
-      <Button size="xl" kind="next" label="Done set" onPress={() => onDone(values)} style={{ alignSelf: 'stretch', minHeight: 84 }} />
+      <SetInputs exercise={exercise} values={values} onChange={setValues} max={max} />
+      <Button size="xl" kind="next" label="Done set" onPress={() => onDone(values)} style={{ alignSelf: 'stretch' }} />
     </View>
   )
 }

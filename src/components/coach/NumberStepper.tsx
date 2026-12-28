@@ -27,16 +27,16 @@ export function NumberStepper({ label, value, step, unit, onChange, big, size: s
       accessibilityLabel={`${d < 0 ? 'Less' : 'More'} ${label}`}
       onPress={() => bump(d)}
       style={({ pressed }) => ({
-        flex: 1, minHeight: big ? 64 : 52, alignItems: 'center', justifyContent: 'center',
+        flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center',
         backgroundColor: pressed ? theme.color.soft : 'transparent',
         borderLeftWidth: d > 0 ? theme.rule : 0, borderColor: theme.color.line,
       })}>
-      <Text style={{ fontSize: big ? 40 : 30, fontWeight: '500', lineHeight: big ? 44 : 34 }}>{sign}</Text>
+      <Text style={{ fontSize: big ? 34 : 30, fontWeight: '500', lineHeight: big ? 38 : 34 }}>{sign}</Text>
     </Pressable>
   )
   return (
     <View style={{ flex: 1, gap: theme.space.xs, minWidth: 140 }}>
-      <Text style={{ fontSize: big ? 22 : 17, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ fontSize: 17, fontWeight: '600' }}>{label}{unit ? <Text style={{ fontSize: 15, fontWeight: '500', color: theme.color.muted }}> {unit}</Text> : null}</Text>
       {/* Fixed row height (the two-digit size) so steppers side by side keep their ± boxes level. */}
       <View style={{ height: size * 1.15, justifyContent: 'flex-end' }}>
       <Animated.View style={[{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' }, popStyle]}>
@@ -49,7 +49,6 @@ export function NumberStepper({ label, value, step, unit, onChange, big, size: s
             style={{ fontSize: size, lineHeight: size * 1.15, height: size * 1.15, fontWeight: '700', textAlign: 'center', flexShrink: 1, minWidth: 0, width: '100%', padding: 0, fontVariant: ['tabular-nums'] }}
             accessibilityLabel={unit ? `${label} in ${unit}` : label}
           />
-        {unit ? <Text style={{ fontSize: big ? 22 : 18, fontWeight: '600', marginLeft: 4 }}>{unit}</Text> : null}
       </Animated.View>
       </View>
       <View style={{ flexDirection: 'row', borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm }}>

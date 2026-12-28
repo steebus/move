@@ -7,9 +7,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -31,19 +29,20 @@ object LiveNotification {
     channels(ctx)
     val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply { addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP) }
     val tap = open?.let { PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+    // An ordinary notification, on purpose. Asking Android 16 to promote it to a Live Update hands the drawing to the
+    // phone maker's own card, which came out as a big empty box on MagicOS
+    // (Honor Magic V5). Quiet comes from the channel's low importance: setSilent would also put it in a group.
     val b = NotificationCompat.Builder(ctx, if (cue) CUE else QUIET)
-      .setSmallIcon(icon(ctx))
+      .setSmallIcon(R.drawable.move_timer_icon)
       .setContentTitle(title)
       .setContentText(body)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setOngoing(true)
       .setOnlyAlertOnce(!cue)
-      .setSilent(!cue)
-      .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+      .setCategory(NotificationCompat.CATEGORY_WORKOUT)
+      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
       .setPriority(if (cue) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
       .setContentIntent(tap)
-      // Android 16 shows a promoted ongoing notification as a Live Update (status bar chip, lock screen, top of
-      // the shade). Older versions ignore the extra.
-      .addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
     if (endsAt != null && endsAt > System.currentTimeMillis()) {
       b.setWhen(endsAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
     } else {
@@ -104,15 +103,6 @@ object LiveNotification {
         setShowBadge(false)
       })
     }
-  }
-
-  /** The same small icon expo-notifications uses, else the app's. */
-  private fun icon(ctx: Context): Int {
-    val meta = try {
-      ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA).metaData
-    } catch (_: Exception) { null }
-    val id = meta?.getInt("expo.modules.notifications.default_notification_icon", 0) ?: 0
-    return if (id != 0) id else ctx.applicationInfo.icon
   }
 }
 

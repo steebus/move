@@ -1,0 +1,4 @@
+<!-- A barbell. Status bar icons are drawn from their shape alone, so the full-colour app icon won't do. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:fillColor="#FFFFFFFF" android:pathData="M1,10h2v4H1zM4,7h3v10H4zM8,11h8v2H8zM17,7h3v10h-3zM21,10h2v4h-2z" />
+</vector>

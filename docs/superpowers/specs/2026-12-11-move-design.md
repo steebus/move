@@ -244,6 +244,14 @@ pushes everything back. Sessions come from saved workouts, generated splits (`SP
 - **Override anything:** skip, jump to any session, move deloads, edit a workout, pause, or train something else.
 - The thresholds in `rules.constants.ts` (`DELOAD_EVERY`, `SET_RAMP`, `ADAPT`) are sensible defaults, not study results.
 
+## Coach screen (December 2026)
+
+One screen, no scrolling: a table of the whole workout (`workoutGrid`, exercises down, rounds across), then the set or
+the timer. The table takes the height the controls leave and scrolls inside itself; past three rounds it scrolls
+sideways. Tap a logged set to change it, even before it has uploaded (the outbox re-sends it and `logSet` updates).
+Animations open below and are the only thing that makes the page scroll. The background notification is a plain one, not
+an Android 16 Live Update: Honor's MagicOS showed an empty box.
+
 ## Equipment list (December 2026)
 
 A popup from workout cards, the workout screen and a program's next session: what to set up, with weights.

@@ -66,7 +66,9 @@ export const logSet = ownerMutation({
   handler: async (ctx, args) => {
     await mustExist(ctx, args.sessionId)
     const existing = await ctx.db.query('sets').withIndex('by_clientId', q => q.eq('clientId', args.clientId)).first()
-    return existing?._id ?? ctx.db.insert('sets', args)
+    if (!existing) return ctx.db.insert('sets', args)
+    await ctx.db.patch(existing._id, args) // sent again: after a dropped reply, or edited before it was confirmed
+    return existing._id
   },
 })
 

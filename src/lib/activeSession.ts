@@ -29,7 +29,12 @@ const KEY = 'move.active'
 export const enqueue = (a: Active, s: PendingSet): Active =>
   a.pending.some(p => p.clientId === s.clientId) ? a : { ...a, pending: [...a.pending, s] }
 
-export const ack = (a: Active, clientId: string): Active => ({ ...a, pending: a.pending.filter(p => p.clientId !== clientId) })
+/** Takes a confirmed set out of the outbox, unless it was edited after it was sent: then it goes again. */
+export const ack = (a: Active, sent: PendingSet): Active => ({ ...a, pending: a.pending.filter(p => p !== sent) })
+
+/** Changes a set still in the outbox. Returns the same object when it isn't there (already confirmed). */
+export const amend = (a: Active, clientId: string, values: SetValues): Active =>
+  a.pending.some(p => p.clientId === clientId) ? { ...a, pending: a.pending.map(p => (p.clientId === clientId ? { ...p, ...values } : p)) } : a
 
 export const remember = (a: Active, exerciseId: string, { toFailure: _f, ...values }: SetValues): Active =>
   ({ ...a, last: { ...a.last, [exerciseId]: values } })

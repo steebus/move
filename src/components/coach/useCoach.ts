@@ -6,7 +6,7 @@ import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import type { Block } from '../../../convex/schema'
 import type { ActivityKind } from '@/lib/activity'
-import { ack, type Active, clear, enqueue, isOther, load, type PendingSet, onBeat, remember, save } from '@/lib/activeSession'
+import { ack, type Active, amend, clear, enqueue, isOther, load, type PendingSet, onBeat, remember, save } from '@/lib/activeSession'
 import { type Choice, firstStep, nextStep, type Position, type Step, withBlockRest } from '@/lib/coach'
 import { cancelRestNotification, haptic, notifyRestAt, prepareNotifications } from '@/platform'
 import { goalDefaults } from '@/lib/rules'
@@ -58,7 +58,7 @@ export function useCoach(params: { workoutId?: string; empty?: boolean; programI
           // Anything else is the network: keep it for the next try.
           if (!(e instanceof ConvexError)) return
         }
-        if (ref.current) commit(ack(ref.current, p.clientId))
+        if (ref.current) commit(ack(ref.current, p))
       }
     })()
     flushing.current = run
@@ -183,6 +183,18 @@ export function useCoach(params: { workoutId?: string; empty?: boolean; programI
     logAndAdvance(a, a.step.at, values)
   }
 
+  /** Changes a logged set. `latest`: it's the exercise's most recent, so the next one is pre-filled from it. */
+  const editSet = (set: { _id?: Id<'sets'>; clientId: string; exerciseId: string }, values: SetValues, latest: boolean) => {
+    const a = ref.current
+    if (!a) return
+    const next = amend(a, set.clientId, values)
+    if (next === a && set._id) void convex.mutation(api.sessions.updateSet, { id: set._id, ...values }).catch(() => {})
+    commit(latest ? remember(next, set.exerciseId, values) : next)
+    void flush()
+  }
+
+  const deleteSet = (id: Id<'sets'>) => void convex.mutation(api.sessions.deleteSet, { id }).catch(() => {})
+
   const skip = () => {
     const a = ref.current
     const at = a && stepAt(a.step)
@@ -296,5 +308,5 @@ export function useCoach(params: { workoutId?: string; empty?: boolean; programI
     return a.sessionId
   }
 
-  return { active, missing, other, resumeOther, replaceOther, doneSet, skip, choose, skipRest, addRest, timerEnded, pause, resume, addExercise, finish }
+  return { active, missing, other, resumeOther, replaceOther, doneSet, editSet, deleteSet, skip, choose, skipRest, addRest, timerEnded, pause, resume, addExercise, finish }
 }

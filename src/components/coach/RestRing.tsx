@@ -11,7 +11,8 @@ const R = 104
 const C = S / 2
 
 /** A stopwatch ruled in pencil: the time already rested is hatched in, sweeping round to `endsAt`. */
-export function RestRing({ endsAt, total, remaining, label, color = theme.color.accent, paused }: {
+export function RestRing({ endsAt, total, remaining, label, color = theme.color.accent, paused, size = S }: {
+  size?: number;
   endsAt: number; total: number; remaining: number; label: string; color?: string; paused?: boolean
 }) {
   const progress = useSharedValue(Math.max(0, (endsAt - Date.now()) / (total * 1000))) // 1 = full rest left
@@ -37,13 +38,13 @@ export function RestRing({ endsAt, total, remaining, label, color = theme.color.
   })
   return (
     <View style={{ alignItems: 'center', justifyContent: 'center' }} accessible accessibilityRole="timer" accessibilityLabel={`${label}: ${remaining} seconds left`}>
-      <Svg width={S} height={S} viewBox={`0 0 ${S} ${S}`}>
+      <Svg width={size} height={size} viewBox={`0 0 ${S} ${S}`}>
         <AnimatedPath animatedProps={wedge} fill={color} opacity={0.16} />
         <Circle cx={C} cy={C} r={R} stroke={theme.color.line} strokeWidth={6} fill="none" />
         {ticks}
       </Svg>
       <View style={{ position: 'absolute', alignItems: 'center' }}>
-        <Text style={[numeral(84), { color }]}>
+        <Text style={[numeral(Math.round(84 * size / S)), { color }]}>
           {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
         </Text>
         <Text style={{ fontWeight: '700', fontSize: 16, letterSpacing: 1.5, color: theme.color.muted }}>{label.toUpperCase()}</Text>
