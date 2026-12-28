@@ -244,6 +244,13 @@ pushes everything back. Sessions come from saved workouts, generated splits (`SP
 - **Override anything:** skip, jump to any session, move deloads, edit a workout, pause, or train something else.
 - The thresholds in `rules.constants.ts` (`DELOAD_EVERY`, `SET_RAMP`, `ADAPT`) are sensible defaults, not study results.
 
+## Equipment list (December 2026)
+
+A popup from workout cards, the workout screen and a program's next session: what to set up, with weights.
+`equipmentFor` (`src/lib/equipment.ts`) asks the coach's own `prefill`, so the weights match what it suggests. Bar
+weights include the bar (20 kg, EZ 10 kg). Benches, racks and the like are known by name for starter exercises; your own
+list what you typed as their equipment.
+
 ## Animations (December 2026)
 
 3D figures from [talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises), pinned to one commit.

@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/Text'
 import { useToast } from '@/components/ui/Toast'
 import { go } from '@/components/ui/Wipe'
 import { blockSummary, targetSummary } from '@/components/workout/BlockCard'
+import { EquipmentButton } from '@/components/workout/EquipmentButton'
 import { useLayout } from '@/layout'
 import { weekLabel } from '@/lib/program'
 import { display, theme } from '@/theme'
@@ -86,6 +87,7 @@ export default function ProgramPage() {
           : <Button size="lg" label="Make this my program" onPress={() => void setActive({ id: p._id, active: true })} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
           <Button kind="secondary" label="Skip it" onPress={() => jump(p.position + 1, `Skipped ${next.name}`)} />
+          <EquipmentButton name={next.name} blocks={next.blocks} planned />
           <Button kind="secondary" label="Edit workout" onPress={() => go({ pathname: '/workout/edit', params: { id: next.workoutId } })} />
         </View>
       </>}

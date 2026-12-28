@@ -227,21 +227,30 @@ const toLogged = (s: Doc<'sets'>) => ({
 /** The exercise's sets from the most recent finished session that started before `before`, deloads aside (for suggestions). */
 export const lastFor = ownerQuery({
   args: { exerciseId: v.id('exercises'), before: v.number() },
-  handler: async (ctx, { exerciseId, before }) => {
-    const recent = ctx.db.query('sets')
-      .withIndex('by_exercise_completedAt', q => q.eq('exerciseId', exerciseId).lt('completedAt', before))
-      .order('desc')
-    for await (const s of recent) {
-      const session = await ctx.db.get(s.sessionId)
-      if (!session?.endedAt || session.program?.deload) continue
-      return (await setsOf(ctx, s.sessionId))
-        .filter(x => x.exerciseId === exerciseId)
-        .sort((a, b) => a.completedAt - b.completedAt)
-        .map(toLogged)
-    }
-    return []
-  },
+  handler: (ctx, { exerciseId, before }) => lastSets(ctx, exerciseId, before),
 })
+
+/** The same for several exercises at once, by exercise id: what the coach would start each from. */
+export const lastForMany = ownerQuery({
+  args: { exerciseIds: v.array(v.id('exercises')), before: v.number() },
+  handler: async (ctx, { exerciseIds, before }) =>
+    Object.fromEntries(await Promise.all(exerciseIds.map(async id => [id, await lastSets(ctx, id, before)] as const))),
+})
+
+async function lastSets(ctx: QueryCtx, exerciseId: Id<'exercises'>, before: number) {
+  const recent = ctx.db.query('sets')
+    .withIndex('by_exercise_completedAt', q => q.eq('exerciseId', exerciseId).lt('completedAt', before))
+    .order('desc')
+  for await (const s of recent) {
+    const session = await ctx.db.get(s.sessionId)
+    if (!session?.endedAt || session.program?.deload) continue
+    return (await setsOf(ctx, s.sessionId))
+      .filter(x => x.exerciseId === exerciseId)
+      .sort((a, b) => a.completedAt - b.completedAt)
+      .map(toLogged)
+  }
+  return []
+}
 
 /** End-of-workout summary, including personal bests against everything logged before this session. */
 export const summary = ownerQuery({

@@ -14,6 +14,7 @@ import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { BlockCard } from '@/components/workout/BlockCard'
 import { blockPeak, tracked } from '@/lib/effort'
+import { EquipmentButton } from '@/components/workout/EquipmentButton'
 import { WorkoutGlance } from '@/components/workout/WorkoutGlance'
 import { move, superset } from '@/lib/blocks'
 import { type Last, suggestTargets } from '@/lib/load'
@@ -144,8 +145,9 @@ export default function EditWorkout() {
         {goal && <Text style={{ color: theme.color.muted }}>{goalSummary(goal)}</Text>}
       </View>
       {blocks.some(b => b.exercises.length) && (
-        <View style={{ borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.md }}>
+        <View style={{ borderWidth: theme.rule, borderColor: theme.color.line, borderRadius: theme.radius.sm, padding: theme.space.md, gap: theme.space.md }}>
           <WorkoutGlance blocks={blocks} exercises={exercises} />
+          <EquipmentButton name={name} blocks={blocks} />
         </View>
       )}
       {selectedCount > 0 && (

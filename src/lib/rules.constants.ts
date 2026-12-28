@@ -42,3 +42,7 @@ export const ADAPT = {
   reset: 0.9, // back off to this share of the working weight, then build up again
   quietDays: 14, // a dismissed suggestion stays away this long
 }
+
+// Working out what to load (src/lib/equipment.ts). A logged bar weight includes the bar.
+export const BAR_KG = { barbell: 20, ez: 10 } as const
+export const PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25] as const

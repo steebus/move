@@ -18,6 +18,7 @@ import { SortBar } from '@/components/ui/SortBar'
 import { Star } from '@/components/ui/Star'
 import { DEFAULT_SORT, type Sort, sortItems, usageLabel, workoutUsage } from '@/lib/sort'
 import { Text, TextInput } from '@/components/ui/Text'
+import { EquipmentButton } from '@/components/workout/EquipmentButton'
 import { useLayout } from '@/layout'
 import { ACTIVITY, ACTIVITY_KINDS, filterWorkouts, type WorkoutFilter } from '@/lib/activity'
 import { CLIMB_TRAINING } from '@/lib/climb'
@@ -126,7 +127,10 @@ export default function ActivityScreen() {
                 </View>
                 {all && columns > 1 && <BodyMap mode="heat" levels={workoutStats(w.blocks, id => exercises.get(id)).levels} scale={0.12} />}
               </Pressable>
-              <Button kind="secondary" label="Start" onPress={() => go({ pathname: '/session/coach', params: { workoutId: w._id } })} />
+              <View style={{ gap: 2 }}>
+                <Button kind="secondary" label="Start" onPress={() => go({ pathname: '/session/coach', params: { workoutId: w._id } })} />
+                <EquipmentButton name={w.name} blocks={w.blocks} compact />
+              </View>
             </View>
           </Animated.View>
         ))}

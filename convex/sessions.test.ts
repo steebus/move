@@ -207,3 +207,13 @@ test('highlights: the longest workout of the month', async () => {
   const id = await strength(me, ex, Date.UTC(2026, 11, 10, 18), [[60, 5]], 70)
   expect(await me.query(api.sessions.highlights, { id })).toContain('Longest workout this month')
 })
+
+test('lastForMany gives each exercise its own last finished session', async () => {
+  const { me, sessionId, exerciseId } = await withSession()
+  const never = await me.mutation(api.exercises.create, { ...bench, name: 'Never done' })
+  await me.mutation(api.sessions.logSet, setArgs(sessionId, exerciseId, 'c1', 1001, 8))
+  const ask = () => me.query(api.sessions.lastForMany, { exerciseIds: [exerciseId, never], before: 5000 })
+  expect(await ask()).toEqual({ [exerciseId]: [], [never]: [] }) // still going
+  await me.mutation(api.sessions.finish, { id: sessionId, endedAt: 2000 })
+  expect(await ask()).toMatchObject({ [exerciseId]: [{ reps: 8, weight: 100 }], [never]: [] })
+})
