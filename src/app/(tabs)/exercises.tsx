@@ -8,7 +8,7 @@ import { KindTag } from '@/components/activity/KindPicker'
 import { FilterBar } from '@/components/exercise/FilterBar'
 import { SortBar } from '@/components/ui/SortBar'
 import { Star } from '@/components/ui/Star'
-import { DEFAULT_SORT, type Sort, sortItems, usageLabel } from '@/lib/sort'
+import { DEFAULT_SORT, type Sort, doneLabel, sortItems, usageLabel } from '@/lib/sort'
 import { exerciseKind } from '@/lib/activity'
 import { Button } from '@/components/ui/Button'
 import { Row } from '@/components/ui/Row'
@@ -56,7 +56,7 @@ export default function ExercisesScreen() {
                 style={[cardStyle, { gap: 4, padding: theme.space.lg }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, marginVertical: -theme.space.sm }}>
                   <Text style={{ fontSize: 19, fontWeight: '700', flex: 1 }}>{e.name}</Text>
-                  {!!usageLabel(sort.key, usage?.[e._id], now) && <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.accent, fontVariant: ['tabular-nums'] }}>{usageLabel(sort.key, usage?.[e._id], now)}</Text>}
+                  {sort.key !== 'times' && !!usageLabel(sort.key, usage?.[e._id], now) && <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.accent, fontVariant: ['tabular-nums'] }}>{usageLabel(sort.key, usage?.[e._id], now)}</Text>}
                   <KindTag kind={exerciseKind(e)} />
                   <Star on={!!e.favourite} label={e.name} onChange={f => void favourite({ id: e._id, favourite: f })} />
                 </View>
@@ -64,6 +64,7 @@ export default function ExercisesScreen() {
                   {e.primaryMuscles.map(m => <Text key={m} style={{ fontSize: 15, color: theme.color.accent, fontWeight: '600' }}>{MUSCLE_LABELS[m as Muscle] ?? m}</Text>)}
                   <Text style={{ color: theme.color.muted, fontSize: 15 }}>{e.equipment}</Text>
                 </View>
+                {usage && <Text style={{ fontSize: 15, color: theme.color.muted, fontVariant: ['tabular-nums'] }}>{doneLabel(usage[e._id], now)}</Text>}
                 {sore.length > 0 && <Text style={{ fontSize: 14, color: theme.color.red }}>Uses an injured area: {sore.join(', ')}</Text>}
               </Row>
             </Animated.View>

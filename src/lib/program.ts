@@ -2,7 +2,7 @@ import type { Block, Goal, Pattern, ProgramChange, Target, Targets, Track } from
 import { exerciseKind } from './activity'
 import { decay } from './load'
 import { isLowerBody } from './muscles'
-import { goalDefaults, type LoggedSet } from './rules'
+import { goalDefaults, type LoggedSet, nextWeight } from './rules'
 import { DELOAD, EFFORT_STEP, ESTIMATE, INCREMENT_KG, SET_RAMP } from './rules.constants'
 
 // A program is a list of workouts done in order, round and round: once through is a "week", however many days it
@@ -64,7 +64,7 @@ const kg = (n: number) => `${Math.round(n * 100) / 100} kg`
 /**
  * One exercise's targets for its next session, and why. Double progression: when every set at your working weight
  * reached the top of its reps (or time, or distance), the weight goes up. With no weight to add, the reps, time or
- * distance do. Otherwise the same again. A gap of three weeks or more brings the weight down.
+ * distance do. Too few reps and it comes down (`nextWeight`, the coach's own rule). Otherwise the same again. A gap of three weeks or more brings the weight down.
  * `last` is the sets of the exercise's last session that wasn't a deload, oldest first.
  */
 export function nextTargets(ex: Ex, planned: Targets, last: LoggedSet[], goal: ProgramGoal, now: number, reset?: { weight: number; at: number }): { targets: Targets; note?: string } {
@@ -93,7 +93,9 @@ export function nextTargets(ex: Ex, planned: Targets, last: LoggedSet[], goal: P
       return { targets: { ...t, weight: val(lighter) }, note: `${kg(lighter)}: a little lighter after the time off` }
     }
     const step = INCREMENT_KG[isLowerBody(ex.pattern) ? 'lower' : 'upper']
-    if (hit) return { targets: { ...t, weight: val(work + step) }, note: `+${kg(step)}: you got ${aim} ${unit} on every set` }
+    const next = measure === 'reps' ? nextWeight(last, top(t.reps) === undefined ? goalReps : t.reps, ex.pattern) : undefined
+    if (next?.change === 'down') return { targets: { ...t, weight: val(next.weight) }, note: `−${kg(next.from - next.weight)}: you got ${next.reps} ${next.reps === 1 ? 'rep' : 'reps'} last time` }
+    if (next ? next.change === 'up' : hit) return { targets: { ...t, weight: val(next?.weight ?? work + step) }, note: `+${kg(step)}: you got ${aim} ${unit} on every set` }
     return { targets: { ...t, weight: val(work) } }
   }
 

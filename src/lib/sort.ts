@@ -39,6 +39,14 @@ export function sinceLabel(last: number | undefined, now: number) {
   return d <= 0 ? 'today' : d === 1 ? '1 day ago' : `${d} days ago`
 }
 
+/** On every exercise card: "Last done 12 Dec · 5 times", with the year once it isn't this one. */
+export function doneLabel(u: Usage | undefined, now: number) {
+  if (u?.last === undefined) return 'Not done yet'
+  const d = new Date(u.last)
+  const year = d.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric' as const
+  return `Last done ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year })} · ${u.times} ${u.times === 1 ? 'time' : 'times'}`
+}
+
 /** What a card says for the sort in use: the value the list is ordered by. */
 export function usageLabel(key: SortKey, u: Usage | undefined, now: number): string | undefined {
   if (key === 'recent') return sinceLabel(u?.last, now)

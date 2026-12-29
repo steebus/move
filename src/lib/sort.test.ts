@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { sinceLabel, sortItems, tapSort, usageLabel, workoutUsage } from './sort'
+import { doneLabel, sinceLabel, sortItems, tapSort, usageLabel, workoutUsage } from './sort'
 
 const DAY = 86_400_000
 const now = 100 * DAY
@@ -54,4 +54,12 @@ test('labels', () => {
 test('a workout takes its own sessions and its best exercise 1RM', () => {
   expect(workoutUsage({ last: 5, times: 2 }, ['a', 'b', 'r'], id => usage[id])).toEqual({ last: 5, times: 2, e1rm: 100 })
   expect(workoutUsage(undefined, ['r'], id => usage[id])).toEqual({ last: undefined, times: 0, e1rm: undefined })
+})
+
+test('exercise cards say when it was last done and how often', () => {
+  const at = new Date(2026, 11, 12).getTime(), later = new Date(2026, 11, 29).getTime()
+  expect(doneLabel(undefined, later)).toBe('Not done yet')
+  expect(doneLabel({ last: at, times: 1 }, later)).toMatch(/12.* · 1 time$/)
+  expect(doneLabel({ last: at, times: 5 }, later)).not.toContain('2026')
+  expect(doneLabel({ last: at, times: 5 }, new Date(2027, 0, 2).getTime())).toMatch(/2026.* · 5 times$/)
 })

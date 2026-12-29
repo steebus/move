@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { bests, epley, goalDefaults, type LoggedSet, newBests, prefill, suggest } from './rules'
+import { bests, epley, goalDefaults, type LoggedSet, newBests, nextWeight, prefill, suggest } from './rules'
+import { nextTargets } from './program'
+import { SIX_REPS } from './rules.constants'
 
 const s = (v: Partial<LoggedSet>): LoggedSet => ({ toFailure: false, completedAt: 0, sessionId: 'a', ...v })
 
@@ -23,9 +25,34 @@ describe('suggest', () => {
       .toEqual({ weight: 20, reps: 10 }))
   test('adds more for lower-body patterns', () =>
     expect(suggest([s({ reps: 6, weight: 100 }), s({ reps: 6, weight: 100 }), s({ reps: 6, weight: 100 })], range(3, 6), 'squat'))
-      .toEqual({ weight: 105, reps: 3 }))
+      .toEqual({ weight: 105, reps: 4 })) // 3 would bring the weight back down
   test('falls back to the target with no history', () =>
     expect(suggest([], { kind: 'value', value: 10 }, 'push')).toEqual({ reps: 10 }))
+})
+
+describe('working to 6 reps', () => {
+  const strength = { kind: 'range' as const, min: 3, max: 6 }
+  const at = (...reps: number[]) => reps.map(r => s({ reps: r, weight: 60 }))
+  test.each([[8, 62.5], [6, 62.5], [5, 60], [4, 60], [3, 57.5], [1, 57.5]])('%i reps at 60 kg → %d kg, on the page and in a workout', (reps, weight) => {
+    expect(nextWeight(at(reps), SIX_REPS, 'push')?.weight).toBe(weight)
+    expect(prefill(['reps', 'weight'], { reps: strength }, at(reps), undefined, 'push').weight).toBe(weight)
+    expect(prefill(['reps', 'weight'], { reps: { kind: 'value', value: 6 } }, at(reps), undefined, 'push').weight).toBe(weight)
+    expect(nextTargets({ _id: 'x', name: 'X', tracks: ['reps', 'weight'], pattern: 'push', equipment: '' }, { reps: strength }, at(reps), 'strength', 0).targets.weight).toEqual({ kind: 'value', value: weight })
+  })
+  test('the set with the fewest reps decides', () => {
+    expect(nextWeight(at(8, 6, 5), SIX_REPS, 'push')?.change).toBe('same')
+    expect(nextWeight(at(6, 5, 3), SIX_REPS, 'push')?.change).toBe('down')
+  })
+  test('warm-ups are ignored', () => expect(nextWeight([s({ reps: 3, weight: 40 }), ...at(6)], SIX_REPS, 'push')?.weight).toBe(62.5))
+  test('never comes down to nothing', () => expect(nextWeight([s({ reps: 2, weight: 5 })], SIX_REPS, 'squat')?.weight).toBe(5))
+  test('no weight or reps logged', () => {
+    expect(nextWeight([s({ reps: 10 })], SIX_REPS, 'push')).toBeUndefined()
+    expect(nextWeight([s({ weight: 60 })], SIX_REPS, 'push')).toEqual({ weight: 60, change: 'same', from: 60 })
+  })
+  test('other ranges come down below their own bottom; other fixed numbers repeat', () => {
+    expect(suggest(at(7), { kind: 'range', min: 8, max: 12 }, 'push')).toEqual({ weight: 57.5, reps: 8 })
+    expect(suggest(at(10), { kind: 'value', value: 10 }, 'push')).toEqual({ weight: 60, reps: 10 })
+  })
 })
 
 describe('bests', () => {

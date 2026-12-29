@@ -98,7 +98,12 @@ Workout "Upper/lower circuit"
   so the rules have something to work with from day one. All of them can be edited or deleted. (My call.)
 - **Exercise page:** details, a body map of the muscles it works, history (every logged set, grouped by session,
   newest first), and bests for each tracked value (heaviest weight, most reps, longest time, longest distance, best
-  estimated 1RM). Trend charts wait for phase 5.
+  estimated 1RM). For weighted lifts it also shows the next weight for 6 reps, estimated 1RM and working weight (the
+  heaviest set) per session, and a scatter of weight against reps.
+- **A lift with no weight logged** gets a guess at its 1RM and 6-rep weight from lifts like it (`src/lib/alike.ts`), with
+  a confidence score out of 100: near-copies (dumbbell and barbell curl) score high, the same family lower, and machines,
+  time off, high reps and disagreement bring it down. The ratios (`KIN`) and scores (`TRUST`) are rules of thumb.
+- **Exercise cards** show the date last done and how many sessions it's been in.
 
 ### Workouts (templates)
 - CRUD. A workout has a name, notes and an ordered list of blocks. Blocks and their exercises can be reordered.
@@ -169,7 +174,10 @@ Defaults, from the research (sources at the end):
 - **Failure:** treated as a tool, not a default. The evidence shows little extra growth from going to failure at
   equal volume, so the rules put failure on the last set only.
 - **Progression (double progression):** when every set reaches the top of the rep range, suggest adding weight next
-  time (+2.5 kg for upper body, +5 kg for lower) and dropping back to the bottom of the range.
+  time (+2.5 kg for upper body, +5 kg for lower) and dropping back to the bottom of the range. Below the range, the
+  weight comes down by the same step. Working to 6 reps: 6 or more goes up, 4 or 5 stays, 3 or fewer comes down. The
+  set with the fewest reps at the heaviest weight decides. The coach, programs and exercise page share this rule
+  (`nextWeight` in `src/lib/rules.ts`).
 
 Phase 1 uses the rules for goal defaults (targets and rest) and for the coach's pre-filled load: the progression
 suggestion if one applies, otherwise last time's numbers. Phase 6 builds workout generation on the same module.
@@ -234,7 +242,7 @@ pushes everything back. Sessions come from saved workouts, generated splits (`SP
 
 - **The workouts are never rewritten.** `planSession` (`src/lib/program.ts`) works out a session when it's needed: the
   workout, plus accepted changes, plus targets from what was last logged, plus the week's sets or deload.
-- **Overload.** Every set at the top of its reps: the weight goes up. No weight: reps, time or distance do. Muscle and
+- **Overload.** Every set at the top of its reps: the weight goes up. Too few reps: it comes down. No weight: reps, time or distance do. Muscle and
   endurance also add sets as the weeks go on, starting over after a deload.
 - **Deloads** (half the sets, 10% lighter) are planned every 4, 5 or 6 weeks for strength, muscle and endurance. Any
   week can be switched either way. A deload never counts as "last time", nor towards a plateau.

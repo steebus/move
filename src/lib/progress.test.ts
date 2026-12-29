@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { progress } from './progress'
+import { progress, repWeights } from './progress'
 
 const set = (sessionId: string, startedAt: number, v: { reps?: number; weight?: number; seconds?: number }) =>
   ({ sessionId, startedAt, toFailure: false, completedAt: startedAt, ...v })
@@ -16,3 +16,12 @@ test('bodyweight work plots most reps; timed work plots longest hold', () => {
 })
 
 test('nothing logged gives no points', () => expect(progress([]).points).toEqual([]))
+
+test('a chosen measure: the working weight is the heaviest per session', () =>
+  expect(progress([set('a', 100, { reps: 10, weight: 60 }), set('a', 100, { reps: 1, weight: 85 })], 'weight')).toEqual({ metric: 'weight', points: [{ at: 100, value: 85 }] }))
+
+test('reps against weight: repeats are counted, the latest session marked, unweighted sets left out', () =>
+  expect(repWeights([set('b', 200, { reps: 5, weight: 60 }), set('a', 100, { reps: 5, weight: 60 }), set('a', 100, { reps: 8, weight: 50 }), set('c', 300, { reps: 20 })])).toEqual([
+    { reps: 5, weight: 60, count: 2, last: 200, latest: true },
+    { reps: 8, weight: 50, count: 1, last: 100, latest: false },
+  ]))

@@ -16,7 +16,9 @@ import { useLayout } from '@/layout'
 import { animationFor } from '@/lib/animations'
 import { shortSet } from '@/lib/circuit'
 import { bests } from '@/lib/rules'
-import { progress } from '@/lib/progress'
+import { progress, repWeights } from '@/lib/progress'
+import { NextWeightCard } from '@/components/exercise/NextWeightCard'
+import { RepWeightChart } from '@/components/exercise/RepWeightChart'
 import { ProgressChart } from '@/components/exercise/ProgressChart'
 import { enter } from '@/motion'
 import { display, theme } from '@/theme'
@@ -35,11 +37,14 @@ export default function ExercisePage() {
 
   const b = bests((history ?? []).map(s => ({ ...s, sessionId: s.sessionId as string })))
   const series = progress(history ?? [])
+  const lifts = exercise.tracks.includes('weight') && exercise.tracks.includes('reps')
+  const spots = repWeights(history ?? [])
   const sessions = new Map<string, NonNullable<typeof history>>()
   for (const s of history ?? []) sessions.set(s.sessionId, [...(sessions.get(s.sessionId) ?? []), s])
 
   const details = (
     <View style={{ gap: theme.space.lg }}>
+      {lifts && history && <NextWeightCard exercise={exercise} lastSetAt={history[0]?.completedAt} fresh={spots.length === 0} />}
       <Animated.View entering={enter.fade} style={{ gap: theme.space.sm }}>
         <Text style={{ fontSize: 18 }}>{exercise.equipment} · {exercise.type} · {exercise.pattern}</Text>
         {exercise.notes ? <Text style={{ fontSize: 17, color: theme.color.muted }}>{exercise.notes}</Text> : null}
@@ -70,6 +75,9 @@ export default function ExercisePage() {
         })}
       </View>
       <ProgressChart {...series} />
+      {series.metric === 'e1rm' && <ProgressChart {...progress(history ?? [], 'weight')} label="Working weight" />}
+      {series.points.length === 1 && <Text style={{ fontSize: 16, color: theme.color.muted }}>Charts over time start after your second session.</Text>}
+      {spots.length > 0 && <RepWeightChart spots={spots} />}
     </View>
   )
 

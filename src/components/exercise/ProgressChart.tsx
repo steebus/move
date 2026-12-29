@@ -59,7 +59,7 @@ export function ProgressChart({ metric, points, label: labelOverride, unit: unit
           </Svg>
         )}
         {ticks.map(t => (
-          <Text key={t} style={{ position: 'absolute', left: 4, top: y(t) - 10, fontSize: 13, color: theme.color.muted, fontVariant: ['tabular-nums'] }}>{Math.round(t)}</Text>
+          <Text key={t} style={{ position: 'absolute', left: 4, top: y(t) - 10, fontSize: 13, color: theme.color.muted, fontVariant: ['tabular-nums'] }}>{round(t)}</Text>
         ))}
         <Text style={{ position: 'absolute', left: PAD.l, bottom: 4, fontSize: 13, color: theme.color.muted }}>{day(t0)}</Text>
         <Text style={{ position: 'absolute', right: PAD.r, bottom: 4, fontSize: 13, color: theme.color.muted }}>{day(t1)}</Text>
