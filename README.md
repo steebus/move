@@ -33,7 +33,13 @@ the Vercel project's environment variables, scoped to **Production only**, so ea
 (there is one Convex deployment, so a preview build must not deploy to it). Without it the build still produces the
 site, but it can't reach a backend.
 
-## Android APK (local build, no EAS)
+## Android APK
+
+Every push to main (except docs-only ones) builds the APK in GitHub Actions (`.github/workflows/android.yml`, no EAS).
+On the phone, open https://github.com/steebus/move/releases/download/android-latest/app-release.apk to get the latest.
+The link is public, like the repo. To rebuild without a push: `gh workflow run android.yml`.
+
+### Local build (fallback)
 
 ```sh
 npx expo prebuild -p android --clean
@@ -45,9 +51,10 @@ On Windows the native build can fail with "Filename longer than 260 characters".
 `android/local.properties`, e.g. `cmake.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk\\cmake\\4.1.2`
 (re-add it after `prebuild --clean`). `arm64-v8a` covers modern phones and builds four times faster.
 
-The APK lands in `android/app/build/outputs/apk/release/app-release.apk`. Copy it to `H:\My Drive\_PROJECTS\Move\` (replacing the old one): Google Drive is the ad hoc way it gets to the phone. Install it with `adb install -r <apk>` (USB
-debugging on) or copy it to the phone and open it. Release builds are signed with the local debug keystore, which is
-fine for sideloading; reinstalls must come from the same machine (or switch to your own keystore).
+The APK lands in `android/app/build/outputs/apk/release/app-release.apk`. Install it with `adb install -r <apk>` (USB
+debugging on) or copy it to the phone and open it. Release builds are signed with the Expo
+template's debug keystore, so CI and local builds install over each other. That key is public: only install from the
+link above, or switch to your own keystore (which means one uninstall).
 
 `plugins/withHighRefreshRate.js` asks Android for the display's highest refresh rate, so animations run at 120 Hz on
 phones that support it.
