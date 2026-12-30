@@ -5,6 +5,9 @@ Personal training app (one user). Read `docs/superpowers/specs/2026-12-11-move-d
 
 - Check work with `npm run typecheck`, `npm run lint` and `npm test`.
 - Routes live in `src/app/` (Expo Router). Pure, tested logic goes in `src/lib/`; UI in `src/components/<object>/`.
+- **Pushing to `main` deploys to production, both Vercel (the website) and Convex (functions and schema).** There is no
+  separate deploy step: don't tell Steve to run `npx convex deploy`, or say Convex might not have updated. Run the checks
+  before pushing to `main`. Only the Android app needs its own build.
 - Convex has one deployment. After initial setup don't run `npx convex dev` against it casually, and run
   `npx convex export` before any migration that rewrites data.
 - Every Convex query/mutation uses `ownerQuery` / `ownerMutation` from `convex/lib/owner.ts`.

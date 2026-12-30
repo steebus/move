@@ -23,6 +23,11 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## Deploying
+
+Pushing to `main` deploys to production on both Vercel (website) and Convex (functions and schema). There is no separate
+deploy step. Run typecheck, lint and tests first. The Android app is built separately (see `CLAUDE.md`).
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
