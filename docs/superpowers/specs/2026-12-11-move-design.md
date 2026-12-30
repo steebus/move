@@ -298,8 +298,7 @@ style can change in the design round, but the motion is part of how each screen 
 - **Library:** `react-native-reanimated` (ships with Expo) for animations and layout transitions, and
   `react-native-gesture-handler` for gestures that follow the finger. Both work on the web.
 - **Examples:** screens that share elements as you move between them (an exercise card growing into its page),
-  springy list reordering when editing blocks, a satisfying pop and haptic tick on **Done set**, the rest timer as a
-  ring that drains smoothly, the next exercise sliding in, numbers rolling when reps and weight change, the body
+  springy list reordering when editing blocks, a satisfying pop and haptic tick on **Done set**, the next exercise sliding in, numbers rolling when reps and weight change, the body
   map's muscles filling in, and a celebration for personal bests and finished workouts.
 - **Haptics** (`expo-haptics`, Android) on key moments: set done, rest over, round complete, personal best.
 - **Rules:** animations must never slow down logging. A tap registers immediately and the animation plays around

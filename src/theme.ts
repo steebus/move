@@ -33,7 +33,7 @@ const light = {
     onAccentPress: 'rgba(255,255,255,0.28)',
     outline: '#9AA2B4', // body map figure edges and the rested swatch
   },
-  /** Training load, light → heavy, as cobalt tints (body map, legends, rest ring). */
+  /** Training load, light → heavy, as cobalt tints (body map, legends). */
   load: ['transparent', '#C9D2FB', '#7C8FF2', cobalt] as readonly string[],
   /** One colour per activity kind, [deep, bright], for page wipes and anything that says which kind it is. */
   kind: {

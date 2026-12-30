@@ -13,7 +13,7 @@ import type { Targets } from '../../../convex/schema'
 import { WorkoutGrid } from '@/components/coach/WorkoutGrid'
 import { SetEditor } from '@/components/coach/SetEditor'
 import { FinishSheet } from '@/components/coach/FinishSheet'
-import { RestRing } from '@/components/coach/RestRing'
+import { RestTimer } from '@/components/coach/RestTimer'
 import { describeTarget, SetInputs, useSetValues } from '@/components/coach/SetCard'
 import { type Cue, type SetValues, stepAt, useCoach } from '@/components/coach/useCoach'
 import { ExercisePicker } from '@/components/exercise/ExercisePicker'
@@ -188,9 +188,8 @@ export default function CoachScreen() {
   const edited = editing ? sets.find(s => s.clientId === editing) : undefined
 
   const paused = active.pausedLeft !== undefined
-  const timerEnd = paused ? now + active.pausedLeft! : (active.restEndsAt ?? now)
   const pauseButton = (
-    <Button kind={paused ? 'primary' : 'secondary'} size="lg" label={paused ? 'Resume' : 'Pause'} onPress={paused ? coach.resume : coach.pause} style={{ flex: 1 }} />
+    <Button kind={paused ? 'primary' : 'secondary'} size="lg" label={paused ? 'Resume' : 'Pause'} onPress={paused ? coach.resume : coach.pause} style={{ flex: 1, paddingHorizontal: theme.space.sm }} />
   )
 
   // The exercise you're on (or, resting, the one coming up). The figure stays mounted from step to step, so it glides.
@@ -203,7 +202,7 @@ export default function CoachScreen() {
     </Pressable>
   )
   const moves = animation && showMoves && <AnimationView animation={animation} height={wide ? 320 : 220} />
-  const ring = wide ? 240 : 190
+  const digits = wide ? 120 : 84
 
   // A new step crossfades in: the timer swapping between work and rest mustn't jump about.
   const main = (
@@ -233,7 +232,7 @@ export default function CoachScreen() {
       {step.kind === 'rest' && (active.restEndsAt !== null || paused) && (
         <View style={{ alignItems: 'center', gap: theme.space.md }}>
           <TitleRow over="Next" title={ex?.name ?? (step.next.kind === 'done' ? 'Finish' : '…')} aside={moveToggle} />
-          <RestRing size={ring} endsAt={timerEnd} total={step.seconds} remaining={remaining} label={paused ? 'Paused' : 'Rest'} paused={paused} />
+          <RestTimer size={digits} remaining={remaining} label={paused ? 'Paused' : 'Rest'} />
           <View style={{ flexDirection: 'row', gap: theme.space.md, alignSelf: 'stretch' }}>
             <Button kind="secondary" size="lg" label="+15 s" onPress={() => coach.addRest(15)} style={{ flex: 1 }} />
             {pauseButton}
@@ -244,15 +243,7 @@ export default function CoachScreen() {
       {step.kind === 'work' && (active.restEndsAt !== null || paused) && (
         <View style={{ alignItems: 'center', gap: theme.space.md }}>
           <TitleRow title={ex?.name ?? '…'} aside={moveToggle} />
-          <RestRing
-            size={ring}
-            endsAt={timerEnd}
-            total={step.seconds}
-            remaining={remaining}
-            label={paused ? 'Paused' : `Interval ${step.at.round}`}
-            color={theme.color.red}
-            paused={paused}
-          />
+          <RestTimer size={digits} remaining={remaining} label={paused ? 'Paused' : `Interval ${step.at.round}`} color={theme.color.red} />
           <View style={{ flexDirection: 'row', gap: theme.space.md, alignSelf: 'stretch' }}>{pauseButton}</View>
         </View>
       )}
@@ -290,15 +281,21 @@ export default function CoachScreen() {
           flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm,
           paddingHorizontal: theme.space.lg, paddingVertical: theme.space.xs, borderBottomWidth: theme.rule, borderColor: theme.color.line,
         }}>
-        <Text style={[display(30), { minWidth: 100 }]}>{at ? `Round ${at.round}` : 'Workout'}</Text>
-        <View style={{ alignItems: 'center' }}>
-          <Text style={{ fontSize: 26, fontWeight: '600', fontVariant: ['tabular-nums'] }} accessibilityLabel={`Elapsed ${elapsed(now - active.startedAt)}`}>
+        <Text numberOfLines={1} style={[display(wide ? 30 : 26), { flexShrink: 0 }]}>{at ? `Round ${at.round}` : 'Workout'}</Text>
+        <View style={{ alignItems: 'center', flexShrink: 1 }}>
+          <Text numberOfLines={1} style={{ fontSize: wide ? 26 : 22, fontWeight: '600', fontVariant: ['tabular-nums'] }} accessibilityLabel={`Elapsed ${elapsed(now - active.startedAt)}`}>
             {elapsed(now - active.startedAt)}
           </Text>
-          {active.program && <Text style={{ color: theme.color.muted, fontSize: 13, fontWeight: '600' }}>{active.program.label}</Text>}
+          {active.program && <Text numberOfLines={1} style={{ color: theme.color.muted, fontSize: 13, fontWeight: '600' }}>{active.program.label}</Text>}
           {active.pending.length > 0 && <Text style={{ color: theme.color.muted, fontSize: 13 }}>saving {active.pending.length}…</Text>}
         </View>
-        <View style={{ flexDirection: 'row', minWidth: 100, justifyContent: 'flex-end' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {(step.kind === 'set' || step.kind === 'work' || step.kind === 'rest') && (
+            <>
+              <HeaderIcon icon="skip-forward" label="Skip exercise" onPress={coach.skip} />
+              <HeaderIcon icon="plus" label="Add exercise" onPress={() => setPicker(true)} />
+            </>
+          )}
           <Button kind="ghost" label="End" onPress={() => setFinishing(true)} />
         </View>
       </View>
@@ -315,12 +312,6 @@ export default function CoachScreen() {
         {!wide && moves}
       </ScrollView>
       </KeyboardAvoidingView>
-      {(step.kind === 'set' || step.kind === 'work' || step.kind === 'rest') && (
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: theme.space.md, paddingHorizontal: theme.space.md }}>
-          <Button kind="ghost" label="Skip exercise" onPress={coach.skip} />
-          <Button kind="ghost" label="Add exercise" onPress={() => setPicker(true)} />
-        </View>
-      )}
       {pop > 0 && (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View
@@ -357,6 +348,14 @@ export default function CoachScreen() {
 }
 
 const TABLE_MIN = 150 // the header and about three exercises, however little room there is
+
+function HeaderIcon({ icon, label, onPress }: { icon: 'skip-forward' | 'plus'; label: string; onPress: () => void }) {
+  return (
+    <Button kind="ghost" accessibilityLabel={label} onPress={onPress} style={{ width: 44, paddingHorizontal: 0 }}>
+      <Feather name={icon} size={24} color={theme.color.accent} />
+    </Button>
+  )
+}
 
 function TitleRow({ title, over, aside }: { title: string; over?: string; aside?: ReactNode }) {
   return (
