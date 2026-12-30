@@ -26,7 +26,7 @@ Run lint and typecheck before declaring any task done.
 ## Deploying
 
 Pushing to `main` deploys to production on both Vercel (website) and Convex (functions and schema). There is no separate
-deploy step. Run typecheck, lint and tests first. The Android app is built separately (see `CLAUDE.md`).
+deploy step. Run typecheck, lint and tests first. The same push builds the Android APK (see `CLAUDE.md`).
 
 ## Navigation & Routing
 
