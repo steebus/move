@@ -58,7 +58,7 @@ export function ActivitySheet({ open, onClose, title, kind: initial, actions, li
                 style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.sm, backgroundColor: theme.color.shade, marginBottom: theme.space.xs }}>
                 <Feather name={a.icon ?? 'plus'} size={20} color={theme.color.accent} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 18, fontWeight: '700' }}>{a.label}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '700' }}>{a.label}</Text>
                   {a.hint && <Text style={{ fontSize: 14, color: theme.color.muted }}>{a.hint}</Text>}
                 </View>
               </Row>
@@ -74,7 +74,7 @@ export function ActivitySheet({ open, onClose, title, kind: initial, actions, li
                   style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, borderBottomWidth: 1, borderColor: theme.color.line, borderRadius: 0, paddingHorizontal: theme.space.sm }}>
                   {w.favourite && <Feather name="star" size={16} color={theme.color.accent} />}
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 18, fontWeight: '600' }}>{w.name}</Text>
+                    <Text style={{ fontSize: 16, fontWeight: '600' }}>{w.name}</Text>
                     <Text style={{ fontSize: 14, color: theme.color.muted }}>{w.blocks.length} {w.blocks.length === 1 ? 'block' : 'blocks'}</Text>
                   </View>
                   <Feather name={pickIcon} size={20} color={theme.color.accent} />

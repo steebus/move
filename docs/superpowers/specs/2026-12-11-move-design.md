@@ -231,6 +231,9 @@ climbing session, freestyle) and your saved activities of that kind, favourites 
   and have their own filter.
 - **Activity tab** (was Workouts): one list, filtered by kind, favourites and name. Kind tools and the climbing
   presets show only under their kind. History and Trends filter by kind too.
+- **Lists stay compact.** Above a list there's one line (`ListBar`): search, then icon buttons for favourites, filters
+  and sorting. Filter and sort choices open underneath on a tap; shut, only the filters that are on show. A yes-or-no
+  choice is a switch (`Toggle`), not a pair of chips.
 - **Generator.** Run goals are Speed, Tempo and Distance; Mixed is lifts plus a short run finisher; Workout picks
   only workout exercises, so a run or a boulder never stands in for a lift.
 

@@ -2,25 +2,24 @@ import { Feather } from '@expo/vector-icons'
 import { useMutation, useQuery } from 'convex/react'
 import { go } from '@/components/ui/Wipe'
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { api } from '../../../convex/_generated/api'
 import type { Block } from '../../../convex/schema'
 import { ActivitySheet, type SheetAction } from '@/components/activity/ActivitySheet'
 import { newActions } from '@/components/activity/actions'
-import { KindTag } from '@/components/activity/KindPicker'
+import { KindIcon } from '@/components/activity/KindPicker'
 import { BodyMap } from '@/components/body/BodyMap'
 import { Button } from '@/components/ui/Button'
-import { Chip } from '@/components/ui/Chip'
 import { cardStyle, Columns, Screen } from '@/components/ui/Screen'
 import { Row } from '@/components/ui/Row'
-import { SortBar } from '@/components/ui/SortBar'
+import { ListBar } from '@/components/ui/ListBar'
 import { Star } from '@/components/ui/Star'
 import { DEFAULT_SORT, type Sort, sortItems, usageLabel, workoutUsage } from '@/lib/sort'
-import { Text, TextInput } from '@/components/ui/Text'
+import { Text } from '@/components/ui/Text'
 import { EquipmentButton } from '@/components/workout/EquipmentButton'
 import { useLayout } from '@/layout'
-import { ACTIVITY, ACTIVITY_KINDS, filterWorkouts, type WorkoutFilter } from '@/lib/activity'
+import { ACTIVITY, ACTIVITY_KINDS, type ActivityKind, filterWorkouts, type WorkoutFilter } from '@/lib/activity'
 import { CLIMB_TRAINING } from '@/lib/climb'
 import { durationLabel, workoutStats } from '@/lib/workoutStats'
 import { enter, layout } from '@/motion'
@@ -58,7 +57,7 @@ export default function ActivityScreen() {
   const presets = CLIMB_TRAINING.filter(([, name]) => !made.has(name))
   const glance = (blocks: Block[]) => {
     const st = workoutStats(blocks, id => exercises.get(id))
-    return `${st.open ? '≈ ' : '~'}${durationLabel(st.seconds)} · ${st.exercises} ${st.exercises === 1 ? 'exercise' : 'exercises'} · ${st.sets} ${st.sets === 1 ? 'set' : 'sets'}`
+    return `${st.open ? '≈ ' : '~'}${durationLabel(st.seconds)} · ${st.exercises} ex · ${st.sets} ${st.sets === 1 ? 'set' : 'sets'}`
   }
   const quick: SheetAction[] = filter.kind === 'run'
     ? [{ label: 'Log a run', onPress: () => go('/run/log') }, { label: 'Interval timer', onPress: () => go('/run/intervals') }, { label: 'Runs log', onPress: () => go('/runs') }]
@@ -75,26 +74,23 @@ export default function ActivityScreen() {
         <Button kind="next" label="Climbing session in progress · back to it" onPress={() => go('/climb/session')} />
       )}
 
-      <Row onPress={() => go('/programs')} style={[cardStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: theme.space.lg }]}>
+      <Row onPress={() => go('/programs')} style={[cardStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 18, fontWeight: '700' }}>{program ? program.name : 'Programs'}</Text>
-          <Text style={{ fontSize: 15, color: theme.color.muted }}>{program ? `Your program · ${program.weeks} weeks, ${program.days.length} sessions a week` : 'Several weeks of workouts that build up, with deloads'}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '700' }}>{program ? program.name : 'Programs'}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 14, color: theme.color.muted }}>{program ? `Your program · ${program.weeks} weeks, ${program.days.length} sessions a week` : 'Weeks of workouts that build up'}</Text>
         </View>
         <Feather name="chevron-right" size={20} color={theme.color.muted} />
       </Row>
 
-      <View style={{ gap: theme.space.sm }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.space.sm, paddingVertical: 2 }}>
-          <Chip label="All" selected={filter.kind === 'all'} onPress={() => setFilter({ ...filter, kind: 'all' })} />
-          {ACTIVITY_KINDS.map(k => <Chip key={k} label={ACTIVITY[k].label} selected={filter.kind === k} onPress={() => setFilter({ ...filter, kind: filter.kind === k ? 'all' : k })} />)}
-          <Chip label="★ Favourites" selected={filter.favourites} onPress={() => setFilter({ ...filter, favourites: !filter.favourites })} />
-        </ScrollView>
-        <SortBar value={sort} onChange={setSort} />
-        {(workouts?.length ?? 0) > 6 && (
-          <TextInput value={filter.q} onChangeText={q => setFilter({ ...filter, q })} placeholder="Search by name" accessibilityLabel="Search activities"
-            style={{ borderRadius: theme.radius.pill, paddingHorizontal: theme.space.lg + 4, fontSize: 17, minHeight: 48, borderWidth: 1, borderColor: theme.color.line, backgroundColor: theme.color.surface }} />
-        )}
-      </View>
+      <ListBar
+        search={{ value: filter.q, onChange: q => setFilter({ ...filter, q }), placeholder: 'Search', label: 'Search activities' }}
+        favourites={{ on: filter.favourites, onChange: favourites => setFilter({ ...filter, favourites }) }}
+        filters={[{
+          label: 'Kind', value: filter.kind === 'all' ? undefined : filter.kind, options: ACTIVITY_KINDS.map(k => [k, ACTIVITY[k].label] as const),
+          onChange: k => setFilter({ ...filter, kind: (k as ActivityKind | undefined) ?? 'all' }),
+        }]}
+        sort={{ value: sort, onChange: setSort }}
+      />
 
       {quick.length > 0 && (
         <Animated.View entering={enter.fade} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
@@ -111,26 +107,28 @@ export default function ActivityScreen() {
       <Columns>
         {shown.map((w, i) => (
           <Animated.View key={w._id} entering={enter.item(i)} layout={layout}>
-            <View style={[cardStyle, { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, padding: 14, paddingLeft: 6 }]}>
+            <View style={[cardStyle, { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, paddingLeft: 4, paddingRight: 10 }]}>
               <Star on={!!w.favourite} label={w.name} onChange={f => void favourite({ id: w._id, favourite: f })} />
               <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${w.name}`} onPress={() => go({ pathname: '/workout/edit', params: { id: w._id } })}
                 style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, opacity: pressed ? 0.6 : 1 })}>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '700', color: theme.color.text }}>{w.name}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
-                    {filter.kind === 'all' && <KindTag kind={w.kind} />}
-                    {w.goal && <Text style={{ fontSize: 13, fontWeight: '600', color: theme.color.muted }}>{w.goal}</Text>}
-                    {!!usageLabel(sort.key, usageOf.get(w._id), now) && <Text style={{ fontSize: 13, fontWeight: '700', color: theme.color.accent, fontVariant: ['tabular-nums'] }}>{usageLabel(sort.key, usageOf.get(w._id), now)}</Text>}
+                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <KindIcon kind={w.kind} />
+                    <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '700', color: theme.color.text, flexShrink: 1 }}>{w.name}</Text>
                   </View>
-                  <Text numberOfLines={1} style={{ fontSize: 14, color: theme.color.muted }}>{w.blocks.map(describe).join(' + ')}</Text>
                   {all && <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{glance(w.blocks)}</Text>}
+                  <Text numberOfLines={1} style={{ fontSize: 13, color: theme.color.muted }}>
+                    {!!usageLabel(sort.key, usageOf.get(w._id), now) && <Text style={{ fontSize: 13, fontWeight: '700', color: theme.color.accent }}>{usageLabel(sort.key, usageOf.get(w._id), now)} · </Text>}
+                    {[w.goal, w.blocks.map(describe).join(' + ')].filter(Boolean).join(' · ')}
+                  </Text>
                 </View>
                 {all && columns > 1 && <BodyMap mode="heat" levels={workoutStats(w.blocks, id => exercises.get(id)).levels} scale={0.12} />}
               </Pressable>
-              <View style={{ gap: 2 }}>
-                <Button kind="secondary" label="Start" onPress={() => go({ pathname: '/session/coach', params: { workoutId: w._id } })} />
-                <EquipmentButton name={w.name} blocks={w.blocks} compact />
-              </View>
+              <EquipmentButton name={w.name} blocks={w.blocks} compact />
+              <Pressable accessibilityRole="button" accessibilityLabel={`Start ${w.name}`} hitSlop={4} onPress={() => go({ pathname: '/session/coach', params: { workoutId: w._id } })}
+                style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.accentPress : theme.color.accent })}>
+                <Feather name="play" size={19} color={theme.color.accentText} style={{ marginLeft: 3 }} />
+              </Pressable>
             </View>
           </Animated.View>
         ))}
@@ -140,9 +138,9 @@ export default function ActivityScreen() {
         <View style={{ gap: theme.space.xs }}>
           <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.muted }}>Climbing training to try</Text>
           {presets.map(([kind, name, detail]) => (
-            <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 56, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line }}>
+            <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, minHeight: 48, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 18, fontWeight: '600' }}>{name}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '600' }}>{name}</Text>
                 <Text style={{ fontSize: 14, color: theme.color.muted }}>{detail}</Text>
               </View>
               <Button kind="secondary" label="Start" onPress={async () => go({ pathname: '/session/coach', params: { workoutId: await training({ kind }) } })} />

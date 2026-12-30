@@ -8,6 +8,7 @@ import { ExercisePicker } from '@/components/exercise/ExercisePicker'
 import { GoalLine } from '@/components/goal/GoalLine'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
+import { Toggle } from '@/components/ui/Toggle'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { Segmented } from '@/components/ui/Segmented'
@@ -94,9 +95,9 @@ export default function Goals() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
               {COLOURS.map(c => <Chip key={c.key} label={c.label} selected={colour === c.key} onPress={() => setColour(c.key)} />)}
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
-              <Chip label="First tops only" selected={first} onPress={() => setFirst(!first)} />
-              <Chip label="In one session" selected={inSession} onPress={() => setInSession(!inSession)} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.space.xl }}>
+              <Toggle label="First tops only" on={first} onChange={setFirst} />
+              <Toggle label="In one session" on={inSession} onChange={setInSession} />
             </View>
           </>
         )}

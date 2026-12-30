@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useQuery } from 'convex/react'
 import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
@@ -12,7 +13,7 @@ import { theme } from '@/theme'
 
 type Props = { name: string; blocks: Block[]; planned?: boolean } // planned: a program session, whose own weights win
 
-/** Opens the list of what to set up for a workout. `compact` is a small text button, for cards. */
+/** Opens the list of what to set up for a workout. `compact` is just an icon, for cards. */
 export function EquipmentButton({ name, blocks, planned, compact }: Props & { compact?: boolean }) {
   const [open, setOpen] = useState(false)
   if (!blocks.some(b => b.exercises.length)) return null
@@ -20,8 +21,8 @@ export function EquipmentButton({ name, blocks, planned, compact }: Props & { co
     <>
       {compact ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Equipment for ${name}`} onPress={() => setOpen(true)}
-          style={({ pressed }) => ({ minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.sm, backgroundColor: pressed ? theme.color.soft : 'transparent' })}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.accent }}>Equipment</Text>
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.soft : 'transparent' })}>
+          <MaterialCommunityIcons name="dumbbell" size={22} color={theme.color.muted} />
         </Pressable>
       ) : <Button kind="secondary" label="Equipment" onPress={() => setOpen(true)} />}
       {open && (

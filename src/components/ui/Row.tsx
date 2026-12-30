@@ -10,7 +10,7 @@ export function Row({ onPress, children, style, label }: { onPress: () => void; 
       accessibilityLabel={label}
       onPress={onPress}
       style={state => [
-        { minHeight: 56, justifyContent: 'center', borderRadius: theme.radius.sm },
+        { minHeight: 48, justifyContent: 'center', borderRadius: theme.radius.sm },
         style,
         // `hovered` exists on web only; RN's types don't list it.
         { backgroundColor: state.pressed ? theme.color.soft : (state as { hovered?: boolean }).hovered ? theme.color.shade : 'transparent' },

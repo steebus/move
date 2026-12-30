@@ -9,12 +9,13 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
+      hitSlop={{ top: 5, bottom: 5 }}
       style={({ pressed }) => ({
-        paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', borderRadius: theme.radius.pill,
+        paddingHorizontal: 12, minHeight: 34, justifyContent: 'center', borderRadius: theme.radius.pill,
         borderWidth: 1, borderColor: selected ? theme.color.accent : theme.color.line,
         backgroundColor: selected ? theme.color.accent : pressed ? theme.color.soft : theme.color.surface,
       })}>
-      <Text style={{ fontSize: 15, color: selected ? theme.color.accentText : theme.color.text, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ fontSize: 14, color: selected ? theme.color.accentText : theme.color.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   )
 }

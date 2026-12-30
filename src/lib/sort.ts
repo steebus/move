@@ -6,6 +6,15 @@ export type Usage = { last?: number; times: number; e1rm?: number } // last done
 export const SORTS: [SortKey, string][] = [['name', 'A–Z'], ['recent', 'Days since'], ['times', 'Times done'], ['e1rm', '1RM']]
 export const DEFAULT_SORT: Sort = { key: 'name', reverse: false }
 
+// Each sort's name, running its natural way and reversed.
+const WAYS: Record<SortKey, [string, string]> = {
+  name: ['A–Z', 'Z–A'],
+  recent: ['Longest ago', 'Most recent'],
+  times: ['Most done', 'Least done'],
+  e1rm: ['1RM high–low', '1RM low–high'],
+}
+export const sortLabel = (s: Sort) => WAYS[s.key][s.reverse ? 1 : 0]
+
 /** Tapping the sort already on flips it; another starts in its natural direction. */
 export const tapSort = (s: Sort, key: SortKey): Sort => (s.key === key ? { key, reverse: !s.reverse } : { key, reverse: false })
 

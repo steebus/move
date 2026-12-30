@@ -14,12 +14,12 @@ export function KindPicker({ onPick, kinds = ACTIVITY_KINDS }: { onPick: (k: Act
         <Animated.View key={k} entering={enter.item(i)} style={{ flexBasis: '47%', flexGrow: 1 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${ACTIVITY[k].label}: ${ACTIVITY[k].hint}`} onPress={() => onPick(k)}
             style={({ pressed }) => ({
-              minHeight: 112, padding: theme.space.lg, gap: 6, borderRadius: theme.radius.md, borderWidth: 1,
+              minHeight: 88, padding: theme.space.md, gap: 3, borderRadius: theme.radius.md, borderWidth: 1,
               borderColor: theme.color.line, backgroundColor: pressed ? theme.color.soft : theme.color.surface,
             })}>
-            <Feather name={ACTIVITY[k].icon} size={24} color={theme.color.accent} />
-            <Text style={{ fontSize: 20, fontWeight: '700' }}>{ACTIVITY[k].label}</Text>
-            <Text style={{ fontSize: 14, color: theme.color.muted }}>{ACTIVITY[k].hint}</Text>
+            <Feather name={ACTIVITY[k].icon} size={20} color={theme.color.accent} />
+            <Text style={{ fontSize: 17, fontWeight: '700' }}>{ACTIVITY[k].label}</Text>
+            <Text style={{ fontSize: 13, color: theme.color.muted }}>{ACTIVITY[k].hint}</Text>
           </Pressable>
         </Animated.View>
       ))}
@@ -36,3 +36,8 @@ export function KindTag({ kind }: { kind: ActivityKind }) {
     </View>
   )
 }
+
+/** The kind as just its icon, for the start of a card's title. */
+export const KindIcon = ({ kind }: { kind: ActivityKind }) => (
+  <Feather name={ACTIVITY[kind].icon} size={16} color={theme.color.accent} accessibilityLabel={ACTIVITY[kind].label} />
+)

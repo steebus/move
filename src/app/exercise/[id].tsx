@@ -46,7 +46,7 @@ export default function ExercisePage() {
     <View style={{ gap: theme.space.lg }}>
       {lifts && history && <NextWeightCard exercise={exercise} lastSetAt={history[0]?.completedAt} fresh={spots.length === 0} />}
       <Animated.View entering={enter.fade} style={{ gap: theme.space.sm }}>
-        <Text style={{ fontSize: 18 }}>{exercise.equipment} · {exercise.type} · {exercise.pattern}</Text>
+        <Text style={{ fontSize: 16 }}>{exercise.equipment} · {exercise.type} · {exercise.pattern}</Text>
         {exercise.notes ? <Text style={{ fontSize: 17, color: theme.color.muted }}>{exercise.notes}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
           <AnimationButton exercise={exercise} />
@@ -54,21 +54,21 @@ export default function ExercisePage() {
         </View>
         <AnimationPicker open={picking} onClose={() => setPicking(false)} name={exercise.name} current={exercise.animation}
           onPick={animation => void setAnimation({ id: exercise._id, animation })} />
-        <BodyMap mode="show" primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} scale={0.8} />
+        <BodyMap mode="show" primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} scale={0.65} />
       </Animated.View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
         {BEST_LABELS.filter(([k]) => b[k] !== undefined).map(([k, label, unit], i) => {
           const value = `${Math.round(b[k]! * 10) / 10}${unit && ` ${unit}`}`
           return (
-            <Animated.View key={k} entering={enter.item(i)} style={[cardStyle, { minWidth: 140, flexGrow: 1, gap: 2 }]}>
-              <Text style={{ fontSize: 15, fontWeight: '600' }}>{label}</Text>
+            <Animated.View key={k} entering={enter.item(i)} style={[cardStyle, { paddingVertical: 10, minWidth: 100, flexGrow: 1, gap: 2 }]}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: theme.color.muted }}>{label}</Text>
               {k === 'e1rm' ? (
                 // The estimate is circled in red ballpoint, the way you'd mark a best in a paper log.
                 <View style={{ alignSelf: 'flex-start', borderWidth: 2, borderColor: theme.color.red, borderRadius: 999, paddingHorizontal: 12, transform: [{ rotate: '-3deg' }] }}>
-                  <Text style={{ fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value}</Text>
+                  <Text style={{ fontSize: 21, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value}</Text>
                 </View>
               ) : (
-                <Text style={{ fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value}</Text>
+                <Text style={{ fontSize: 21, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{value}</Text>
               )}
             </Animated.View>
           )
@@ -83,18 +83,18 @@ export default function ExercisePage() {
 
   const log = (
     <View style={{ gap: theme.space.lg }}>
-      <Text accessibilityRole="header" style={display(32)}>History</Text>
+      <Text accessibilityRole="header" style={display(24)}>History</Text>
       {history === undefined && <Text style={{ color: theme.color.muted, fontSize: 17 }}>Reading your log…</Text>}
       {history?.length === 0 && <Text style={{ color: theme.color.muted, fontSize: 17 }}>Not logged yet.</Text>}
       {[...sessions.values()].map(sets => (
         <View key={sets[0].sessionId}>
-          <Text style={{ fontSize: 19, fontWeight: '700', borderBottomWidth: theme.rule, borderColor: theme.color.line, paddingBottom: 4 }}>
+          <Text style={{ fontSize: 16, fontWeight: '700', borderBottomWidth: theme.rule, borderColor: theme.color.line, paddingBottom: 4 }}>
             {new Date(sets[0].startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
           </Text>
           {[...sets].reverse().map((s, i) => (
-            <View key={s._id} style={{ flexDirection: 'row', gap: theme.space.md, paddingVertical: 6, borderBottomWidth: theme.rule / 2, borderColor: theme.color.grid }}>
-              <Text style={{ width: 28, fontSize: 17, color: theme.color.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
-              <Text style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{shortSet(s)}</Text>
+            <View key={s._id} style={{ flexDirection: 'row', gap: theme.space.md, paddingVertical: 4, borderBottomWidth: theme.rule / 2, borderColor: theme.color.grid }}>
+              <Text style={{ width: 28, fontSize: 16, color: theme.color.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
+              <Text style={{ fontSize: 16, fontVariant: ['tabular-nums'] }}>{shortSet(s)}</Text>
             </View>
           ))}
         </View>

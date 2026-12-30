@@ -37,18 +37,18 @@ export function NextWeightCard({ exercise, lastSetAt, fresh }: { exercise: Doc<'
       <Text style={{ fontSize: 15, fontWeight: '600' }}>Next weight for 6 reps</Text>
       {next ? (
         <View>
-          <Text style={[numeral(48), { color: theme.color.accent }]}>{kg(next.weight)}</Text>
-          <Text style={{ fontSize: 16, color: theme.color.muted }}>{why(next)}</Text>
+          <Text style={[numeral(36), { color: theme.color.accent }]}>{kg(next.weight)}</Text>
+          <Text style={{ fontSize: 15, color: theme.color.muted }}>{why(next)}</Text>
         </View>
       ) : guess ? (
         <View style={{ gap: 2 }}>
-          <Text style={[numeral(48), { color: theme.color.accent }]}>~{kg(guess.weight)}</Text>
-          <Text style={{ fontSize: 16 }}>Estimated 1RM ~{Math.round(guess.e1rm)} kg</Text>
-          <Text style={{ fontSize: 16, fontWeight: '700' }}>{guess.label} confidence ({Math.round(guess.trust * 100)}/100)</Text>
-          <Text style={{ fontSize: 16, color: theme.color.muted }}>A guess from {guess.from.join(', ')}. Your own sets replace it once you log this.</Text>
+          <Text style={[numeral(36), { color: theme.color.accent }]}>~{kg(guess.weight)}</Text>
+          <Text style={{ fontSize: 15 }}>Estimated 1RM ~{Math.round(guess.e1rm)} kg</Text>
+          <Text style={{ fontSize: 15, fontWeight: '700' }}>{guess.label} confidence ({Math.round(guess.trust * 100)}/100)</Text>
+          <Text style={{ fontSize: 15, color: theme.color.muted }}>A guess from {guess.from.join(', ')}. Your own sets replace it once you log this.</Text>
         </View>
       ) : (
-        <Text style={{ fontSize: 16, color: theme.color.muted }}>Finish a workout with this exercise, with a weight, to get one.</Text>
+        <Text style={{ fontSize: 15, color: theme.color.muted }}>Finish a workout with this exercise, with a weight, to get one.</Text>
       )}
     </Animated.View>
   )

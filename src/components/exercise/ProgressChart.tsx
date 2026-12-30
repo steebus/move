@@ -5,7 +5,7 @@ import { Text } from '@/components/ui/Text'
 import { METRIC_LABEL, type Metric } from '@/lib/progress'
 import { display, theme } from '@/theme'
 
-const H = 200
+const H = 170
 const PAD = { l: 44, r: 12, t: 14, b: 26 }
 const round = (v: number) => Math.round(v * 10) / 10
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
@@ -37,8 +37,8 @@ export function ProgressChart({ metric, points, label: labelOverride, unit: unit
   return (
     <View style={{ gap: theme.space.sm }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: theme.space.sm }}>
-        <Text accessibilityRole="header" style={display(26)}>{label}</Text>
-        <Text style={{ fontSize: 16 }}>
+        <Text accessibilityRole="header" style={display(22)}>{label}</Text>
+        <Text style={{ fontSize: 15 }}>
           {change >= 0 ? '+' : ''}{change}{unit && ` ${unit}`} over {points.length} {ringBest ? 'sessions' : 'entries'}
         </Text>
       </View>
@@ -78,7 +78,7 @@ export function ProgressChart({ metric, points, label: labelOverride, unit: unit
           </View>
         )}
       </View>
-      <Text style={{ fontSize: 16, fontVariant: ['tabular-nums'] }}>
+      <Text style={{ fontSize: 15, fontVariant: ['tabular-nums'] }}>
         {day(p.at)}: <Text style={{ fontWeight: '700' }}>{round(p.value)}{unit && ` ${unit}`}</Text>
         {ringBest && shown === best ? <Text style={{ color: theme.color.red, fontWeight: '700' }}>  best</Text> : null}
       </Text>

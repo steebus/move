@@ -14,7 +14,7 @@ export function Field({ label, ...input }: { label: string } & TextInputProps) {
         {...input}
         onFocus={e => { setFocus(true); input.onFocus?.(e) }}
         onBlur={e => { setFocus(false); input.onBlur?.(e) }}
-        style={[{ borderWidth: focus ? 2 : 1, borderColor: focus ? theme.color.accent : theme.color.line, backgroundColor: theme.color.field, borderRadius: theme.radius.sm, paddingHorizontal: focus ? 13 : 14, paddingVertical: focus ? 11 : 12, fontSize: 17, minHeight: 48, outlineStyle: 'none' } as never, input.style]}
+        style={[{ borderWidth: focus ? 2 : 1, borderColor: focus ? theme.color.accent : theme.color.line, backgroundColor: theme.color.field, borderRadius: theme.radius.sm, paddingHorizontal: focus ? 13 : 14, paddingVertical: focus ? 8 : 9, fontSize: 16, minHeight: 44, outlineStyle: 'none' } as never, input.style]}
       />
     </View>
   )

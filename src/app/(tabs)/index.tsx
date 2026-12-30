@@ -73,19 +73,19 @@ export default function Home() {
   }, [sets, exercises, range, win])
 
   const hero = (bg: string, children: ReactNode) => (
-    <Animated.View entering={enter.item()} style={{ backgroundColor: bg, borderRadius: theme.radius.lg, padding: theme.space.xl, gap: theme.space.md, boxShadow: theme.lift }}>
+    <Animated.View entering={enter.item()} style={{ backgroundColor: bg, borderRadius: theme.radius.lg, padding: theme.space.lg, gap: 10, boxShadow: theme.lift }}>
       {children}
     </Animated.View>
   )
   const onCobalt = { color: theme.color.accentText }
-  const start = active === undefined ? <View style={{ height: 180 }} /> : active ? hero(theme.color.highlight, <>
-    <Text style={[display(34), { color: theme.color.ink }]}>Workout in progress</Text>
-    <Button size="xl" label="Resume" onPress={() => go('/session/coach')} />
+  const start = active === undefined ? <View style={{ height: 140 }} /> : active ? hero(theme.color.highlight, <>
+    <Text style={[display(28), { color: theme.color.ink }]}>Workout in progress</Text>
+    <Button size="lg" label="Resume" onPress={() => go('/session/coach')} />
   </>) : climbing ? hero(theme.color.highlight, <>
-    <Text style={[display(34), { color: theme.color.ink }]}>Climbing session in progress</Text>
-    <Button size="xl" label="Back to it" onPress={() => go('/climb/session')} />
+    <Text style={[display(28), { color: theme.color.ink }]}>Climbing session in progress</Text>
+    <Button size="lg" label="Back to it" onPress={() => go('/climb/session')} />
   </>) : sickness ? hero(theme.color.sickSoft, <>
-    <Text style={[display(40), { color: theme.color.sickText }]}>Rest day</Text>
+    <Text style={[display(32), { color: theme.color.sickText }]}>Rest day</Text>
     <Text style={{ fontSize: 17, color: theme.color.sickText }}>Off sick since {new Date(sickness.startedOn + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}{sickness.note ? ` · ${sickness.note}` : ''}</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm }}>
       <Button label="I'm better" onPress={() => go({ pathname: '/injury/edit', params: { id: sickness._id } })} />
@@ -93,26 +93,26 @@ export default function Home() {
     </View>
   </>) : next?.date === today ? hero(theme.color.accent, <>
     <Text style={[{ fontSize: 15, fontWeight: '700', opacity: 0.8 }, onCobalt]}>Planned today{next.time ? ` · ${next.time}` : ''}</Text>
-    <Text style={[display(44), onCobalt]}>{next.workoutName}</Text>
-    <Button kind="next" size="xl" label="Start it" onPress={() => go(next.type === 'climb' ? '/climb/session' : { pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
+    <Text style={[display(32), onCobalt]}>{next.workoutName}</Text>
+    <Button kind="next" size="lg" label="Start it" onPress={() => go(next.type === 'climb' ? '/climb/session' : { pathname: '/session/coach', params: { workoutId: next.workoutId } })} />
     <Pressable accessibilityRole="button" onPress={() => setChoosing('any')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
       <Text style={[{ fontWeight: '700', textDecorationLine: 'underline' }, onCobalt]}>Start something else</Text>
     </Pressable>
-  </>) : program === undefined ? <View style={{ height: 180 }} /> : program?.next ? hero(theme.color.accent, <>
+  </>) : program === undefined ? <View style={{ height: 140 }} /> : program?.next ? hero(theme.color.accent, <>
     <Pressable accessibilityRole="button" accessibilityLabel={`${program.program.name}: open the program`} onPress={() => go({ pathname: '/program/[id]', params: { id: program.program._id } })} style={{ minHeight: 44, justifyContent: 'center' }}>
       <Text style={[{ fontSize: 15, fontWeight: '700', opacity: 0.85 }, onCobalt]}>{program.program.name} · week {program.week} of {program.program.weeks}{program.deload ? ' · deload' : ''} ›</Text>
     </Pressable>
-    <Text style={[display(44), onCobalt]}>{program.next.name}</Text>
-    <Button kind="next" size="xl" label="Start it" onPress={() => go({ pathname: '/session/coach', params: { programId: program.program._id } }, program.next!.kind)} />
+    <Text style={[display(32), onCobalt]}>{program.next.name}</Text>
+    <Button kind="next" size="lg" label="Start it" onPress={() => go({ pathname: '/session/coach', params: { programId: program.program._id } }, program.next!.kind)} />
     <Pressable accessibilityRole="button" onPress={() => setChoosing('any')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
       <Text style={[{ fontWeight: '700', textDecorationLine: 'underline' }, onCobalt]}>Start something else</Text>
     </Pressable>
   </>) : hero(theme.color.accent, <>
-    <Text style={[display(44), onCobalt]}>Ready when you are</Text>
-    <Button kind="next" size="xl" label="Start" onPress={() => setChoosing('any')} />
+    <Text style={[display(32), onCobalt]}>Ready when you are</Text>
+    <Button kind="next" size="lg" label="Start" onPress={() => setChoosing('any')} />
     <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
       {ACTIVITY_KINDS.map(k => (
-        <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Start: ${ACTIVITY[k].label}`} onPress={() => setChoosing(k)} style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: theme.radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.onAccentPress : theme.color.onAccentHover })}>
+        <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Start: ${ACTIVITY[k].label}`} onPress={() => setChoosing(k)} style={({ pressed }) => ({ flex: 1, minHeight: 42, borderRadius: theme.radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.onAccentPress : theme.color.onAccentHover })}>
           <Text style={[{ fontWeight: '700', fontSize: 15 }, onCobalt]}>{ACTIVITY[k].label}</Text>
         </Pressable>
       ))}
@@ -132,20 +132,20 @@ export default function Home() {
   )
 
   const heat = (
-    <Animated.View entering={enter.item()} style={[cardStyle, { gap: theme.space.lg, padding: theme.space.xl }]}>
+    <Animated.View entering={enter.item()} style={[cardStyle, { gap: theme.space.md }]}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <Text accessibilityRole="header" style={display(30)}>What you've trained</Text>
+          <Text accessibilityRole="header" style={display(22)}>What you've trained</Text>
           {!!sets?.length && <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.accent }}>{sets.length} {sets.length === 1 ? 'set' : 'sets'}</Text>}
         </View>
         <Segmented label="Window" value={win} onChange={setWin} options={WINDOWS} />
       </View>
       {loaded ? (
         <Animated.View entering={enter.fade}>
-          <BodyMap mode="heat" levels={levels} injured={hurt} sick={!!sickness} scale={wide ? 1.15 : 0.85} />
+          <BodyMap mode="heat" levels={levels} injured={hurt} sick={!!sickness} scale={wide ? 1 : 0.7} />
         </Animated.View>
       ) : (
-        <View style={{ height: 400 * (wide ? 1 : 0.85), alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ height: 400 * (wide ? 1 : 0.7), alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: theme.color.muted, fontSize: 17 }}>Reading your log…</Text>
         </View>
       )}
@@ -177,33 +177,33 @@ export default function Home() {
 
   const week = (recent ?? []).length
   const side = (
-    <View style={{ gap: theme.space.lg }}>
+    <View style={{ gap: theme.space.md }}>
       {next && next.date !== today && (
-        <Row onPress={() => go('/calendar')} style={[cardStyle, { padding: theme.space.lg }]}>
+        <Row onPress={() => go('/calendar')} style={[cardStyle, { gap: 0, paddingVertical: 8 }]}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: theme.color.muted }}>Next planned</Text>
-          <Text style={{ fontSize: 20, fontWeight: '700' }}>{next.workoutName} · {new Date(next.date + 'T00:00').toLocaleDateString(undefined, { weekday: 'long' })}{next.time ? ` ${next.time}` : ''}</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700' }}>{next.workoutName} · {new Date(next.date + 'T00:00').toLocaleDateString(undefined, { weekday: 'long' })}{next.time ? ` ${next.time}` : ''}</Text>
         </Row>
       )}
       <View style={cardStyle}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <Text accessibilityRole="header" style={display(24)}>This week</Text>
+          <Text accessibilityRole="header" style={display(22)}>This week</Text>
           {week > 0 && <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.accent }}>{week} {week === 1 ? 'activity' : 'activities'}</Text>}
         </View>
         {recent?.length === 0 && <Text style={{ fontSize: 17, color: theme.color.muted }}>Nothing logged yet this week.</Text>}
         {[...(recent ?? [])].reverse().map(r => (
           <Row key={r._id} onPress={() => go({ pathname: '/session/[id]', params: { id: r._id } }, r.kind)} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingHorizontal: theme.space.xs }}>
             <Tick size={18} />
-            <Text style={{ fontSize: 18, fontWeight: '600', flex: 1 }}>{r.workoutName}</Text>
+            <Text style={{ fontSize: 16, fontWeight: '600', flex: 1 }}>{r.workoutName}</Text>
             <Text style={{ fontSize: 15, color: theme.color.muted }}>{new Date(r.startedAt).toLocaleDateString(undefined, { weekday: 'short' })}</Text>
           </Row>
         ))}
       </View>
       <View style={cardStyle}>
-        <Text accessibilityRole="header" style={display(24)}>Goals</Text>
+        <Text accessibilityRole="header" style={display(22)}>Goals</Text>
         {goals?.map(g => <GoalLine key={g._id} goal={g} />)}
         <Button kind={goals?.length === 0 ? 'next' : 'ghost'} label={goals?.length ? 'Edit goals' : 'Set a goal'} onPress={() => go('/goals')} style={{ alignSelf: 'flex-start' }} />
       </View>
-      <Row onPress={() => go('/injuries')} style={[cardStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: theme.space.lg }]}>
+      <Row onPress={() => go('/injuries')} style={[cardStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }]}>
         <Text style={{ fontSize: 17, fontWeight: '600', color: hurt.length ? theme.color.red : theme.color.text, flexShrink: 1 }}>
           {current.length ? [hurt.length && `${hurt.length} ${hurt.length === 1 ? 'injury' : 'injuries'} healing`, sickness && 'Off sick'].filter(Boolean).join(' · ') : 'Injuries & sickness'}
         </Text>

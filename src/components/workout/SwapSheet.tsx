@@ -1,9 +1,8 @@
 import { useQuery } from 'convex/react'
 import { useState } from 'react'
-import { View } from 'react-native'
 import { api } from '../../../convex/_generated/api'
 import type { Doc } from '../../../convex/_generated/dataModel'
-import { Chip } from '@/components/ui/Chip'
+import { Toggle } from '@/components/ui/Toggle'
 import { Row } from '@/components/ui/Row'
 import { Sheet } from '@/components/ui/Sheet'
 import { Text } from '@/components/ui/Text'
@@ -33,18 +32,15 @@ export function SwapSheet({ exercise, inWorkout, kind, onPick, onClose }: {
     <Sheet popup open={!!exercise} onClose={onClose} title={exercise ? `Swap ${exercise.name}` : ''}>
       {exercise && <Text style={{ color: theme.color.muted }}>Also works your {labels(exercise.primaryMuscles).toLowerCase()}, closest first.</Text>}
       {where !== 'gym' && (
-        <View style={{ flexDirection: 'row', gap: theme.space.sm, marginTop: theme.space.sm }}>
-          <Chip label={where === 'mine' ? 'My equipment' : 'Bodyweight'} selected={!everything} onPress={() => setEverything(false)} />
-          <Chip label="Any equipment" selected={everything} onPress={() => setEverything(true)} />
-        </View>
+        <Toggle label={where === 'mine' ? 'Only my equipment' : 'Only bodyweight'} on={!everything} onChange={on => setEverything(!on)} />
       )}
       {shown?.length === 0 && (
         <Text style={{ marginTop: theme.space.md }}>{all!.length ? 'Nothing for these muscles with that equipment.' : 'Nothing else in your library works these muscles.'}</Text>
       )}
       {shown?.map(({ e, sore }) => (
         <Row key={e._id} onPress={() => onPick(e)} style={{ paddingVertical: theme.space.sm, paddingHorizontal: theme.space.xs, borderBottomWidth: theme.rule / 2, borderColor: theme.color.line }}>
-          <Text style={{ fontSize: 18, fontWeight: '600' }}>{e.favourite ? '★ ' : ''}{e.name}</Text>
-          <Text style={{ color: theme.color.muted, fontSize: 15 }}>{labels(e.primaryMuscles)} · {e.equipment}</Text>
+          <Text style={{ fontSize: 16, fontWeight: '600' }}>{e.favourite ? '★ ' : ''}{e.name}</Text>
+          <Text style={{ color: theme.color.muted, fontSize: 14 }}>{labels(e.primaryMuscles)} · {e.equipment}</Text>
           {sore.length > 0 && <Text style={{ fontSize: 14, color: theme.color.red }}>Injured: {sore.join(', ')}</Text>}
         </Row>
       ))}

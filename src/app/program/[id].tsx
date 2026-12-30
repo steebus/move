@@ -20,7 +20,7 @@ import { useLayout } from '@/layout'
 import { weekLabel } from '@/lib/program'
 import { display, theme } from '@/theme'
 
-const H2 = ({ children }: { children: string }) => <Text accessibilityRole="header" style={display(30)}>{children}</Text>
+const H2 = ({ children }: { children: string }) => <Text accessibilityRole="header" style={display(24)}>{children}</Text>
 
 /** A program: what's next in full, what the app would change, the weeks ahead, and everything you can override. */
 export default function ProgramPage() {
@@ -48,20 +48,20 @@ export default function ProgramPage() {
   }
 
   const upNext = (
-    <View style={[cardStyle, { padding: theme.space.xl, gap: theme.space.md }]}>
+    <View style={[cardStyle, { gap: 10 }]}>
       <Text style={{ fontWeight: '700', color: theme.color.accent }}>{view.done ? 'Finished' : `Week ${week} of ${p.weeks} · session ${day + 1} of ${days.length}`}</Text>
       {view.done ? <>
-        <Text style={display(36)}>All {p.weeks} weeks done</Text>
+        <Text style={display(28)}>All {p.weeks} weeks done</Text>
         <Button size="lg" label="Run it again" onPress={() => jump(0, 'Back to week 1')} />
       </> : !next ? <>
-        <Text style={display(36)}>That workout was deleted</Text>
+        <Text style={display(28)}>That workout was deleted</Text>
         <Text>Swap another in, or skip it.</Text>
         <View style={{ flexDirection: 'row', gap: theme.space.sm }}>
           <Button label="Edit program" onPress={() => go({ pathname: '/program/edit', params: { id: p._id } })} />
           <Button kind="secondary" label="Skip it" onPress={() => jump(p.position + 1, 'Skipped')} />
         </View>
       </> : <>
-        <Text style={display(36)}>{next.name}</Text>
+        <Text style={display(28)}>{next.name}</Text>
         <Text style={{ color: theme.color.muted }}>{weekLabel(p.goal, week, p.deloads)}</Text>
         {next.blocks.map((b, i) => (
           <View key={i} style={{ borderTopWidth: theme.rule, borderColor: theme.color.line, paddingTop: theme.space.sm }}>
@@ -102,7 +102,7 @@ export default function ProgramPage() {
         const deload = p.deloads.includes(w)
         const past = w < week || view.done
         return (
-          <View key={w} style={[cardStyle, { padding: theme.space.lg, opacity: past ? 0.6 : 1, borderColor: w === week && !view.done ? theme.color.accent : theme.color.line }]}>
+          <View key={w} style={[cardStyle, { opacity: past ? 0.6 : 1, borderColor: w === week && !view.done ? theme.color.accent : theme.color.line }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 18, fontWeight: '700' }}>Week {w}</Text>
@@ -124,7 +124,7 @@ export default function ProgramPage() {
   )
 
   const side = (
-    <View style={{ gap: theme.space.xl }}>
+    <View style={{ gap: theme.space.lg }}>
       {view.suggestions.map(s => <SuggestionCard key={s.key} programId={p._id} suggestion={s} />)}
       {p.changes.length > 0 && (
         <View style={{ gap: theme.space.xs }}>
@@ -154,8 +154,8 @@ export default function ProgramPage() {
   return (
     <Screen title={p.name} edges={['bottom']} overlay={toast} right={<Button kind="secondary" label="Edit" onPress={() => go({ pathname: '/program/edit', params: { id: p._id } })} />}>
       {wide ? (
-        <View style={{ flexDirection: 'row', gap: theme.space.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, minWidth: 0, gap: theme.space.xl }}>{upNext}{hasSide && side}</View>
+        <View style={{ flexDirection: 'row', gap: theme.space.lg, alignItems: 'flex-start' }}>
+          <View style={{ flex: 1, minWidth: 0, gap: theme.space.lg }}>{upNext}{hasSide && side}</View>
           <View style={{ flex: 1, minWidth: 0 }}>{weeks}</View>
         </View>
       ) : <>{upNext}{hasSide && side}{weeks}</>}

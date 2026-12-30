@@ -34,9 +34,9 @@ export function ExercisePicker({ open, onClose, onPick, kind = 'mixed' }: { open
         return (
           <Animated.View key={e._id} entering={enter.item(i)} style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: theme.rule / 2, borderColor: theme.color.line }}>
             <View style={{ flex: 1 }}>
-              <Row onPress={() => { onPick(e._id); setFilter({}); onClose() }} style={{ paddingVertical: theme.space.sm, paddingHorizontal: theme.space.xs }}>
-                <Text style={{ fontSize: 18, fontWeight: '600' }}>{e.name}</Text>
-                <Text style={{ color: theme.color.muted, fontSize: 15 }}>{e.primaryMuscles.map(m => MUSCLE_LABELS[m as Muscle] ?? m).join(', ')} · {e.equipment}</Text>
+              <Row onPress={() => { onPick(e._id); setFilter({}); onClose() }} style={{ paddingVertical: 4, paddingHorizontal: theme.space.xs }}>
+                <Text style={{ fontSize: 16, fontWeight: '600' }}>{e.name}</Text>
+                <Text style={{ color: theme.color.muted, fontSize: 14 }}>{e.primaryMuscles.map(m => MUSCLE_LABELS[m as Muscle] ?? m).join(', ')} · {e.equipment}</Text>
                 {sore.length > 0 && <Text style={{ fontSize: 14, color: theme.color.red }}>Injured: {sore.join(', ')}</Text>}
               </Row>
             </View>

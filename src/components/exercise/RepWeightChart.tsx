@@ -5,7 +5,7 @@ import { Text } from '@/components/ui/Text'
 import type { Spot } from '@/lib/progress'
 import { display, theme } from '@/theme'
 
-const H = 240
+const H = 210
 const PAD = { l: 44, r: 20, t: 20, b: 44 }
 const HIT = 32
 const round = (v: number) => Math.round(v * 10) / 10
@@ -35,7 +35,7 @@ export function RepWeightChart({ spots }: { spots: Spot[] }) {
 
   return (
     <View style={{ gap: theme.space.sm }}>
-      <Text accessibilityRole="header" style={display(26)}>Weight and reps</Text>
+      <Text accessibilityRole="header" style={display(22)}>Weight and reps</Text>
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ height: H, borderWidth: theme.rule, borderColor: theme.color.line }}>
         {w > 0 && (
           <>
@@ -60,13 +60,13 @@ export function RepWeightChart({ spots }: { spots: Spot[] }) {
         )}
       </View>
       {shown ? (
-        <Text style={{ fontSize: 16, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontSize: 15, fontVariant: ['tabular-nums'] }}>
           <Text style={{ fontWeight: '700' }}>{shown.reps} × {shown.weight} kg</Text>: {shown.count} {shown.count === 1 ? 'set' : 'sets'}, last {day(shown.last)}
         </Text>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.space.sm }}>
           <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: theme.color.text, backgroundColor: theme.color.highlight }} />
-          <Text style={{ fontSize: 16 }}>Latest session. Bigger dots are more sets.</Text>
+          <Text style={{ fontSize: 15 }}>Latest session. Bigger dots are more sets.</Text>
         </View>
       )}
     </View>

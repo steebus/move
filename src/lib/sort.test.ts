@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { doneLabel, sinceLabel, sortItems, tapSort, usageLabel, workoutUsage } from './sort'
+import { doneLabel, sinceLabel, sortItems, sortLabel, tapSort, usageLabel, workoutUsage } from './sort'
 
 const DAY = 86_400_000
 const now = 100 * DAY
@@ -42,6 +42,8 @@ test('tapping the same sort flips it; another starts fresh', () => {
 })
 
 test('labels', () => {
+  expect(sortLabel({ key: 'recent', reverse: false })).toBe('Longest ago')
+  expect(sortLabel({ key: 'name', reverse: true })).toBe('Z–A')
   expect(sinceLabel(undefined, now)).toBe('never')
   expect(sinceLabel(now - 3 * 3_600_000, now)).toBe('today')
   expect(sinceLabel(now - DAY, now)).toBe('1 day ago')

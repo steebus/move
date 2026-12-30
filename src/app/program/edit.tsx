@@ -138,7 +138,7 @@ export default function EditProgram() {
         <Label>Sessions, in order</Label>
         {days.length === 0 && <Text style={{ color: theme.color.muted }}>Add your own workouts, generate them, or mix the two.</Text>}
         {days.map((d, i) => (
-          <View key={d.key} style={[cardStyle, { padding: theme.space.lg }]}>
+          <View key={d.key} style={cardStyle}>
             <Text style={{ fontSize: 18, fontWeight: '700' }}>{i + 1}. {d.name}</Text>
             {d.made && <Text style={{ color: theme.color.muted }}>{d.made.blocks.map(b => byId.get(b.exercises[0].exerciseId)).join(', ')}</Text>}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>

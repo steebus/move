@@ -10,6 +10,7 @@ import { ExercisePicker } from '@/components/exercise/ExercisePicker'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { Chip } from '@/components/ui/Chip'
+import { Toggle } from '@/components/ui/Toggle'
 import { Field, Label } from '@/components/ui/Field'
 import { Screen } from '@/components/ui/Screen'
 import { BlockCard } from '@/components/workout/BlockCard'
@@ -205,8 +206,7 @@ export default function EditWorkout() {
       <Field label="Notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 70 }} />
       {(planDate || existing?.oneOff) && (
         <View style={{ gap: theme.space.sm }}>
-          <Label>Use it again?</Label>
-          <Segmented label="Use it again" value={keep} onChange={setKeep} options={[['once', 'Just this once'], ['keep', 'Save to my activities']]} />
+          <Toggle label="Save to my activities" on={keep === 'keep'} onChange={on => setKeep(on ? 'keep' : 'once')} />
           {keep === 'once' && <Text style={{ color: theme.color.muted }}>You can still save it later, from the calendar or after you've done it.</Text>}
         </View>
       )}

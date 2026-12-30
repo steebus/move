@@ -36,13 +36,14 @@ export function Button({ label, children, onPress, kind = 'primary', size = 'md'
   const scale = useSharedValue(1)
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
   const l = look[kind]
-  const pad = { md: 10, lg: 14, xl: 20 }[size]
+  const pad = { md: 8, lg: 11, xl: 15 }[size]
   return (
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
+      hitSlop={size === 'md' ? 4 : undefined} // smaller to look at, still a 48 dp target
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
@@ -52,15 +53,15 @@ export function Button({ label, children, onPress, kind = 'primary', size = 'md'
         {
           backgroundColor: hover && !disabled ? l.hover : l.bg,
           borderWidth: l.edge ? 1 : 0, borderColor: l.edge,
-          paddingVertical: pad, paddingHorizontal: kind === 'ghost' ? 12 : pad + 10,
+          paddingVertical: pad, paddingHorizontal: kind === 'ghost' ? 12 : pad + 8,
           borderRadius: size === 'md' ? theme.radius.sm : theme.radius.md, alignItems: 'center', justifyContent: 'center',
-          minHeight: { md: 48, lg: 60, xl: 76 }[size], opacity: disabled ? 0.45 : 1,
+          minHeight: { md: 40, lg: 50, xl: 62 }[size], opacity: disabled ? 0.45 : 1,
         },
         anim,
         style,
       ]}>
       {children ?? (
-        <Text numberOfLines={1} style={{ color: l.ink, fontWeight: '700', fontSize: { md: 16, lg: 20, xl: 26 }[size] }}>
+        <Text numberOfLines={1} style={{ color: l.ink, fontWeight: '700', fontSize: { md: 15, lg: 18, xl: 22 }[size] }}>
           {label}
         </Text>
       )}

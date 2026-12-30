@@ -19,15 +19,15 @@ export function Sheet({ open, onClose, title, popup, children }: { popup?: boole
       <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', padding: popup ? theme.space.lg : 0 }}>
         <Pressable style={{ position: 'absolute', inset: 0, backgroundColor: theme.color.scrim } as never} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         <View style={{
-          width: '100%', maxWidth: wide ? 560 : undefined, backgroundColor: theme.color.surface, padding: theme.space.xl,
-          paddingBottom: theme.space.xl + (wide ? 0 : insets.bottom), maxHeight: '85%', overflow: 'hidden',
+          width: '100%', maxWidth: wide ? 560 : undefined, backgroundColor: theme.color.surface, padding: theme.space.lg + 2,
+          paddingBottom: theme.space.lg + 2 + (wide ? 0 : insets.bottom), maxHeight: '85%', overflow: 'hidden',
           borderTopLeftRadius: theme.radius.lg, borderTopRightRadius: theme.radius.lg,
           borderBottomLeftRadius: wide ? theme.radius.lg : 0, borderBottomRightRadius: wide ? theme.radius.lg : 0,
           boxShadow: '0px 12px 40px rgba(14,18,32,0.25)',
         }}>
           {!wide && <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: theme.color.line, marginTop: -8, marginBottom: theme.space.md }} />}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.sm, marginBottom: theme.space.md }}>
-            <Text accessibilityRole="header" style={[display(30), { flex: 1 }]}>{title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.sm, marginBottom: theme.space.sm }}>
+            <Text accessibilityRole="header" style={[display(26), { flex: 1 }]}>{title}</Text>
             {popup && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} onPress={onClose}
                 style={({ pressed }) => ({ width: 48, height: 48, marginTop: -8, marginRight: -12, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? theme.color.soft : 'transparent' })}>

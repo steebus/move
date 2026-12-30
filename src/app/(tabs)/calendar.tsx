@@ -13,7 +13,7 @@ import { Field } from '@/components/ui/Field'
 import { Tick } from '@/components/ui/Hatch'
 import { Row } from '@/components/ui/Row'
 import { cardStyle, Screen } from '@/components/ui/Screen'
-import { Segmented } from '@/components/ui/Segmented'
+import { Toggle } from '@/components/ui/Toggle'
 import { useToast } from '@/components/ui/Toast'
 import { Text } from '@/components/ui/Text'
 import { dayKey, monthGrid, planStatus, sickOn } from '@/lib/calendar'
@@ -61,7 +61,7 @@ export default function Calendar() {
   const grid = (
     <View style={[cardStyle, { padding: wide ? theme.space.lg : theme.space.md, gap: theme.space.md }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.sm }}>
-        <Text accessibilityRole="header" style={[display(28), { flex: 1, paddingLeft: theme.space.xs }]}>{title}</Text>
+        <Text accessibilityRole="header" style={[display(24), { flex: 1, paddingLeft: theme.space.xs }]}>{title}</Text>
         <NavArrow dir="left" onPress={() => shift(-1)} />
         <NavArrow dir="right" onPress={() => shift(1)} />
       </View>
@@ -81,7 +81,7 @@ export default function Calendar() {
                   accessibilityLabel={`${parseKey(c.key).toDateString()}: ${s.length} done, ${open.length} planned${sick ? ', sick' : ''}`}
                   onPress={() => setSelected(c.key)}
                   style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
-                    flex: 1, minWidth: 0, minHeight: wide ? 100 : 56, padding: wide ? 6 : 4, gap: 3, borderRadius: theme.radius.sm,
+                    flex: 1, minWidth: 0, minHeight: wide ? 84 : 46, padding: wide ? 6 : 4, gap: 3, borderRadius: theme.radius.sm,
                     backgroundColor: sick ? theme.color.sickSoft : pressed ? theme.color.soft : hovered ? theme.color.shade : 'transparent',
                     borderWidth: 2, borderColor: isSel ? theme.color.accent : 'transparent', opacity: c.inMonth ? 1 : 0.4,
                   }) as never}>
@@ -121,7 +121,7 @@ export default function Calendar() {
   const canPlan = selected >= today
   const panel = (
     <View style={[cardStyle, { gap: theme.space.md }]}>
-      <Text accessibilityRole="header" style={display(30)}>
+      <Text accessibilityRole="header" style={display(24)}>
         {parseKey(selected).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
       </Text>
       {sel.sick && (
@@ -203,7 +203,7 @@ export default function Calendar() {
         header={k => (
           <View style={{ gap: theme.space.md, marginBottom: theme.space.md }}>
             {sheet === 'log' && k !== 'run' && <>
-              <Segmented label="How much detail" value={detail} onChange={setDetail} options={[['done', 'Just mark it done'], ['sets', 'Enter my sets']]} />
+              <Toggle label="Enter my sets" on={detail === 'sets'} onChange={on => setDetail(on ? 'sets' : 'done')} />
               <Text style={{ fontSize: 14, color: theme.color.muted }}>
                 {detail === 'done' ? 'Logs it as written, so it counts on the calendar and the body map.' : 'Logs it as written, then opens it so you can correct each set.'}
               </Text>

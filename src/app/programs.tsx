@@ -23,7 +23,7 @@ export default function Programs() {
       {all?.map(p => {
         const done = p.position >= p.weeks * p.days.length
         return (
-          <Row key={p._id} onPress={() => go({ pathname: '/program/[id]', params: { id: p._id } })} style={[cardStyle, { padding: theme.space.lg, gap: 2 }]}>
+          <Row key={p._id} onPress={() => go({ pathname: '/program/[id]', params: { id: p._id } })} style={[cardStyle, { gap: 2 }]}>
             {p.active && <Text style={{ fontSize: 14, fontWeight: '700', color: theme.color.accent }}>Current</Text>}
             <Text style={{ fontSize: 20, fontWeight: '700' }}>{p.name}</Text>
             <View><Text style={{ color: theme.color.muted }}>{done ? 'Finished' : `Week ${slotAt(p.position, p.days.length).week} of ${p.weeks}`} · {p.days.length} {p.days.length === 1 ? 'session' : 'sessions'} a week</Text></View>
