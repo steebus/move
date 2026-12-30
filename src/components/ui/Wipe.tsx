@@ -51,7 +51,8 @@ export function WipeLayer() {
   const bright = useLayer(0.14)
   const deep = useLayer(0)
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    // Clipped: the bands overhang the screen, and a phone browser would widen the whole page (and every sheet) to fit them.
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
       <Animated.View style={[styles.band, { height: span, backgroundColor: colours[1] }, bright]} />
       <Animated.View style={[styles.band, { height: span, backgroundColor: colours[0] }, deep]} />
     </View>
