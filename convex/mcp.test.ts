@@ -162,3 +162,22 @@ test('programs, goals and measurements', async () => {
   await call('delete_measurement', { id: values[0].id })
   expect((await call('list_measurements', { kind: 'weight' }))[0].values).toEqual([])
 })
+
+test('equipment: what you chose is known, marked on exercises, and can be set', async () => {
+  const { me, call, raw } = await agent()
+  await call('create_exercise', press)
+  await call('create_exercise', { ...press, name: 'Push-ups', equipment: 'Bodyweight' })
+  await call('create_exercise', { ...press, name: 'Run', equipment: 'Running', tracks: ['distance'] })
+  const missing = async () => (await call('list_exercises')).filter((e: { missingEquipment?: boolean }) => e.missingEquipment).map((e: { name: string }) => e.name)
+  expect((await call('get_overview')).equipment).toBeNull()
+  expect(await missing()).toEqual([])
+  await me.mutation(api.equipment.save, { trainWith: 'bodyweight', gear: null })
+  expect((await call('get_overview')).equipment).toEqual({ trainWith: 'bodyweight', gear: null })
+  expect(await missing()).toEqual(['Bench press']) // a run needs nothing you'd tick
+  expect((await raw('update_equipment', { gear: ['Bar'] })).content[0].text).toContain('it uses Rack, Flat bench, Barbell')
+  await call('update_equipment', { trainWith: 'mine', gear: ['Barbell'] })
+  expect(await missing()).toEqual(['Bench press']) // no rack or bench
+  await call('update_equipment', { gear: ['Barbell', 'Rack', 'Flat bench'] })
+  expect(await missing()).toEqual([])
+  expect(await me.query(api.equipment.get, {})).toMatchObject({ trainWith: 'mine', gear: ['Barbell', 'Rack', 'Flat bench'] })
+})

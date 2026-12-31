@@ -4,6 +4,7 @@ import { ACTIVITY_KINDS, exerciseKind, offers } from '../../src/lib/activity'
 import { guessFrom } from '../../src/lib/alike'
 import { BODY_KINDS } from '../../src/lib/body'
 import { COLOURS } from '../../src/lib/climb'
+import { allGear, gearFor, type TrainWith, usableWith } from '../../src/lib/equipment'
 import { muscleSets } from '../../src/lib/heat'
 import { FINGERS, placeLabel, soreFrom } from '../../src/lib/injuries'
 import { suggestTargets } from '../../src/lib/load'
@@ -16,7 +17,7 @@ import { api } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { ActionCtx } from '../_generated/server'
 import { topCount } from '../climbs'
-import { activityKind, type Block, exerciseActivity, exerciseFields, goal, goalSpec, injuryFields, programFields, programOption, setValues, type Targets } from '../schema'
+import { activityKind, type Block, equipmentFields, exerciseActivity, exerciseFields, goal, goalSpec, injuryFields, programFields, programOption, setValues, type Targets } from '../schema'
 import { pastSet } from '../sessions'
 import { workoutFields } from '../workouts'
 
@@ -40,8 +41,8 @@ const id = <T extends Parameters<typeof v.id>[0]>(table: T) => ({ id: v.id(table
 
 export const INSTRUCTIONS = `Move is the training log of one person, the user. You can read all of it and change it.
 
-Start with get_overview: current injuries and sickness, the running program, goals, plans, recent sessions and sets per muscle.
-Before you recommend or write a workout: respect current injuries (exercises come back with \`loadsInjury\` when they load one), look at get_training_load for muscles that are behind (${WEEKLY_SETS.min}-${WEEKLY_SETS.max} hard sets a week is the target band) or still tired, pick from list_exercises, and take loads from suggest_loads rather than guessing.
+Start with get_overview: the user's equipment, current injuries and sickness, the running program, goals, plans, recent sessions and sets per muscle.
+Before you recommend or write a workout: respect current injuries (exercises come back with \`loadsInjury\` when they load one), use only what the user can do with their equipment (\`missingEquipment\` marks what they can't; if equipment is null they never said, so ask), look at get_training_load for muscles that are behind (${WEEKLY_SETS.min}-${WEEKLY_SETS.max} hard sets a week is the target band) or still tired, pick from list_exercises, and take loads from suggest_loads rather than guessing.
 
 Units: weight kg (a barbell's weight includes the bar; dumbbells are per dumbbell), distance metres, durations seconds unless the name says minutes. Feeling is 1 (awful) to 5 (great).
 Times are in the user's time zone. Give dates as YYYY-MM-DD and times as YYYY-MM-DDTHH:MM, with an offset only if you mean another zone.
@@ -83,6 +84,9 @@ const injuryRow = (i: Injury) => ({
   ...i, where: i.kind === 'sickness' ? 'Sickness' : placeLabel(i), severityMeans: (i.kind === 'sickness' ? SICK_SEVERITY : SEVERITY)[i.severity],
 })
 const sore = (e: Ex, injuries: Injury[]) => { const hits = soreFrom(e, injuries); return hits.length ? hits : undefined }
+
+// Runs and climbs aren't part of the choice: you don't tick a climbing wall.
+const lacks = (e: Ex, choice: TrainWith | null) => (choice && exerciseKind(e) === 'workout' && !usableWith(choice, e)) || undefined
 
 /** Checks blocks against the library: real exercises, targets they track, numbers the coach can run. */
 async function checkBlocks(ctx: Ctx, blocks: Block[]) {
@@ -183,17 +187,17 @@ const GOALS_HELP = 'habit: perWeek sessions per week or month, optionally of one
 export const TOOLS: Record<string, Tool> = {
   get_overview: tool({
     title: 'Overview', does: 'read', args: {},
-    description: 'Where the user is right now: date and time zone, current injuries and sickness, running program and its next session, goals with progress, plans for the next two weeks, sessions of the last two weeks, hard sets per muscle over the last 7 days, latest body measurements. Call this first.',
+    description: 'Where the user is right now: date and time zone, what the user trains with (null = never said), current injuries and sickness, running program and its next session, goals with progress, plans for the next two weeks, sessions of the last two weeks, hard sets per muscle over the last 7 days, latest body measurements. Call this first.',
     run: async ctx => {
       const { query, now, zone } = ctx
       const today = zonedDay(now, zone)
-      const [injuries, program, goals, plans, recent, load, body] = await Promise.all([
-        query(api.injuries.list, {}), query(api.programs.view, { now }), goalsNow(ctx), query(api.plans.inRange, { from: today, to: addDays(today, 14) }),
+      const [equipment, injuries, program, goals, plans, recent, load, body] = await Promise.all([
+        query(api.equipment.get, {}), query(api.injuries.list, {}), query(api.programs.view, { now }), goalsNow(ctx), query(api.plans.inRange, { from: today, to: addDays(today, 14) }),
         query(api.sessions.inRange, { from: now - 14 * DAY, to: now }), trainingLoad(ctx, 7),
         Promise.all(BODY_KINDS.map(async k => ({ ...k, last: (await query(api.body.list, { kind: k.key })).at(-1) }))),
       ])
       return {
-        now: toZoned(now, zone), timeZone: zone,
+        now: toZoned(now, zone), timeZone: zone, equipment: equipment && pick(equipment, keys(equipmentFields)),
         injuries: injuries.filter((i: Injury) => !i.resolvedOn).map(injuryRow),
         program: program && {
           id: program.program._id, name: program.program.name, goal: program.program.goal, week: program.week, of: program.program.weeks,
@@ -216,11 +220,11 @@ export const TOOLS: Record<string, Tool> = {
 
   suggest_loads: tool({
     title: 'Suggest weights and reps', does: 'read', args: { exerciseIds: v.array(v.id('exercises')), goal },
-    description: 'What to lift next on each exercise for a goal (strength, hypertrophy, endurance, or null for general), from the log. `targets` can go straight into a block: the goal\'s rep range, and a weight from the estimated 1RM, lowered after time off. `progression` is the double-progression answer from the last session (up, same or down a step). `guess` appears for lifts never done, from similar ones, with how far to trust it. Also the goal\'s usual rests, the last session\'s sets, and any injury it loads.',
+    description: 'What to lift next on each exercise for a goal (strength, hypertrophy, endurance, or null for general), from the log. `targets` can go straight into a block: the goal\'s rep range, and a weight from the estimated 1RM, lowered after time off. `progression` is the double-progression answer from the last session (up, same or down a step). `guess` appears for lifts never done, from similar ones, with how far to trust it. Also the goal\'s usual rests, the last session\'s sets, any injury it loads, and missingEquipment if the user can\'t do it with theirs.',
     run: async ({ query, now }, { exerciseIds, goal: g }) => {
-      const [chosen, library, last, sets, injuries] = await Promise.all([
+      const [chosen, library, last, sets, injuries, equipment] = await Promise.all([
         query(api.exercises.many, { ids: exerciseIds }), query(api.exercises.list, {}), query(api.exercises.lastRecords, {}),
-        query(api.sessions.lastForMany, { exerciseIds, before: now }), query(api.injuries.list, {}),
+        query(api.sessions.lastForMany, { exerciseIds, before: now }), query(api.injuries.list, {}), query(api.equipment.get, {}),
       ])
       const { reps, ...rests } = goalDefaults(g)
       return {
@@ -231,7 +235,7 @@ export const TOOLS: Record<string, Tool> = {
           return {
             id: x, name: e.name, tracks: e.tracks, targets: suggestTargets(e, g, last[x], now), progression: nextWeight(done, reps ?? SIX_REPS, e.pattern),
             guess: last[x] ? undefined : guessFrom(e, library, last, now), lastDone: last[x]?.at,
-            lastSets: done.map(({ sessionId: _s, completedAt: _c, ...s }: (typeof done)[number]) => s), loadsInjury: sore(e, injuries),
+            lastSets: done.map(({ sessionId: _s, completedAt: _c, ...s }: (typeof done)[number]) => s), loadsInjury: sore(e, injuries), missingEquipment: lacks(e, equipment),
           }
         }),
       }
@@ -242,16 +246,16 @@ export const TOOLS: Record<string, Tool> = {
   list_exercises: tool({
     title: 'List exercises', does: 'read',
     args: { search: v.optional(v.string()), muscle: v.optional(muscle), equipment: v.optional(v.string()), kind: v.optional(oneOf(ACTIVITY_KINDS)) },
-    description: 'The exercise library, optionally narrowed by name, muscle worked, equipment, or the kind of activity it suits. Each comes with how often and when it was last done, its best estimated 1RM, and any current injury it loads.',
+    description: 'The exercise library, optionally narrowed by name, muscle worked, equipment, or the kind of activity it suits. Each comes with how often and when it was last done, its best estimated 1RM, any current injury it loads, everything it needs, and missingEquipment if the user can\'t do it with theirs.',
     run: async ({ query }, { search, muscle: m, equipment, kind }) => {
-      const [all, usage, injuries] = await Promise.all([query(api.exercises.list, {}), query(api.exercises.usage, {}), query(api.injuries.list, {})])
+      const [all, usage, injuries, mine] = await Promise.all([query(api.exercises.list, {}), query(api.exercises.usage, {}), query(api.injuries.list, {}), query(api.equipment.get, {})])
       const has = (text: string, part?: string) => !part || text.toLowerCase().includes(part.trim().toLowerCase())
       return all
         .filter((e: Ex) => has(e.name, search) && has(e.equipment, equipment) && (!m || [...e.primaryMuscles, ...e.secondaryMuscles].includes(m)) && (!kind || offers(kind, e)))
         .map((e: Ex) => ({
           id: e._id, name: e.name, equipment: e.equipment, tracks: e.tracks, primaryMuscles: e.primaryMuscles, secondaryMuscles: e.secondaryMuscles,
           type: e.type, pattern: e.pattern, activity: exerciseKind(e), favourite: e.favourite || undefined, notes: e.notes || undefined,
-          timesDone: usage[e._id]?.times ?? 0, lastDone: usage[e._id]?.last, estimated1RM: usage[e._id]?.e1rm, loadsInjury: sore(e, injuries),
+          timesDone: usage[e._id]?.times ?? 0, lastDone: usage[e._id]?.last, estimated1RM: usage[e._id]?.e1rm, loadsInjury: sore(e, injuries), needs: gearFor(e), missingEquipment: lacks(e, mine),
         }))
     },
   }),
@@ -293,6 +297,18 @@ export const TOOLS: Record<string, Tool> = {
     },
   }),
   delete_exercise: remover('an exercise', 'exercises', api.exercises.remove, 'Removes an exercise from the library. One that has been logged or is in a workout is archived instead, so history and workouts keep working.'),
+
+  update_equipment: tool({
+    title: 'Set what the user trains with', does: 'edit', args: partial(equipmentFields),
+    description: 'Records the equipment the user has, for the app and for you. trainWith: "gym" (everything), "mine" (only what is in gear) or "bodyweight". gear is the whole list of what they have, in the names list_exercises gives under needs; it only counts with "mine". Only record what the user tells you.',
+    run: async ({ query, mutate }, a) => {
+      const [now, library] = await Promise.all([query(api.equipment.get, {}), query(api.exercises.list, {})])
+      const known = allGear(library.filter((e: Ex) => offers('workout', e)))
+      const odd = a.gear?.find(g => !known.includes(g))
+      if (odd !== undefined) throw new ConvexError(`the library has no "${odd}"; it uses ${known.join(', ')}`)
+      return changed(mutate(api.equipment.save, { trainWith: a.trainWith ?? now?.trainWith ?? 'gym', gear: a.gear === undefined ? (now?.gear ?? null) : a.gear }))
+    },
+  }),
 
   // Workouts
   list_workouts: tool({

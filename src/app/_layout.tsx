@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AuthGate } from '@/components/auth/AuthGate'
 import { scheme, theme } from '@/theme'
 import { WipeLayer } from '@/components/ui/Wipe'
+import { UploadEquipment } from '@/components/workout/TrainWith'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -55,6 +56,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="session/coach" options={{ headerShown: false, gestureEnabled: false }} />
           </Stack>
+          <UploadEquipment />
           <WipeLayer />
         </AuthGate>
       </ConvexAuthProvider>

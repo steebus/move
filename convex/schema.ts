@@ -122,6 +122,11 @@ export const setValues = {
   distance: v.optional(v.number()),
 }
 
+export const equipmentFields = {
+  trainWith: v.union(v.literal('gym'), v.literal('mine'), v.literal('bodyweight')),
+  gear: v.union(v.array(v.string()), v.null()), // for "mine": what's ticked (names from src/lib/equipment.ts); null = never ticked, so everything
+}
+
 export default defineSchema({
   ...authTables,
 
@@ -182,6 +187,8 @@ export default defineSchema({
   metrics: defineTable({ kind: v.string(), date: v.string(), value: v.number() }).index('by_kind_date', ['kind', 'date']),
 
   injuries: defineTable(injuryFields).index('by_startedOn', ['startedOn']),
+
+  equipment: defineTable(equipmentFields), // one row, or none until you choose
 
   // Agents you've let in over MCP (convex/oauth.ts). Codes and tokens are kept only as SHA-256 hashes.
   agents: defineTable({

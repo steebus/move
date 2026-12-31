@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useCallback, useEffect, useState } from 'react'
 
-// Small choices kept on this device (not in Convex). One listener set, so every screen showing a choice follows it.
+// Small choices kept on this device. Equipment is also in Convex, which wins (src/components/workout/TrainWith.tsx). One listener set, so every screen showing a choice follows it.
 type Prefs = {
   coachAnimations: boolean
   body: 'male' | 'female'
@@ -18,6 +18,9 @@ const read = () => (loading ??= AsyncStorage.getItem(KEY).then(raw => {
   if (raw) current = { ...current, ...JSON.parse(raw) }
   listeners.forEach(l => l())
 }).catch(() => {}))
+
+/** Every choice, once read from the device. */
+export const loadPrefs = () => read().then(() => current)
 
 export function usePref<K extends keyof Prefs>(key: K): [Prefs[K], (v: Prefs[K]) => void] {
   const [value, setValue] = useState(current[key])

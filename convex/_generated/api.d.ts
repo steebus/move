@@ -11,6 +11,7 @@
 import type * as auth from "../auth.js";
 import type * as body from "../body.js";
 import type * as climbs from "../climbs.js";
+import type * as equipment from "../equipment.js";
 import type * as exercises from "../exercises.js";
 import type * as goals from "../goals.js";
 import type * as http from "../http.js";
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   body: typeof body;
   climbs: typeof climbs;
+  equipment: typeof equipment;
   exercises: typeof exercises;
   goals: typeof goals;
   http: typeof http;

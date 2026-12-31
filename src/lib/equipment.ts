@@ -1,4 +1,5 @@
 import type { Block, Pattern, Track } from '../../convex/schema'
+import { atPlace } from './places'
 import { type LoggedSet, prefill } from './rules'
 import { BAR_KG, PLATES_KG } from './rules.constants'
 
@@ -46,6 +47,11 @@ export const gearFor = (ex: Pick<Ex, 'name' | 'equipment'>): string[] =>
 /** Whether you can do it with what you have. An incline bench also lies flat. */
 export const canDo = (ex: Pick<Ex, 'name' | 'equipment'>, have: readonly string[]) =>
   gearFor(ex).every(g => have.includes(g) || (g === FLAT && have.includes(INCLINE)))
+
+export type TrainWith = { trainWith: 'gym' | 'mine' | 'bodyweight'; gear: readonly string[] | null }
+/** Whether you can do it with what you've said you train with. */
+export const usableWith = ({ trainWith, gear }: TrainWith, ex: Pick<Ex, 'name' | 'equipment'>) =>
+  trainWith === 'mine' ? !gear || canDo(ex, gear) : atPlace(trainWith, ex.equipment)
 
 /** All the equipment these exercises call for, big things first. */
 export const allGear = (exercises: readonly Pick<Ex, 'name' | 'equipment'>[]): string[] =>
