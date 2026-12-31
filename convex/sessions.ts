@@ -13,6 +13,8 @@ import { formatSet } from '../src/lib/format'
 import { highlights as highlightsOf, type Recap } from '../src/lib/moments'
 import { activityKind, block, setValues } from './schema'
 
+export const pastSet = v.object({ exerciseId: v.id('exercises'), ...setValues, toFailure: v.optional(v.boolean()) })
+
 /** What a session is called in lists: its workout's name, or "Run 5.2 km". */
 async function nameOf(ctx: QueryCtx, s: Doc<'sessions'>) {
   if (s.type === 'climb') {
@@ -32,15 +34,28 @@ export const start = ownerMutation({
   handler: (ctx, args) => ctx.db.insert('sessions', { type: 'strength', ...args }),
 })
 
-/** A workout done on a past day, logged after the fact: a finished session with the sets its targets describe. */
+/**
+ * A workout done on a past day, logged after the fact: a finished session with the sets given, else the ones its
+ * workout's targets describe. With sets it needs no saved workout.
+ */
 export const logPast = ownerMutation({
-  args: { workoutId: v.id('workouts'), startedAt: v.number(), durationMin: v.number() },
-  handler: async (ctx, { workoutId, startedAt, durationMin }) => {
-    const w = await ctx.db.get(workoutId)
-    if (!w) throw new ConvexError('workout not found')
+  args: {
+    workoutId: v.optional(v.id('workouts')), startedAt: v.number(), durationMin: v.number(),
+    sets: v.optional(v.array(pastSet)), feeling: v.optional(v.number()), note: v.optional(v.string()),
+  },
+  handler: async (ctx, { workoutId, startedAt, durationMin, sets: given, feeling, note }) => {
+    const w = workoutId && (await ctx.db.get(workoutId))
+    if (workoutId && !w) throw new ConvexError('workout not found')
+    if (!w && !given?.length) throw new ConvexError('log a saved workout, or the sets you did')
     const endedAt = startedAt + durationMin * 60_000
-    const id = await ctx.db.insert('sessions', { type: 'strength', workoutId, blocks: w.blocks, startedAt, endedAt })
-    const sets = setsFromBlocks(w.blocks)
+    const blocks = w ? w.blocks : []
+    const id = await ctx.db.insert('sessions', { type: 'strength', workoutId, blocks, startedAt, endedAt, feeling, note })
+    const rounds = new Map<string, number>()
+    const sets = given?.map(s => {
+      const round = (rounds.get(s.exerciseId) ?? 0) + 1
+      rounds.set(s.exerciseId, round)
+      return { ...s, toFailure: !!s.toFailure, round, blockIndex: Math.max(0, blocks.findIndex(b => b.exercises.some(e => e.exerciseId === s.exerciseId))) }
+    }) ?? setsFromBlocks(blocks)
     for (const [i, s] of sets.entries()) {
       await ctx.db.insert('sets', {
         ...s, exerciseId: s.exerciseId as Id<'exercises'>, sessionId: id, clientId: `past-${id}-${i}`,

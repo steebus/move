@@ -11,6 +11,8 @@ Personal training app (one user). Read `docs/superpowers/specs/2026-12-11-move-d
 - Convex has one deployment. After initial setup don't run `npx convex dev` against it casually, and run
   `npx convex export` before any migration that rewrites data.
 - Every Convex query/mutation uses `ownerQuery` / `ownerMutation` from `convex/lib/owner.ts`.
+- Agents use Move over MCP (`convex/mcp.ts`, sign-in in `convex/oauth.ts`). When you add or change something the user can
+  do, give `convex/lib/mcpTools.ts` the matching tool: it calls the same owner functions, plus the checks the UI implies.
 - Motion is a requirement, not polish: use `src/motion.ts`, respect reduce-motion, never delay a tap.
 - Android-only APIs go through `src/platform.ts`, which no-ops on the web.
 - Don't give two files in `src/` names that differ only by case: Windows resolves the wrong one.

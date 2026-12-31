@@ -209,6 +209,10 @@ export default function Home() {
         </Text>
         <Feather name="chevron-right" size={20} color={theme.color.muted} />
       </Row>
+      <Row onPress={() => go('/connect')} style={[cardStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }]}>
+        <Text style={{ fontSize: 17, fontWeight: '600' }}>Agents</Text>
+        <Feather name="chevron-right" size={20} color={theme.color.muted} />
+      </Row>
     </View>
   )
 

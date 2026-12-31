@@ -182,4 +182,15 @@ export default defineSchema({
   metrics: defineTable({ kind: v.string(), date: v.string(), value: v.number() }).index('by_kind_date', ['kind', 'date']),
 
   injuries: defineTable(injuryFields).index('by_startedOn', ['startedOn']),
+
+  // Agents you've let in over MCP (convex/oauth.ts). Codes and tokens are kept only as SHA-256 hashes.
+  agents: defineTable({
+    userId: v.id('users'), name: v.string(), clientId: v.string(), redirectUri: v.string(),
+    zone: v.string(), // your time zone when you approved it: how the agent's times are read and shown
+    code: v.optional(v.object({ hash: v.string(), challenge: v.string(), expires: v.number() })), // until it's swapped for tokens
+    usedAt: v.number(), // last time it got a token, so to the hour
+  }).index('by_code', ['code.hash']),
+  // Each refresh token works once. One used again later was copied, so its agent is cut off.
+  agentTokens: defineTable({ agentId: v.id('agents'), hash: v.string(), usedAt: v.optional(v.number()) })
+    .index('by_hash', ['hash']).index('by_agent', ['agentId']),
 })

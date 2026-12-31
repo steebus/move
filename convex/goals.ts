@@ -32,4 +32,5 @@ export const progress = ownerQuery({
 })
 
 export const create = ownerMutation({ args: { goal: goalSpec }, handler: (ctx, { goal }) => ctx.db.insert('goals', { goal }) })
+export const update = ownerMutation({ args: { id: v.id('goals'), goal: goalSpec }, handler: (ctx, { id, goal }) => ctx.db.patch(id, { goal }) })
 export const remove = ownerMutation({ args: { id: v.id('goals') }, handler: (ctx, { id }) => ctx.db.delete(id) })

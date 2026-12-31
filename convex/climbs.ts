@@ -1,7 +1,7 @@
-import { ConvexError, v } from 'convex/values'
+import { ConvexError, type Infer, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx } from './_generated/server'
-import { COLOURS, isHard, withCount } from '../src/lib/climb'
+import { COLOURS, isHard, type Top, withCount } from '../src/lib/climb'
 import { ownerMutation, ownerQuery } from './lib/owner'
 import type { Block } from './schema'
 
@@ -11,6 +11,14 @@ async function climbOf(ctx: MutationCtx, id: Id<'sessions'>) {
   if (s?.type !== 'climb' || !s.climb) throw new ConvexError('not a climbing session')
   return s.climb
 }
+export const topCount = v.object({ colour: v.string(), first: v.optional(v.boolean()), count: v.number() })
+function withCounts(problems: Top[], counts: Infer<typeof topCount>[]) {
+  for (const { colour, first, count } of counts) {
+    if (!COLOURS.some(c => c.key === colour)) throw new ConvexError(`unknown colour: ${colour}`)
+    problems = withCount(problems, colour, !!first, Math.max(0, Math.round(count)))
+  }
+  return problems
+}
 const shape = (s: Doc<'sessions'>) =>
   ({ _id: s._id, startedAt: s.startedAt, endedAt: s.endedAt, place: s.climb?.place, laps: s.climb?.laps ?? 0, problems: s.climb?.problems ?? [] })
 
@@ -19,11 +27,23 @@ export const start = ownerMutation({
   handler: (ctx, { startedAt, place }) => ctx.db.insert('sessions', { type: 'climb', blocks: [], startedAt, climb: { place, problems: [], laps: 0 } }),
 })
 
-/** A climbing session on a past day, logged after the fact: how long, and how many tops if you counted. */
+/** A climbing session on a past day, logged after the fact: how long, and the tops if you counted. */
 export const logPast = ownerMutation({
-  args: { startedAt: v.number(), durationMin: v.number(), place: v.optional(v.string()) },
-  handler: (ctx, { startedAt, durationMin, place }) =>
-    ctx.db.insert('sessions', { type: 'climb', blocks: [], startedAt, endedAt: startedAt + Math.max(1, durationMin) * 60_000, climb: { place, problems: [], laps: 0 } }),
+  args: { startedAt: v.number(), durationMin: v.number(), place: v.optional(v.string()), tops: v.optional(v.array(topCount)), laps: v.optional(v.number()) },
+  handler: (ctx, { startedAt, durationMin, place, tops, laps }) =>
+    ctx.db.insert('sessions', {
+      type: 'climb', blocks: [], startedAt, endedAt: startedAt + Math.max(1, durationMin) * 60_000,
+      climb: { place, problems: withCounts([], tops ?? []), laps: Math.max(0, laps ?? 0) },
+    }),
+})
+
+/** Sets a logged session's place, circuit laps and how many tops of the colours given; the rest stays. */
+export const edit = ownerMutation({
+  args: { id: v.id('sessions'), place: v.optional(v.string()), tops: v.optional(v.array(topCount)), laps: v.optional(v.number()) },
+  handler: async (ctx, { id, place, tops, laps }) => {
+    const c = await climbOf(ctx, id)
+    await ctx.db.patch(id, { climb: { place: place ?? c.place, problems: withCounts(c.problems, tops ?? []), laps: Math.max(0, laps ?? c.laps ?? 0) } })
+  },
 })
 
 /** The climbing session still open, if any. */

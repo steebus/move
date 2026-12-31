@@ -33,6 +33,19 @@ the Vercel project's environment variables, scoped to **Production only**, so ea
 (there is one Convex deployment, so a preview build must not deploy to it). Without it the build still produces the
 site, but it can't reach a backend.
 
+## Connect an agent (MCP)
+
+Claude or any other MCP client can read and change everything in Move. The address is
+`https://<your-deployment>.convex.site/mcp`; the app shows it on Home → Agents.
+
+- claude.ai, desktop and phone: Settings → Connectors → Add custom connector, and paste the address.
+- Claude Code: `claude mcp add --transport http move <address>`, then `/mcp` to sign in.
+
+It sends you to `/connect` on the website, signed in as the owner, to allow it. Home → Agents lists what's connected and
+disconnects it at once. Nothing extra to set up: it uses the `SITE_URL`, `ALLOWED_EMAIL` and sign-in key from above.
+
+The tools are in `convex/lib/mcpTools.ts`, the protocol in `convex/mcp.ts` and signing in in `convex/oauth.ts`.
+
 ## Android APK
 
 Every push to main (except docs-only ones) builds the APK in GitHub Actions (`.github/workflows/android.yml`, no EAS).

@@ -29,5 +29,11 @@ export const createWithWorkout = ownerMutation({
   handler: async (ctx, { workout, ...plan }) => ctx.db.insert('plans', { ...plan, workoutId: await ctx.db.insert('workouts', workout) }),
 })
 
+/** Moves a plan to another day or time. */
+export const move = ownerMutation({
+  args: { id: v.id('plans'), date: v.optional(day), time: v.optional(v.string()) },
+  handler: (ctx, { id, ...when }) => ctx.db.patch(id, when),
+})
+
 // ponytail: a removed plan's one-off workout stays (Undo needs it, sessions may name it); sweep them up if they ever pile up.
 export const remove = ownerMutation({ args: { id: v.id('plans') }, handler: (ctx, { id }) => ctx.db.delete(id) })

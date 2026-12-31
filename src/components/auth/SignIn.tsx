@@ -15,7 +15,8 @@ export function SignIn({ message }: { message?: string }) {
   async function go() {
     setBusy(true)
     try {
-      const redirectTo = makeRedirectUri()
+      // An agent's sign-in request lives in the address, so come back to it.
+      const redirectTo = Platform.OS === 'web' && window.location.pathname === '/connect' ? window.location.href : makeRedirectUri()
       const { redirect } = await signIn('google', { redirectTo })
       if (Platform.OS === 'web' || !redirect) return // web navigates away by itself
       const result = await openAuthSessionAsync(redirect.toString(), redirectTo)
